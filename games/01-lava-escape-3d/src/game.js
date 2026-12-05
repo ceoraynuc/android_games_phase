@@ -36,8 +36,8 @@ export class Game {
     scene.clearColor = new Color4(0.1, 0.04, 0.12, 1);
     scene.ambientColor = new Color3(0.25, 0.15, 0.15);
     scene.fogMode = Scene.FOGMODE_EXP2;
-    scene.fogDensity = 0.0065;
-    scene.fogColor = new Color3(0.42, 0.16, 0.18);
+    scene.fogDensity = 0.0042;
+    scene.fogColor = new Color3(0.55, 0.22, 0.2);
     scene.skipPointerMovePicking = true;
     scene.autoClearDepthAndStencil = true;
 
@@ -189,7 +189,7 @@ export class Game {
     this.world.lavaY = L.lavaStart;
     this.player.spawn(L.spawn);
     this.player.setVisible(true);
-    this.camYaw = 0; this.camPitch = 0.38;
+    this.camYaw = 0; this.camPitch = 0.38; this.camDist = 7.8;
     this.ui.clear();
     this.ui.showHud(L, () => this.pause());
     this.controls.mount();
@@ -269,11 +269,13 @@ export class Game {
   _menuFrame(dt) {
     this.world.update(dt, this.player);
     this.player.sync(dt, this.world);
-    this.camYaw += dt * 0.12;
+    this._menuT = (this._menuT || 0) + dt;
+    // gentle sweep behind the start island, looking down the course
+    const yaw = Math.sin(this._menuT * 0.18) * 0.55;
     const t = this.player.pos;
-    const target = new Vector3(t.x, t.y + 1.2, t.z + 4);
-    const d = 13;
-    const pos = new Vector3(target.x - Math.sin(this.camYaw) * d, target.y + 4.5, target.z - Math.cos(this.camYaw) * d);
+    const target = new Vector3(t.x, t.y + 2, t.z + 9);
+    const d = 17;
+    const pos = new Vector3(target.x - Math.sin(yaw) * d, target.y + 5.5, target.z - Math.cos(yaw) * d);
     this.camera.position.copyFrom(pos);
     this.camera.setTarget(target);
     this.camPos.copyFrom(pos);
@@ -492,6 +494,7 @@ export class Game {
     if (this.state === 'fail') this.world.lavaY += dt * 0.3;
     this.player.sync(dt, this.world);
     this.camYaw += dt * 0.4;
+    this.camDist += (11 - this.camDist) * Math.min(1, dt * 2);
     this._camera(dt, 3);
   }
 
@@ -553,7 +556,8 @@ export class Game {
     const gap = Math.max(0, (tgt.z - tgt.hz) - (cur.z + cur.hz));
     let jump = false;
     if (p.grounded) {
-      const ax = p.pos.x + dx * 0.55, az = p.pos.z + dz * 0.55;
+      const look = 0.45 + Math.hypot(p.vel.x, p.vel.z) * 0.05;
+      const ax = p.pos.x + dx * look, az = p.pos.z + dz * look;
       const onCur = Math.abs(ax - cur.x) < cur.hx && Math.abs(az - cur.z) < cur.hz;
       if (!onCur) jump = true;
       // hop over spinning bars

@@ -88,53 +88,77 @@ try {
   let s = await waitState((st) => st.state === 'playing', 8000);
   L('state after countdown', s.state);
 
-  // drive the virtual joystick + buttons with real touch events
-  const joy = { id: 1, x: 130, y: 290 };
-  const jumpBtn = { id: 2, x: W - 78, y: H - 76 };
-  const sprintBtn = { id: 3, x: W - 180, y: H - 60 };
-  let joyDown = false, sprintOn = false;
-  let pauseShot = false, gameplayShots = 0, lastShot = 0;
+  // 1) real touch check: hold the joystick forward with a CDP touch for 1.2 s
+  const zA = (await state()).pos.z;
+  await touch('touchStart', [{ id: 1, x: 130, y: 290 }]);
+  for (let k = 1; k <= 6; k++) { await touch('touchMove', [{ id: 1, x: 130, y: 290 - k * 8 }]); await page.waitForTimeout(30); }
+  await page.waitForTimeout(1200);
+  await touch('touchEnd', []);
+  const zB = (await state()).pos.z;
+  L('real-touch joystick moved player by', (zB - zA).toFixed(2), 'm');
+  // real touch jump tap
+  const yA = (await state()).pos.y;
+  await touch('touchStart', [{ id: 2, x: W - 78, y: H - 76 }]);
+  await page.waitForTimeout(250);
+  const yB = (await state()).pos.y;
+  await touch('touchEnd', []);
+  L('real-touch jump raised player by', (yB - yA).toFixed(2), 'm');
+  const touchOk = (zB - zA) > 0.3 && (yB - yA) > 0.2;
+
+  // 2) long run: a frame-synced driver dispatches pointer events onto the same on-screen
+  //    joystick / jump / sprint elements every frame (CDP round trips are too slow at CI fps).
+  await page.evaluate(() => {
+    const g = window.__game;
+    const c = g.controls;
+    const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, isPrimary: id === 11 }));
+    let joyDown = false, jumpUp = null;
+    window.__driver = g.scene.onBeforeRenderObservable.add(() => {
+      if (!c.el) { joyDown = false; return; }
+      const zr = c.joyZone.getBoundingClientRect();
+      const hx = zr.left + 130, hy = zr.top + zr.height - 110;
+      if (g.state !== 'playing') { if (joyDown) { ev(c.joyZone, 'pointerup', 11, hx, hy); joyDown = false; } return; }
+      if (jumpUp) { ev(c.jumpBtn, 'pointerup', 12, jumpUp.x, jumpUp.y); jumpUp = null; }
+      const ai = g.getAutoInput();
+      if (!joyDown) { ev(c.joyZone, 'pointerdown', 11, hx, hy); joyDown = true; }
+      ev(c.joyZone, 'pointermove', 11, hx + ai.x * 54, hy - ai.y * 54);
+      if (ai.sprint !== c.sprint) { const r = c.sprintBtn.getBoundingClientRect(); ev(c.sprintBtn, 'pointerdown', 13, r.x + 30, r.y + 30); ev(c.sprintBtn, 'pointerup', 13, r.x + 30, r.y + 30); }
+      if (ai.jump) { const r = c.jumpBtn.getBoundingClientRect(); jumpUp = { x: r.x + 50, y: r.y + 50 }; ev(c.jumpBtn, 'pointerdown', 12, jumpUp.x, jumpUp.y); }
+    });
+  });
+  let pauseShot = false, gameplayShots = 0, lastShot = 0, lowSet = false;
   const playStart = Date.now();
   const startZ = s.pos.z;
   let lastDbg = 0;
-  while (Date.now() - playStart < 75000) {
+  const marks = { playStart: (Date.now() - t0) / 1000 };
+  while (Date.now() - playStart < 150000) {
     s = await state();
-    if (!s) break;
-    if (s.state === 'victory' || s.state === 'fail') break;
-    if (s.state !== 'playing') { if (joyDown) { await touch('touchEnd', []); joyDown = false; } await page.waitForTimeout(100); continue; }
-    const ai = await page.evaluate(() => window.__game.getAutoInput());
-    const kx = joy.x + ai.x * 50, ky = joy.y - ai.y * 50;
-    if (!joyDown) { await touch('touchStart', [{ id: 1, x: joy.x, y: joy.y }]); joyDown = true; }
-    await touch('touchMove', [{ id: 1, x: kx, y: ky }]);
-    if (ai.sprint !== sprintOn) {
-      await touch('touchStart', [{ id: 1, x: kx, y: ky }, sprintBtn]);
-      await touch('touchMove', [{ id: 1, x: kx, y: ky }]);
-      sprintOn = ai.sprint;
-    }
-    if (ai.jump) {
-      await touch('touchStart', [{ id: 1, x: kx, y: ky }, jumpBtn]);
-      await page.waitForTimeout(60);
-      await touch('touchMove', [{ id: 1, x: kx, y: ky }]);
-    }
+    if (!s || s.state === 'victory' || s.state === 'fail') break;
     const el = Date.now() - playStart;
-    if (el - lastDbg > 3000) { lastDbg = el; L('play', stamp(), JSON.stringify(s.pos), 'idx', s.run.idx, 'coins', s.run.coins, 'lives', s.run.lives, 'fps', s.fps.toFixed(0)); }
-    if (gameplayShots < 3 && el - lastShot > 5000 && el > 2500) { lastShot = el; gameplayShots++; await shot('05-gameplay-' + gameplayShots); }
-    if (!pauseShot && el > 12000) {
+    if (el - lastDbg > 3000) { lastDbg = el; L('play', stamp(), s.state, 'z', s.pos.z.toFixed(1), 'y', s.pos.y.toFixed(1), 'idx', s.run.idx, 'coins', s.run.coins, 'lives', s.run.lives, 'lavaY', s.lavaY.toFixed(1), 'fps', s.fps.toFixed(0)); }
+    if (s.state === 'playing' && gameplayShots < 3 && el - lastShot > 6000 && el > 3000) { lastShot = el; gameplayShots++; await shot('05-gameplay-' + gameplayShots); }
+    if (!pauseShot && el > 16000 && s.state === 'playing') {
       pauseShot = true;
-      await touch('touchEnd', []); joyDown = false;
       await tapSel('[data-testid=pause]');
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(700);
       await shot('06-pause');
-      const ps = await state();
-      L('paused state', ps.state);
-      await tapSel('[data-testid=resume]');
+      L('paused state', (await state()).state);
+      // switch to LOW graphics through the pause > settings menu (faster software rendering in CI)
+      await tapSel('[data-testid=pause-settings]');
+      await page.waitForTimeout(400);
+      await page.locator('.seg[data-k=graphics] button[data-v=low]').tap();
       await page.waitForTimeout(300);
+      await shot('06b-pause-settings');
+      await tapSel('[data-testid=back]');
+      await page.waitForTimeout(300);
+      await tapSel('[data-testid=resume]');
+      lowSet = true;
+      L('resumed with LOW graphics', (await state()).state);
     }
-    await page.waitForTimeout(20);
+    await page.waitForTimeout(250);
   }
-  if (joyDown) await touch('touchEnd', []);
+  marks.playEnd = (Date.now() - t0) / 1000;
   s = await state();
-  L('end of autoplay', s.state, 'z progress', (s.pos.z - startZ).toFixed(1), 'time', s.run && s.run.time.toFixed(1));
+  L('end of autoplay', s.state, 'z progress', (s.pos.z - startZ).toFixed(1), 'game time', s.run && s.run.time.toFixed(1), 'marks', JSON.stringify(marks));
   let victoryHow = 'played';
   if (s.state !== 'victory') {
     // could not finish by autoplay: place the player on the finish island to capture the real victory flow
@@ -143,9 +167,11 @@ try {
     await page.evaluate(() => { const g = window.__game; const f = g.world.solids[g.level.platforms.length - 1]; g.player.spawn({ x: f.x, y: f.y + f.hy + 0.5, z: f.z }); });
     s = await waitState((st) => st.state === 'victory', 5000);
   }
-  await page.waitForTimeout(2200);
+  await page.waitForTimeout(2600);
   await shot('07-victory');
   L('victory via', victoryHow, 'state', s.state);
+  const victoryRes = await page.evaluate(() => window.__game.lastResult);
+  L('victory result', JSON.stringify(victoryRes));
 
   // failure screen: next level, let the lava catch the player 3 times
   const hasNext = await page.locator('[data-testid=next]').count();
@@ -153,8 +179,9 @@ try {
   await waitState((st) => st.state === 'playing', 8000);
   for (let k = 0; k < 3; k++) {
     await page.evaluate(() => { const g = window.__game; g.run.lavaWait = 0; g.world.lavaY = g.player.pos.y + 0.5; });
-    await waitState((st) => st.state === 'playing' || st.state === 'fail', 4000);
-    await page.waitForTimeout(300);
+    await waitState((st) => st.state === 'dying' || st.state === 'fail', 4000);
+    const st2 = await waitState((st) => st.state === 'playing' || st.state === 'fail', 6000);
+    L('lava hit', k + 1, '->', st2.state, 'lives', st2.run.lives);
   }
   s = await waitState((st) => st.state === 'fail', 5000);
   await page.waitForTimeout(800);
@@ -165,7 +192,7 @@ try {
   const unlocked = await page.evaluate(() => JSON.parse(localStorage.getItem('lavaescape3d.save.v1') || '{}'));
   L('save data', JSON.stringify(unlocked));
   await shot('09-menu-after');
-  result = { ok: errors.length === 0, victoryHow, camSwipe: Math.abs(yaw1 - yaw0) > 0.05, unlocked: unlocked.unlocked, errors };
+  result = { ok: errors.length === 0 && touchOk, touchOk, victoryHow, victoryRes, marks, camSwipe: Math.abs(yaw1 - yaw0) > 0.05, unlocked: unlocked.unlocked, errors };
 } catch (e) {
   L('TEST EXCEPTION', e.stack || e.message);
   errors.push('exception: ' + e.message);
