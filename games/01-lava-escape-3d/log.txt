@@ -1,0 +1,33 @@
+shot 01-main-menu 5.0s
+shot 02-level-select 8.6s
+shot 03-settings 14.5s
+shot 04-countdown 24.9s
+camera swipe yaw change -0.720
+state after countdown playing
+play 33.7s {"x":-0.021740447150336368,"y":0,"z":1.2281786600748696} idx 0 coins 0 lives 3 fps 6
+shot 05-gameplay-1 37.1s
+play 37.8s {"x":-0.06812168403908053,"y":0.9741666666666671,"z":7.748075237980602} idx 0 coins 3 lives 3 fps 6
+play 41.3s {"x":0.3112884686316973,"y":-3.5529599551515036,"z":10.665637670621278} idx 1 coins 4 lives 3 fps 7
+shot 05-gameplay-2 42.6s
+play 46.6s {"x":0,"y":0,"z":-1.5} idx 0 coins 4 lives 2 fps 7
+shot 05-gameplay-3 47.9s
+shot 06-pause 51.4s
+paused state paused
+play 53.9s {"x":0.06204007466634113,"y":0,"z":1.1072868865213272} idx 0 coins 4 lives 2 fps 6
+play 57.1s {"x":-0.040717937328197326,"y":1.0241666666666667,"z":5.941109122759037} idx 0 coins 5 lives 2 fps 5
+play 60.6s {"x":0.1340600755479601,"y":0.14537337818182994,"z":9.04490514072372} idx 1 coins 5 lives 2 fps 6
+play 67.0s {"x":0,"y":0,"z":-1.5} idx 0 coins 5 lives 1 fps 8
+play 70.3s {"x":-0.028785959879557288,"y":0,"z":3.9362241815637673} idx 0 coins 5 lives 1 fps 6
+play 73.8s {"x":-0.027262044835973717,"y":0.14537337818182994,"z":7.929076451431075} idx 1 coins 5 lives 1 fps 6
+end of autoplay fail z progress 12.8 time 9.6
+shot 07-victory 94.1s
+victory via teleport state victory
+shot 08-fail 116.3s
+fail state playing
+TEST EXCEPTION locator.tap: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('[data-testid=menu]').first()
+
+    at tapSel (/home/runner/work/android_games_phase/android_games_phase/tools/capture.mjs:47:65)
+    at /home/runner/work/android_games_phase/android_games_phase/tools/capture.mjs:163:9
+shot 99-exception 147.7s

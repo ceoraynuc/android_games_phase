@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "errors": [
+    "exception: locator.tap: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('[data-testid=menu]').first()\n"
+  ]
+}
