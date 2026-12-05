@@ -1,0 +1,9 @@
+{
+  "name": "android-games-tools",
+  "private": true,
+  "type": "module",
+  "description": "Shared CI helpers: headless browser smoke test + screenshot/video capture for each game.",
+  "dependencies": {
+    "playwright": "1.49.1"
+  }
+}

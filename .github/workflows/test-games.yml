@@ -1,0 +1,99 @@
+name: Test games (headless browser)
+
+# Builds each changed game, plays it in headless Chromium at a landscape phone size (844x390)
+# with touch emulation, and stores screenshots, a gameplay video and the test log on the
+# `ci-results` branch (games/<folder>/) so they can be reviewed without downloading artifacts.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/**'
+      - 'tools/capture.mjs'
+  workflow_dispatch:
+    inputs:
+      game:
+        description: 'Game folder to test (empty = all)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-games
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pick games
+        id: pick
+        run: |
+          all=$(for d in games/*/; do [ -f "$d/package.json" ] && basename "$d"; done | sort -u)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            sel="${{ github.event.inputs.game }}"; [ -z "$sel" ] && sel="$all"
+          else
+            before="${{ github.event.before }}"
+            if git cat-file -e "$before" 2>/dev/null; then
+              sel=$(comm -12 <(echo "$all") <(git diff --name-only "$before" "${{ github.sha }}" | grep '^games/' | cut -d/ -f2 | sort -u))
+              git diff --name-only "$before" "${{ github.sha }}" | grep -q '^tools/capture.mjs$' && sel="$all"
+            else sel="$all"; fi
+          fi
+          echo "games=$(echo $sel)" >> "$GITHUB_OUTPUT"
+          echo "testing: $sel"
+      - name: Install Playwright
+        if: steps.pick.outputs.games != ''
+        working-directory: tools
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Build and capture
+        if: steps.pick.outputs.games != ''
+        run: |
+          mkdir -p /tmp/results
+          for g in ${{ steps.pick.outputs.games }}; do
+            echo "::group::$g"
+            mkdir -p /tmp/results/$g
+            (cd games/$g && (if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi) && npm run build) 2>&1 | tee /tmp/results/$g/build.log | tail -n 40
+            node tools/capture.mjs games/$g /tmp/results/$g || true
+            ls -la /tmp/results/$g || true
+            # hand back a generated lockfile if the repo does not have one yet
+            git ls-files --error-unmatch games/$g/package-lock.json >/dev/null 2>&1 || cp games/$g/package-lock.json /tmp/results/$g/ 2>/dev/null || true
+            echo "::endgroup::"
+          done
+      - name: Publish results to ci-results branch
+        if: steps.pick.outputs.games != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin ci-results || true
+          rm -rf /tmp/ci && mkdir /tmp/ci && cd /tmp/ci
+          if git -C "$GITHUB_WORKSPACE" rev-parse --verify origin/ci-results >/dev/null 2>&1; then
+            git -C "$GITHUB_WORKSPACE" worktree add /tmp/ci/wt origin/ci-results
+            cd /tmp/ci/wt && git checkout -B ci-results
+          else
+            git -C "$GITHUB_WORKSPACE" worktree add --detach /tmp/ci/wt
+            cd /tmp/ci/wt && git checkout --orphan ci-results && git rm -rf . >/dev/null 2>&1 || true
+          fi
+          for g in ${{ steps.pick.outputs.games }}; do
+            rm -rf "games/$g"; mkdir -p "games/$g"
+            cp -r /tmp/results/$g/. "games/$g/" || true
+          done
+          echo "Automated headless test output. Source: ${GITHUB_SHA}" > README.md
+          git add -A
+          git commit -m "CI test results for ${GITHUB_SHA::7}" || echo "nothing to commit"
+          git push origin ci-results
+      - uses: actions/upload-artifact@v4
+        if: steps.pick.outputs.games != ''
+        with:
+          name: test-results
+          path: /tmp/results
