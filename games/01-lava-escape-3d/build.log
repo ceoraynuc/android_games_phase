@@ -34,4 +34,4 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[36miesTextureLoader-CVNK2cag.js           [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
 [2mdist/[22m[2massets/[22m[36mexrTextureLoader-BiuLFr_9.js           [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
 [2mdist/[22m[2massets/[22m[36mindex-DTXgzYRg.js                      [39m[1m[2m5,138.07 kB[22m[1m[22m[2m │ gzip: 1,143.68 kB[22m
-[32m✓ built in 8.23s[39m
+[32m✓ built in 9.07s[39m
