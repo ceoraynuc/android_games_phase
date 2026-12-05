@@ -1,0 +1,25 @@
+{
+  "name": "lava-escape-3d",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lava Escape 3D - outrun the rising lava across floating blocky islands. Babylon.js + Capacitor Android game.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host --port 4173",
+    "cap:sync": "npx cap sync android",
+    "apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^7.40.0",
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "vite": "^5.4.11"
+  }
+}

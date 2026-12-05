@@ -1,0 +1,16 @@
+{
+  "appId": "com.ceoraynuc.games.lavaescape",
+  "appName": "Lava Escape 3D",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#1a0b1e",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#1a0b1e",
+      "showSpinner": false
+    }
+  }
+}
