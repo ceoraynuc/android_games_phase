@@ -1,6 +1,16 @@
 {
-  "ok": false,
-  "errors": [
-    "exception: Cannot read properties of null (reading 'x')"
-  ]
+  "ok": true,
+  "touchOk": true,
+  "won": true,
+  "runRes": {
+    "win": true,
+    "ep": 1,
+    "time": 22.849999999999984,
+    "coins": 5,
+    "rating": 2,
+    "place": 1
+  },
+  "failOk": true,
+  "unlocked": 2,
+  "errors": []
 }

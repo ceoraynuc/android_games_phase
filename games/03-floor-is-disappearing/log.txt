@@ -1,14 +1,33 @@
-shot 01-main-menu 8.7s
-shot 02-episode-guide 17.8s
-shot 02b-episode-guide-hex 31.4s
-shot 03-wardrobe 47.9s
-shot 03b-settings 59.8s
-shot 03c-rules 69.0s
+shot 01-main-menu 8.1s
+shot 02-episode-guide 16.6s
+shot 02b-episode-guide-hex 28.1s
+shot 03-wardrobe 41.2s
+shot 03b-settings 50.0s
+shot 03c-rules 57.8s
 screens ok, wardrobe shows a buy button: true
-camera swipe yaw change 0.175
-phase after countdown countdown
-shot 04c-go 185.1s
-real-touch joystick moved the bean by 0.00 m
-TEST EXCEPTION TypeError: Cannot read properties of null (reading 'x')
-    at file:///home/runner/work/android_games_phase/android_games_phase/tools/capture-03-floor-is-disappearing.mjs:112:45
-shot 99-exception 199.8s
+shot 04a-intro 68.5s
+intro skipped
+shot 04b-tutorial 74.5s
+tutorial closed
+camera swipe yaw change -0.528
+phase after countdown live
+shot 04c-go 88.9s
+real-touch joystick moved the bean by 4.89 m
+real-touch jump raised the bean by 1.57 m
+play 96.8s live round 0 t 4.1 rivals 3 coins 0 pos 4.5 0.0 -1.3
+shot 06-pause 110.3s
+paused, switched to LOW graphics, resumed -> playing low
+shot 05-gameplay-1 119.4s
+play 119.5s live round 0 t 8.3 rivals 3 coins 2 pos 6.3 0.0 0.2
+play 119.7s live round 0 t 12.4 rivals 3 coins 3 pos 4.0 0.0 0.0
+shot 05-gameplay-2 136.5s
+play 136.7s live round 0 t 16.4 rivals 2 coins 4 pos -0.8 0.0 6.3
+play 139.6s live round 0 t 20.6 rivals 1 coins 5 pos 5.5 0.0 1.8
+shot 05-gameplay-3 154.8s
+end of run result won time 22.8 coins 5
+shot 07-victory 164.6s
+result {"win":true,"ep":1,"time":22.849999999999984,"coins":5,"rating":2,"place":1}
+shot 08-fail 176.7s
+fail screen true
+save {"unlocked":2,"best":{"1":22.8},"applause":{"1":2},"coins":17}
+shot 09-menu-after 179.7s
