@@ -70,6 +70,8 @@ GLB load must be offline → bundled by Vite as an asset.
 | 4 | 30 levels: chapters, level designer for 11–30 (twin spinners L12, sliding stones L15, sinking stones L22), lava pressure curve 0.36 → 0.72 | Sim found L14 unbeatable (4 blade islands in a row) and many spinner deaths → pacing rules, fairer spinner knockback (a shove, not a launch), blade speed cap, autopilot hops on bar timing. Then: **all 30 levels pass**, 3 autopilot falls in total, curve monotonic |
 | 5 | Story mode (`story.js`), chapter cards, level select with chapter tabs, Story button, save migration | Frame-stepped shots: fixed invisible eruption (now a lava fountain + ash column on the nearest volcano), selfie shot filmed from behind, cheese-wedge tent → dome tent, ending camera losing the balloon, friends hiding Zain on the menu |
 | 6 | Headless test | level 1 cleared by touch, ok:true, 0 console errors |
+| 7 | Push → CI run 47643561920: APK built, level 1 won by touch (13.3 s, 3 stars, 0 errors) but **ok:false**: the "real touch jump" check waits a fixed 250 ms, which was less than one rendered frame at CI's 3 FPS. Measured v2 vs v3 locally (same software renderer): High 6.5/6.7 vs 7.0/6.5 FPS, Low 9.9/8.5 vs 9.9/8.7 → no regression, runner variance | Check made frame-based (5 rendered frames, highest point): local run ok:true, jump 1.55 m |
+| 8 | Media review: rescue shot blocked by the finish arch → over-the-shoulder shot; friends moved clear of the trophy; menu friends behind Zain | Re-rendered stills |
 
 ## Next loop (from v2) — status after v3
 

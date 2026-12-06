@@ -308,7 +308,7 @@ export class Story {
       case 'zainSad': return { pos: v3(P.x + 1.2, P.y + 1.7, P.z - 2.9), look: v3(P.x, P.y + 0.75, P.z), cut: true, fov: 0.72 };
       case 'pathReveal': return { pos: v3(P.x + 1.2, P.y + 1.7, P.z - 2.9), pos2: v3(P.x - 2, P.y + 6, P.z - 9), look: v3(P.x, P.y + 1.4, P.z + 8) };
       case 'meet': { const m = mid(), q = perp(); return { pos: v3(m.x + q.x * 4.4, m.y + 1.9, m.z + q.z * 4.4), look: v3(m.x, m.y + 0.8, m.z), cut: true, fov: 0.8 }; }
-      case 'meet2': { const m = mid(), q = perp(); return { pos: v3(m.x + q.x * 3.6 - q.z * 1.6, m.y + 1.7, m.z + q.z * 3.6 + q.x * 1.6), look: v3(m.x, m.y + 0.8, m.z), fov: 0.85 }; }
+      case 'meet2': { const dx = fr.pos.x - P.x, dz = fr.pos.z - P.z, l = Math.hypot(dx, dz) || 1, q = perp(); return { pos: v3(P.x - dx / l * 2.4 + q.x * 0.9, P.y + 2.1, P.z - dz / l * 2.4 + q.z * 0.9), look: v3(fr.pos.x, fr.pos.y + 0.7, fr.pos.z), cut: true, fov: 0.75 }; }
       case 'peak': { const m = mid(); return { pos: v3(m.x - 1, m.y + 2.2, m.z - 5), look: v3(m.x + vol.x * 0.2, m.y + 8, m.z + 40) }; }
       case 'meetWide': { const m = mid(); return { pos: v3(m.x + 5, m.y + 3.2, m.z - 6), pos2: v3(m.x + 3.5, m.y + 2.6, m.z - 4.5), look: v3(m.x, m.y + 1, m.z) }; }
       case 'balloon': { const b = this.balloon.position; return { pos: v3(b.x + 7, b.y + 3, b.z - 8), pos2: v3(b.x + 5, b.y + 2.4, b.z - 6.5), look: v3(b.x, b.y + 2.6, b.z), cut: true }; }

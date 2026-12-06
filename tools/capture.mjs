@@ -106,9 +106,12 @@ try {
   L('real-touch joystick moved player by', (zB - zA).toFixed(2), 'm');
   // real touch jump tap
   const yA = (await state()).pos.y;
+  // frame-based: at CI's 3-6 FPS a fixed 250 ms can be less than one rendered frame
+  await page.evaluate(() => { const g = window.__game; window.__fc = 0; window.__maxY = -1e9; window.__fcObs = g.scene.onAfterRenderObservable.add(() => { window.__fc++; window.__maxY = Math.max(window.__maxY, g.player.pos.y); }); });
   await touch('touchStart', [{ id: 2, x: W - 78, y: H - 76 }]);
-  await page.waitForTimeout(250);
-  const yB = (await state()).pos.y;
+  const tJ = Date.now();
+  while (Date.now() - tJ < 6000 && (await page.evaluate(() => window.__fc)) < 5) await page.waitForTimeout(50);
+  const yB = await page.evaluate(() => { const g = window.__game; g.scene.onAfterRenderObservable.remove(window.__fcObs); return window.__maxY; });
   await touch('touchEnd', []);
   L('real-touch jump raised player by', (yB - yA).toFixed(2), 'm');
   const touchOk = (zB - zA) > 0.3 && (yB - yA) > 0.2;
