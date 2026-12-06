@@ -44,6 +44,8 @@ Build each game as a complete Android mobile game, not merely a desktop browser 
 
 **Graphics:** Roblox-inspired blocky 3D art style · colorful low-poly environments · procedural 3D characters and objects · proper lighting and shadows · smooth character animations · attractive menus and transitions · particle effects and visual feedback.
 
+> **Applies to all 10 games (Rayyan, Dec 6):** where any game's spec below says "blocky", "Roblox-inspired" or "low-poly", read it as a *stylised toy look built to [QUALITY_BAR.md](QUALITY_BAR.md)*: rounded, bevelled, well-lit models with proper characters and animation, never raw cubes. Every game also gets the full Menu and UI bar (fonts, palette, placement, animated panels) and the juice bar. Lava Escape 3D v1 and the reference frames in `docs/reference/` show the minimum, not the target.
+
 **Performance:** target 60 FPS on capable Android devices · lower graphics setting for weaker devices · optimized shadows and lighting · reuse meshes and materials · avoid unnecessary draw calls · dispose unused resources · reasonable memory use.
 
 **Project structure (per game, adjustable):**
