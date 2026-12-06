@@ -1,0 +1,16 @@
+{
+  "appId": "com.ceoraynuc.games.floordisappearing",
+  "appName": "Floor Is Disappearing",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#16306E",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#16306E",
+      "showSpinner": false
+    }
+  }
+}
