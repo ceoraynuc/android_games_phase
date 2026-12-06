@@ -82,3 +82,29 @@ npm run dev          # browser
 npm run sim          # autopilot plays all 15 levels
 npm run build && npx cap add android && npx cap sync android && python3 ../../tools/android-customize.py . && cd android && ./gradlew assembleDebug
 ```
+
+## Screenshots and video
+
+All in [`media/`](media/) (844×390 at 2×): menu, level select, ball shop, intro flyover, eight gameplay
+shots (boost, ramp air, sweeper, bounce pad, moving platforms, ice, crumble, finale bridge), pause,
+victory, fail, plus [`gameplay.mp4`](media/gameplay.mp4) (level 1 start to finish, then highlights
+from levels 6, 8, 7, 13 and 15). Made with `node scripts/media.mjs media` (frame-stepped at 30 fps,
+ball driven through the on-screen joystick and JUMP button).
+
+## What was tested
+
+- `npm run sim`: the test autopilot finishes all 15 levels with no falls, inside each time limit and par.
+- `node tools/capture-02-ball-run-3d.mjs games/02-ball-run-3d <out>` (runs in the *Test games* CI
+  workflow): every menu, the shop, settings and help; real touch moves, jumps and turns the camera;
+  the autopilot driving the on-screen controls completes level 1 (13.9 s, 0 falls, 2★); pause →
+  settings → Low graphics → resume; a time-out shows the fail screen; the save unlocks level 2;
+  no console errors.
+- CI *Build APKs*: `./gradlew assembleDebug` succeeds; the APK is attached to the release.
+
+## Known issues
+
+- Not played on a physical phone yet, so real FPS is unknown (CI uses software rendering). Use
+  Settings → Graphics → Low on older phones.
+- Tilt steering is implemented with the phone's orientation sensor but has not been tried on a device.
+- The proof video is silent; music and sound only play in the game.
+- Debug APK only (not signed for the Play Store).

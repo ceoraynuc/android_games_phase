@@ -235,6 +235,7 @@ export class Game {
     this.attract = false;
     this.course = new Course(this.level);
     this._resetBall({ ...this.level.spawn, z: this.level.spawn.z + 4 });
+    for (const g of this.world.gemInst) g.m.setEnabled(false); // clean stage for the ball
     const refresh = () => this.ui.shop(this.save, {
       back: () => { this.ballView.setSkin(this.save.data.skin); this.showMenu(); },
       preview: (id) => this.ballView.setSkin(id),
@@ -387,7 +388,11 @@ export class Game {
       if (this.run.time >= this.level.limit) this._timeUp();
     }
     if (st === 'respawn') { this.respawnT -= dt; if (this.respawnT <= 0) this._respawn(); }
-    if (st === 'victory') this.victoryT += dt;
+    if (st === 'victory') {
+      const t0 = this.victoryT; this.victoryT += dt;
+      // celebration: two happy hops past the finish line
+      for (const at of [0.35, 1.0]) if (t0 < at && this.victoryT >= at && this.ball.grounded) { this.ball.v.y = 8.5 - at * 2; this.ballView.impact(-0.8); this.audio.jump(); this.burst('gem', this.ball.p, 20); }
+    }
     this._updateVisuals(dt, sdt);
     this._updateCamera(dt);
     if (this.run && (st === 'playing' || st === 'respawn' || st === 'countdown')) {
@@ -550,7 +555,7 @@ export class Game {
     else { bv.mesh.rotationQuaternion = Quaternion.RotationAxis(new Vector3(0, 1, 0), dt * 0.9).multiply(bv.mesh.rotationQuaternion); bv.roll({ x: 0, y: 0, z: 0 }, dt, true); }
     const sp = b.speed();
     const playing = this.state === 'playing' || this.state === 'victory' || this.attract;
-    bv.setTrail(Math.min(0.45, sp / 60 + (b.boostT > 0 ? 0.2 : 0)));
+    bv.setTrail(this.state === 'shop' || sp < 3 ? 0 : Math.min(0.45, (sp - 3) / 50 + (b.boostT > 0 ? 0.2 : 0)));
     // ground blob: under the ball when grounded / just above the track
     if (b.grounded) bv.setBlob(b.p.y - P.R, true, 0);
     else if (b.ground === null) {
@@ -614,13 +619,13 @@ export class Game {
     const menu = this.attract && (st === 'menu' || st === 'levels' || st === 'settings');
     let dist = 5.3 + Math.min(sp, 24) * 0.1, pitch = this.camPitch;
     if (menu) { dist = 6; pitch = 0.2; }
-    if (st === 'shop') { dist = 3.6; pitch = 0.05; }
+    if (st === 'shop') { dist = 4.4; pitch = 0.05; }
     if (st === 'victory') { dist = 5 + this.victoryT * 0.8; pitch = 0.25 + this.victoryT * 0.05; }
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let target = new Vector3(b.p.x + fx * (st === 'shop' ? 0 : 2.2), b.p.y + (st === 'shop' ? 0.35 : 0.8), b.p.z + fz * (st === 'shop' ? 0 : 2.2));
     let pos = new Vector3(b.p.x - fx * dist * Math.cos(pitch), b.p.y + 0.6 + dist * Math.sin(pitch) + 0.9, b.p.z - fz * dist * Math.cos(pitch));
     if (menu) { const ox = Math.cos(yaw) * 2.6, oz = -Math.sin(yaw) * 2.6; pos.x += ox; pos.z += oz; target.x -= ox * 0.4; target.z -= oz * 0.4; target.y += 0.6; }
-    if (st === 'shop') { const rx = Math.cos(yaw), rz = -Math.sin(yaw); target.x += rx * 1.25; target.z += rz * 1.25; target.y -= 0.55; pos.x += rx * 0.6; pos.z += rz * 0.6; pos.y -= 0.9; }
+    if (st === 'shop') { const rx = Math.cos(yaw), rz = -Math.sin(yaw); target.x += rx * 1.5; target.z += rz * 1.5; target.y -= 1.0; pos.x += rx * 0.6; pos.z += rz * 0.6; pos.y -= 0.7; }
     if (st === 'respawn') { target = new Vector3(b.p.x, Math.max(b.p.y, this.camTarget.y - 6), b.p.z); pos = this.camPos.clone(); }
     if (this._snapCam) { this.camPos.copyFrom(pos); this.camTarget.copyFrom(target); this._snapCam = false; }
     const kp = 1 - Math.exp(-dt * (st === 'respawn' ? 1 : 9)), kt = 1 - Math.exp(-dt * 12);

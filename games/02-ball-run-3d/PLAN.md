@@ -47,3 +47,10 @@ screenshots compared with `docs/reference/` and the quality bar; CI Build APKs +
 | Loop | What changed | Test result |
 |---|---|---|
 | 1 | Built everything in the plan: builder DSL + 15 levels, physics, autopilot, sim, world, ball, UI, audio, CI test script | Sim: all 15 levels finish without falls. Local headless test: level 1 cleared through the on-screen controls (13.9 s, 0 falls, 2★), menus/shop/settings/pause/fail OK, 0 console errors. Fixed on the way: speed could exceed the cap in the air (39 m/s), sweeper arm design (now one hinged arm), slider amplitude, hazard spacing |
+| 2 | Review of CI + local stills against the quality bar. Fixed: reflective materials looked black (sky probe captured before the sky shader compiled → now refreshes), shop 3D preview hidden behind the panel (camera reframed, gems hidden), oversized lock icon, trail too heavy / visible on a resting ball, hint bar overlapping the speed meter, ball too small on screen (camera closer), comet skin and icon redesigned (first two versions read like national/pride flags), victory hops added | CI run 3084652: Build APKs ✅, Test games ✅ (level 1 cleared, 0 errors). 15 stills at 2× reviewed |
+| 3 | Video review: camera flew through the FINISH banner and its text was mirrored → banner raised to 6.6 m, posts taller, plane orientation fixed. Re-captured the 47 s video | Sim ✅; video frames checked |
+
+### Next loop (if there is time in a later run)
+- Play on a real phone: check FPS on High/Low and tilt steering.
+- Sweeper levels: the arm is thin from far away; a warning glow on its swing path would help.
+- Sound in the proof video (record Web Audio output).

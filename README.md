@@ -9,7 +9,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 | # | Game | Status | Built on | Folder | APK |
 |---|------|--------|----------|--------|-----|
 | 1 | Lava Escape 3D | ✅ v3 Dec 6: story mode, 30 levels | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
-| 2 | Ball Run 3D | ⏳ Planned (Dec 7) | — | `games/02-ball-run-3d/` | — |
+| 2 | Ball Run 3D | ✅ built Dec 6: 15 levels, 8 balls | Dec 6, 2026 | [`games/02-ball-run-3d/`](games/02-ball-run-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) |
 | 3 | Floor Is Disappearing | ⏳ Planned (Dec 8) | — | `games/03-floor-is-disappearing/` | — |
 | 4 | Mini Golf World | ⏳ Planned (Dec 9) | — | `games/04-mini-golf-world/` | — |
 | 5 | Tower Climber | ⏳ Planned (Dec 10) | — | `games/05-tower-climber/` | — |
@@ -24,6 +24,36 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 ## Build log
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
+
+### Dec 6, 2026 (night) — Game 2: Ball Run 3D ✅ (built a day early)
+
+**APK:** [Release `02-ball-run-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) → `02-ball-run-3d.apk` (debug APK, 6.4 MB, built by GitHub Actions). App ID `com.ceoraynuc.games.ballrun`.
+
+Built to [QUALITY_BAR.md](QUALITY_BAR.md) from the start, on the same proven setup as Lava Escape (Babylon.js, Vite, Capacitor, CI, save, touch controls, synth audio) but with its own look: **"Neon Sky Arcade"** — a synthwave dusk with a striped sun, glossy neon tracks floating over a cloud sea, Luckiest Guy + Fredoka fonts and a cyan / magenta / lime palette.
+
+| Menu | Level select | Ball shop |
+|---|---|---|
+| ![menu](games/02-ball-run-3d/media/01-main-menu.png) | ![levels](games/02-ball-run-3d/media/02-level-select.png) | ![shop](games/02-ball-run-3d/media/03-ball-shop.png) |
+| ![boost](games/02-ball-run-3d/media/05-gameplay-boost.png) | ![sweeper](games/02-ball-run-3d/media/07-gameplay-sweeper.png) | ![bounce](games/02-ball-run-3d/media/08-gameplay-bounce-pad.png) |
+| ![movers](games/02-ball-run-3d/media/09-gameplay-moving-platforms.png) | ![victory](games/02-ball-run-3d/media/14-victory.png) | ![fail](games/02-ball-run-3d/media/15-fail.png) |
+
+Video (frame-stepped, driven through the on-screen joystick and JUMP button): [`media/gameplay.mp4`](games/02-ball-run-3d/media/gameplay.mp4) · details, palette and the level table: [game README](games/02-ball-run-3d/README.md) · loop log: [PLAN.md](games/02-ball-run-3d/PLAN.md).
+
+**What's in it**
+- **15 hand-designed levels**, a new idea every level or two: boost pads, jump gaps, kicker ramps, narrow bridges, hinged sweeper arms, moving platforms, bounce pads, tight S-bends, sliding blocks, ice, crumbling tiles, then mixes. Level 1 hits a boost pad and a ramp jump in the first 5 seconds. Each level has a time limit that tightens level by level and a par time for stars (★ finish · ★★ par · ★★★ par + 80% gems).
+- **Ball physics with real feel:** momentum, rolling down slopes, ramps that launch you, air control, coyote time, jump buffering, variable jump height, boosts that carry speed, knock-backs from hazards, slippery ice, riding moving platforms.
+- **8 balls** in a shop (Comet, Bubblegum, Lime Zap, Lucky 8, Melon, Chrome, Galaxy, Gold Rush): code-drawn patterns, glossy PBR clear-coat (Chrome and Gold are metallic), own trail colour; bought with gems, top balls also need stars.
+- **World:** bevelled track slabs with a tapered hull, glowing edge strips, hover pods with light beams, checkpoint arches, a FINISH gate, floating neon rings and toy cubes, ridged mountains with glowing crests, a ringed planet, an animated sky shader (striped sun, stars, aurora ribbons) and a moving cloud sea; five sky moods.
+- **Juice:** chase camera with look-ahead, speed-based FOV and a kick on boost, screen shake, slow-mo at checkpoints and the finish, squash & stretch, trail, speed streaks, sparks, gem pops with combo pitch, confetti, victory hops, haptics, music that speeds up with you, rolling sound tied to speed.
+- **UI:** splash, menu over the live scene (the ball rolls the next level behind it), level select, ball shop with a 3D preview, settings (graphics, sound, vibration, camera speed, button size/opacity, **tilt steering**), help, first-play tutorial, intro flyover with a level banner + SKIP, HUD (progress bar with checkpoints, countdown timer that turns red, par time, gems, speed meter), hint bar, pause with a goals note, animated results (counters roll, stars stamp, NEW BEST).
+- **Android:** landscape, fullscreen, back button, auto-pause in the background, launcher icon and splash.
+
+**What was tested**
+- `npm run sim` (Node, real physics): the test autopilot finishes **all 15 levels with no falls**, inside each time limit and par.
+- Headless touch test (`tools/capture-02-ball-run-3d.mjs`, now part of the *Test games* workflow, which fails if a game's test fails): every menu, the shop, settings, help; real touch moves the ball (6.5 m), jumps it (1.3 m) and turns the camera; the autopilot driving the on-screen joystick and JUMP **completes level 1** (CI: 13.9 s, 0 falls, 35/45 gems, 2★); pause → settings → Low graphics → resume; time-out shows the fail screen; save shows level 2 unlocked. **No console errors.**
+- CI: *Build APKs* and *Test games* both green. Screens checked at 844×390 (and 1280×576), High and Low.
+
+**Known issues:** not yet played on a real phone (FPS unknown; Low graphics exists for weaker phones); the video is silent (music and sound only play in the game); tilt steering is untested on a device; debug APK only.
 
 ### Dec 6, 2026 (evening) — Lava Escape 3D v3: story mode, 30 levels, new movement ✅
 

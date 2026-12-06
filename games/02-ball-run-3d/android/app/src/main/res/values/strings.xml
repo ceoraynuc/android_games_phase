@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ball Run 3D</string>
+    <string name="title_activity_main">Ball Run 3D</string>
+    <string name="package_name">com.ceoraynuc.games.ballrun</string>
+    <string name="custom_url_scheme">com.ceoraynuc.games.ballrun</string>
+</resources>

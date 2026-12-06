@@ -225,7 +225,7 @@ function shared(scene) {
   S.cloudMat = cloudMaterial(scene); S.clouds.material = S.cloudMat; S.clouds.isPickable = false;
   S.probe = new ReflectionProbe('skyProbe', 128, scene);
   S.probe.renderList.push(S.sky);
-  S.probe.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+  S.probe.refreshRate = 45; // sky only: cheap, and catches the sky shader once it has compiled
   for (const m of [...Object.values(S.topMat), S.gemMat, S.hazMat, S.capMat, S.archMat, S.blockMat, S.body]) {
     m.reflectionTexture = S.probe.cubeTexture;
     m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.55, 0.55, 0.6), rightColor: new Color3(0.06, 0.06, 0.08), power: 2.2, bias: 0.05 });
@@ -435,14 +435,14 @@ export class World {
     node.position.set(F.x, F.y, F.z); node.rotation.y = F.h;
     const pw = F.w / 2 + 0.6;
     for (const s of [-1, 1]) {
-      const post = MeshBuilder.CreateCylinder('finPost' + s, { diameter: 0.55, height: 5, tessellation: 20 }, this.scene);
-      post.material = S.archMat; post.parent = node; post.position.set(s * pw, 2.5, 0);
+      const post = MeshBuilder.CreateCylinder('finPost' + s, { diameter: 0.55, height: 7.4, tessellation: 20 }, this.scene);
+      post.material = S.archMat; post.parent = node; post.position.set(s * pw, 3.7, 0);
       const ball = MeshBuilder.CreateSphere('finBall' + s, { diameter: 0.9, segments: 16 }, this.scene);
-      ball.material = S.glowMat; ball.parent = node; ball.position.set(s * pw, 5.2, 0);
+      ball.material = S.glowMat; ball.parent = node; ball.position.set(s * pw, 7.6, 0);
       this.glowMeshes.push(ball);
     }
     const banner = MeshBuilder.CreatePlane('finBanner', { width: pw * 2, height: pw * 2 / 4 }, this.scene);
-    banner.material = S.finMat; banner.parent = node; banner.position.y = 4.2; banner.rotation.y = Math.PI;
+    banner.material = S.finMat; banner.parent = node; banner.position.y = 6.6; // high enough for the chase camera to pass under
     this.finishNode = node;
   }
 
