@@ -1,36 +1,34 @@
-shot 01-main-menu 6.9s
-shot 02-level-select 11.1s
-shot 03-ball-shop 24.1s
-shot 03b-settings 30.0s
-shot 03c-help 35.3s
+shot 01-main-menu 6.6s
+shot 02-level-select 10.6s
+shot 03-ball-shop 20.4s
+shot 03b-settings 25.4s
+shot 03c-help 29.7s
 menus ok, shop has buy button false
-shot 04a-intro 43.8s
+shot 04a-intro 37.0s
 intro skipped
-shot 04b-tutorial 47.3s
+shot 04b-tutorial 39.6s
 tutorial closed
-shot 04c-countdown 50.7s
+shot 04c-countdown 42.1s
 camera swipe look change -0.576
 state after countdown playing
-real-touch joystick moved ball by 6.50 m
-real-touch jump raised ball by 1.32 m
-play 73.2s playing idx 28/185 v 23.1 time 2.5 gems 6 falls 0 fps 4
-play 77.3s playing idx 46/185 v 18.4 time 3.4 gems 8 falls 0 fps 5
-shot 05-gameplay-1 80.0s
-play 81.3s playing idx 59/185 v 10.8 time 4.3 gems 12 falls 0 fps 5
-shot 06-pause 87.3s
+real-touch joystick moved ball by 7.51 m
+real-touch jump raised ball by 1.36 m
+play 61.1s playing idx 34/185 v 19.9 time 2.8 gems 6 falls 0 fps 6
+play 65.2s playing idx 56/185 v 12.3 time 4.0 gems 11 falls 0 fps 6
+shot 05-gameplay-1 67.5s
+shot 06-pause 71.7s
 paused, switched to LOW graphics, resumed -> playing
-play 93.1s playing idx 70/185 v 10.7 time 5.3 gems 15 falls 0 fps 5
-shot 05-gameplay-2 94.2s
-play 97.1s playing idx 82/185 v 11.1 time 6.5 gems 17 falls 0 fps 9
-play 101.3s playing idx 99/185 v 9.8 time 8.0 gems 21 falls 0 fps 9
-shot 05-gameplay-3 103.3s
-play 105.6s playing idx 116/185 v 11.2 time 9.7 gems 26 falls 0 fps 9
-play 109.6s playing idx 146/185 v 19.6 time 11.4 gems 32 falls 0 fps 10
-play 113.7s playing idx 172/185 v 11.0 time 13.3 gems 35 falls 0 fps 10
-end of run victory time 13.94 falls 0
-shot 07-victory 119.4s
-victory result {"win":true,"time":13.889441055915613,"gems":35,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
-shot 08-fail 134.3s
+play 76.7s playing idx 70/185 v 10.9 time 5.4 gems 15 falls 0 fps 6
+shot 05-gameplay-2 77.5s
+play 80.8s playing idx 87/185 v 9.7 time 6.9 gems 19 falls 0 fps 12
+play 84.9s playing idx 108/185 v 10.5 time 9.0 gems 24 falls 0 fps 12
+shot 05-gameplay-3 86.7s
+play 89.0s playing idx 144/185 v 19.6 time 11.3 gems 31 falls 0 fps 13
+play 93.0s playing idx 178/185 v 11.0 time 13.8 gems 35 falls 0 fps 16
+end of run victory time 13.92 falls 0
+shot 07-victory 97.5s
+victory result {"win":true,"time":13.866308167321577,"gems":35,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
+shot 08-fail 109.3s
 fail state fail
-save data {"unlocked":2,"best":{"1":13.89},"stars":{"1":2},"gems":35}
-shot 09-menu-after 136.8s
+save data {"unlocked":2,"best":{"1":13.87},"stars":{"1":2},"gems":35}
+shot 09-menu-after 111.2s
