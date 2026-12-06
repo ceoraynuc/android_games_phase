@@ -2,6 +2,8 @@
 
 This file holds the full spec for all 10 games. Each nightly build reads it and builds the next game in **Build order** below.
 
+> **Read [QUALITY_BAR.md](QUALITY_BAR.md) first. Every game must meet it.** Build the next game whose README status is ⏳ (games may be built ahead of their planned date). If all 10 are ✅, spend the run raising the weakest game to the quality bar.
+
 ## Common requirements for all 10 games
 
 | Component   | Requirement                            |
