@@ -1,5 +1,9 @@
 # Quality bar (read before building or remaking any game)
 
+> **Read [ART_DIRECTION.md](ART_DIRECTION.md) first.** Every game has its own art direction, UI,
+> fonts, characters, materials, lighting and sound. Share the technology, not the art direction.
+> This file is the *quality* bar; it never prescribes a shared look.
+
 Rayyan's verdict on the first Lava Escape 3D build (Dec 6): **"disgusting"**. It worked, but it looked
 like a tech demo. Each game must look and feel like a polished top-chart mobile game. Working is not
 enough. Every build and remake must meet everything below.
@@ -20,20 +24,20 @@ Every run works in loops, not one long attempt:
 - Plain HUD pills. Nothing felt rewarding (no juice).
 
 ## Visual bar
-- **Art direction first.** Pick a palette (5–6 colours) and a style (stylised toy-like / soft clay / bright
-  cartoon) and write it at the top of the game's README. Everything follows it.
-- **Lighting:** hemispheric + a warm directional key light with soft shadows (PCF/contact-hardening on
-  High), a cool fill and rim light. Use an environment texture made in code (prefiltered gradient
-  sky) so PBR materials have reflections. Use ACES tone mapping and keep exposure in check.
-- **Materials:** PBR or toon with gradient ramps. Use bevelled or rounded meshes (not raw cubes):
-  rounded-box geometry, chamfers, slight vertex-colour variation, ambient occlusion baked into vertex
-  colours. Add an outline or rim shading on characters and pickups.
-- **Character:** a proper rounded stylised character with head, torso, arms and legs plus a face (eyes, a
-  smile). Animations: idle bob, run cycle with arm swing, squash on landing, stretch on jump, a
-  celebration pose, a fall/sizzle pose.
-- **World:** a skybox with gradient and clouds, background scenery layers (mountains, islands, rocks),
-  distance fog that matches the palette, and animated details (lava with flow, distortion, glowing
-  cracks and bubbles; water with waves; swaying grass).
+- **Art direction first.** Use the game's row in `ART_DIRECTION.md` and write the game's own
+  `ART_DIRECTION.md` (palette, style, world, lighting, UI, sound) before coding. Everything follows it.
+- **Lighting:** designed for the game's direction (e.g. lava under-light and ash fog; wet neon
+  reflections; bright studio lights; a single lantern in the dark). Proper shadows, an environment
+  texture where PBR needs reflections, tone mapping and controlled exposure. Never copy another
+  game's light rig.
+- **Materials:** PBR for realistic games (real textures, roughness/normal detail), toon/soft PBR for
+  stylised ones. No raw cubes: bevels, wear, variation, real silhouettes. Each game has its own
+  material library.
+- **Character / key objects:** professionally proportioned, original, with a full animation set fitting
+  the game (idle, locomotion matched to speed with no foot sliding or jitter, jump/land, hit/fail,
+  celebrate). A CC0 model may be used by one game only.
+- **World:** a real place with architecture, landmarks, background layers, atmosphere/fog and animated
+  details that fit the direction. No random floating decorations or scattered filler.
 - **Pickups:** readable silhouettes (a coin is a coin, with an edge and a symbol) that spin and bob, with a
   sparkle and a pop-up "+1".
 - **Post-processing (High):** FXAA, light bloom (threshold high enough that only lava/emissive glows),
@@ -43,35 +47,22 @@ Every run works in loops, not one long attempt:
   and list them in the game's `CREDITS.md`. Otherwise build high-quality procedural models in code.
   Never use Roblox, Nintendo or other trademarked assets, names or logos.
 
-## Menu and UI bar (Rayyan, Dec 6: "menu font is not good, colour choices are not good, placement is not good")
-Reference frames Rayyan sent: `docs/reference/cheese-escape-*.jpg`. He rates that game **2/10** and wants **10/10**.
-Use it only as a minimum. Don't copy it (it's someone else's game, and its mouse-and-cat idea is too close to a famous cartoon).
-- **What to take from the reference (it does these well):**
-  - the main menu sits over the live 3D scene, with the camera slowly drifting;
-  - a big chunky display title on a tilted card, top-left;
-  - one huge primary PLAY button and small round icon buttons under it;
-  - a short intro cutscene with subtitles and a SKIP button;
-  - objectives on a sticky-note card;
-  - a room/area name banner when you enter a new area;
-  - a one-line hint bar at the bottom;
-  - round action buttons with icon + label (JUMP, RUN, SNEAK);
-  - a chunky result card ("CAUGHT!" / big number / "NEW BEST!" ribbon / PLAY AGAIN + HOME).
-- **What's wrong with it (do better):**
-  - the "NEW BEST!" ribbon covers the subtitle text, so check that nothing overlaps;
-  - the HUD is cramped and tiny on phones;
-  - the colours are muddy and low-contrast;
-  - too many small buttons crowd the corners;
-  - the lighting is flat;
-  - the result card is plain.
-- **Fonts:** bundle one chunky rounded display font for titles/numbers and one clean rounded font for body (OFL fonts such as Lilita One, Luckiest Guy, Baloo 2, Fredoka, Nunito). Titles get a thick dark outline + drop shadow + slight gradient fill. Never use browser default fonts.
-- **Colour:** one palette per game, defined as CSS variables. Use 1 primary action colour (PLAY), 1 secondary and 1 danger. Buttons have a light top highlight, a darker 4–6 px bottom "lip" and press-down animation. Text contrast must be at least 4.5:1. No muddy browns or greys on UI.
-- **Placement (landscape 844×390 and up):**
-  - Main menu: title top-left, PLAY bottom-right or centre-right (thumb reach), secondary icons (settings, levels, shop/skins, sound) in one tidy row, the character idling or posing in the 3D scene behind.
-  - HUD: top-left is progress/objective, top-centre is timer or score, top-right is pause. Bottom corners hold the joystick and action buttons only.
-  - Respect safe areas. Use a 16 px minimum margin and 56 px minimum touch targets.
-- **Motion:** every panel animates in (scale pop + fade, 200–300 ms, ease-out-back); numbers count up; stars stamp in one by one with a sound; buttons squish on tap.
-- **Required screens:** splash/logo, main menu, level select (map or cards with stars and locks), settings, pause, results (win and lose, with stars, coins and best time), and a short tutorial overlay on first play.
-- **Check:** take menu/HUD/result screenshots at 844×390 and 1280×576 and look at them. Put each next to the reference. If yours isn't clearly better, it's not done.
+## Menu and UI bar (each game designs its own)
+Rayyan (Dec 6): "menu font is not good, colour choices are not good, placement is not good", and later
+"both games look almost same". The reference frames in `docs/reference/` are a 2/10 minimum, not a
+template.
+- **Own UI language per game:** its own fonts (bundled OFL, never used by another game), palette,
+  button shapes, icon style, panel style, HUD layout, level-select concept, result screen and motion
+  language, all following the game's art direction (e.g. race-broadcast timing tower, storybook
+  scorecard, field-notes paper, game-show graphics). Use the frontend-design skill's process.
+- **Principles every game meets:** clear hierarchy, one obvious primary action, text contrast ≥ 4.5:1,
+  56 px minimum touch targets, 16 px margins, safe areas respected, nothing overlapping, the 3D
+  scene visible behind the menu, no oversized UI, no gradient/neon spam, no generic pill-everything.
+- **Required screens:** splash/loading, main menu, level select, settings (quality Low/Medium/High,
+  audio, vibration, control size/opacity), pause, results (win and lose with the game's 3-step
+  rating, best time/score), and a first-play tutorial.
+- **Check:** screenshots at 844×390 and 1280×576, then the diversity contact sheet against all other
+  games (see `ART_DIRECTION.md` §4). If it resembles another game's UI, redesign it.
 
 ## Feel ("juice") bar
 - Camera: smooth follow with look-ahead, a small shake on landing hard, damage, explosions, and a
@@ -79,8 +70,8 @@ Use it only as a minimum. Don't copy it (it's someone else's game, and its mouse
 - Feedback for every action: particles, sound, a scale pop, haptics (Capacitor Haptics plugin) on
   jump/land/hit/collect.
 - Coyote time (~0.1 s) and jump buffering (~0.1 s). Variable jump height. No unfair deaths.
-- Satisfying UI: rounded bold game font (bundled), buttons that squish on press, animated
-  transitions, star rating (1–3 stars) per level, a results screen with counters rolling up.
+- Satisfying UI feedback in the game's own motion language, a 3-step rating per level and a
+  results screen that celebrates (in the game's own style).
 - Hand-designed level progression with a clear difficulty curve and a new mechanic every 1–2 levels.
   Level 1 must be fun within 5 seconds.
 - Audio: layered SFX with slight pitch variation, music that changes intensity with danger.
@@ -95,5 +86,9 @@ Use it only as a minimum. Don't copy it (it's someone else's game, and its mouse
 - Screenshots at 844×390 of the menu, gameplay (3+), victory and fail screens, plus a 30–60 s gameplay video in the
   game's `media/`. Look at your own screenshots honestly. If they don't look like a store-page
   screenshot of a good mobile game, keep improving before you finish.
+- `ART_DIRECTION.md` diversity test passed: the contact sheet shows this game is recognisable without
+  its title and is not a recolour of any other game.
+- Performance: starts on a quality level that runs smoothly on a mid-range phone (no 2× resolution
+  by default); measured draw calls/frame time noted in PLAN.md.
 - APK built by CI, release link in README.
 - README entry: what's in it, how to play, what was tested, known issues.
