@@ -8,7 +8,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 
 | # | Game | Status | Built on | Folder | APK |
 |---|------|--------|----------|--------|-----|
-| 1 | Lava Escape 3D | ✅ Done | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
+| 1 | Lava Escape 3D | ✅ Remade Dec 6 (v2) | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
 | 2 | Ball Run 3D | ⏳ Planned (Dec 7) | — | `games/02-ball-run-3d/` | — |
 | 3 | Floor Is Disappearing | ⏳ Planned (Dec 8) | — | `games/03-floor-is-disappearing/` | — |
 | 4 | Mini Golf World | ⏳ Planned (Dec 9) | — | `games/04-mini-golf-world/` | — |
@@ -25,15 +25,47 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
 
-### Dec 6, 2026 — Game 1: Lava Escape 3D ✅
+### Dec 6, 2026 — Game 1 remade: Lava Escape 3D v2 ✅
+
+**APK:** [Release `01-lava-escape-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) → `01-lava-escape-3d.apk` (debug APK, rebuilt by GitHub Actions from the v2 code). Same app ID `com.ceoraynuc.games.lavaescape`, so it installs over v1 and keeps your progress.
+
+| | Before (v1) | After (v2) |
+|---|---|---|
+| Menu | ![v1 menu](games/01-lava-escape-3d/media/v1/01-main-menu.png) | ![v2 menu](games/01-lava-escape-3d/media/01-main-menu.png) |
+| Gameplay | ![v1 gameplay](games/01-lava-escape-3d/media/v1/02-gameplay.png) | ![v2 gameplay](games/01-lava-escape-3d/media/05-gameplay-spinner-gardens.png) |
+| Result | ![v1 victory](games/01-lava-escape-3d/media/v1/03-victory.png) | ![v2 victory](games/01-lava-escape-3d/media/10-victory.png) |
+
+More screenshots (level select, intro, four more gameplay shots, pause, lava splash, fail) are in [`games/01-lava-escape-3d/media/`](games/01-lava-escape-3d/media/). Gameplay video (frame-stepped capture, 1280×592, no sound): [`media/gameplay.mp4`](games/01-lava-escape-3d/media/gameplay.mp4).
+
+**What changed (rebuilt to [QUALITY_BAR.md](QUALITY_BAR.md))**
+- **Art direction** "Volcano Toybox" with a 6-colour palette (written at the top of the [game README](games/01-lava-escape-3d/README.md)).
+- **World:** rounded bevelled islands with baked vertex AO and rock undersides (no raw cubes), crystals and bushes; flowing lava shader with crust plates and glowing seams; sky shader with clouds/stars; mountain rings, smoking volcanoes and distant floating islands; five sky moods across the levels.
+- **Lighting & post:** cool/warm hemispheric light, warm key light with PCF soft shadows, rim light, code-made reflection probe, ACES; High adds FXAA, high-threshold bloom (coins stay readable), vignette and grading.
+- **Hero:** CC0 Quaternius robot (credited in [CREDITS.md](games/01-lava-escape-3d/CREDITS.md)) with blended idle/walk/run/jump/fall, squash & stretch, lean, wave, victory dance, death sizzle, sad face on fail.
+- **Pickups:** real coins (rim + embossed star, outline, sparkle) and faceted gems; "+1/+5" popups.
+- **Juice:** look-ahead camera, trauma shake, FOV kick, slow-mo moments, many particle effects, Capacitor Haptics, coyote time, jump buffer, variable jump.
+- **Levels:** 10 hand-designed levels, one new idea per level (crumble, drifting islands + lifts, spinners, pushers, bounce pads, sprint gaps, mixes), lava speed tuned from a simulation; 3-star rating (escape, par time, 80% coins).
+- **UI:** bundled Lilita One + Nunito, palette tokens, chunky buttons with a lip and press animation; menu over the live scene, level cards with stars, settings (incl. vibration, control size/opacity), intro flyover with subtitles + SKIP, sticky-note goals, tutorial, HUD with progress/lava/checkpoints, hint bar, pause with goals, animated results (counters roll, stars stamp, NEW BEST), fail scene.
+- **Audio:** layered music that intensifies as the lava nears, pitch-varied SFX, coin combo pitch.
+- **Kept:** save data (same key, v1 progress carries over), controls, Android packaging; added the Haptics plugin.
+
+**What was tested**
+- Node level simulation (`node tools/sim-levels.mjs games/01-lava-escape-3d`): the test autopilot finishes all 10 levels (L1 11.7 s … L10 37.8 s).
+- Headless Chromium at 844×390 with touch emulation (`tools/capture.mjs`), locally and on GitHub Actions: every menu works, real touch moves/jumps/turns the camera, the touch-driven autopilot **completes level 1** (13.9–14.6 s, 25/25 coins, 2/2 gems, 3 stars), pause → settings → Low graphics → resume works, 3 lava hits give the fail screen, the save shows level 2 unlocked. **No console errors.**
+- Screens checked at 844×390 and 1280×576, on High and Low graphics.
+- APK: `./gradlew assembleDebug` succeeded in CI.
+
+**Known issues**
+- Not tested on a physical phone yet; performance on real devices is unknown (CI and this session use software rendering). If a phone struggles, use Settings → Graphics → Low.
+- The video is silent (captured frame by frame); the music and SFX only play in the game.
+- Debug APK only (not signed for the Play Store).
+- The hero is a CC0 model recoloured in code, not a custom-made character.
+
+### Dec 6, 2026 (morning) — Game 1: Lava Escape 3D v1 (replaced by v2 above)
 
 **APK:** [Release `01-lava-escape-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) → `01-lava-escape-3d.apk` (debug APK, built by GitHub Actions with Gradle). App ID `com.ceoraynuc.games.lavaescape`.
 
-| Main menu | Gameplay |
-|---|---|
-| ![Main menu](games/01-lava-escape-3d/media/01-main-menu.png) | ![Gameplay](games/01-lava-escape-3d/media/05-gameplay-3.png) |
-
-Gameplay video (37 s, recorded by the automated test): [`media/gameplay.mp4`](games/01-lava-escape-3d/media/gameplay.mp4)
+v1 frames are kept in [`media/v1/`](games/01-lava-escape-3d/media/v1/) for comparison. Rayyan rated this build "disgusting" (flat look, blown-out bloom, box character, no juice), which led to `QUALITY_BAR.md` and the v2 remake.
 
 **What's included**
 - 10 procedurally laid-out levels that get harder: crumbling platforms, moving platforms (from level 3), spinning bars (level 4+), pusher blocks (level 5+) and sprint-only long jumps (level 6+). The lava speeds up and platforms shrink as you go.

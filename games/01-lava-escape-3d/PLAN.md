@@ -42,3 +42,14 @@ GLB load must be offline → bundled by Vite as an asset.
 |---|---|---|
 | 1 | Full rewrite: pure `course.js`/`physics.js`/`autopilot.js`, 10 hand-designed levels, new world/hero/UI/audio | Node sim: all 10 levels finish. Headless test found 4 bugs: hero outline renderer shattered on the skinned mesh (dark shards), `.danger` CSS clash moved RESET over BACK, `audio.step` name clash, touch layer above pause menu |
 | 2 | Fixed the 4 bugs; lava shader rewritten (crust plates + glowing seams), bloom threshold 1.35 so only lava glows, coins 1.3× with gold outline, round bushes instead of dark spikes, hero framed on the right in menu/victory, pause goals no longer struck through mid-run | Headless test: level 1 completed by touch autopilot in 13.9 s, 3 stars, 0 console errors |
+| 3 | Review at 844×390, 1280×576, High and Low. Fixed: level banner overlapping the countdown, death splash whiting out the screen (camera now stays ≥3 m above lava, calmer bubbles/splash), empty fail screen (hero now sulks on his last island), mirrored finish banner, clipped "3D" sticker, victory framing (card left, dancing hero right) | CI on GitHub: APK built; headless test ok=true, level 1 completed by touch at ~6 FPS (19.7 s, 3 stars), 0 console errors |
+| 4 | CI test driver holds JUMP ~8 frames (one-frame taps made short hops at 6 FPS); final stills (2× density) + 1280×592 frame-stepped video; READMEs | see README build log |
+
+## Next loop (for the 3:11 PM polish run) — biggest first
+1. **Real-device check** (needs Rayyan): install the APK, report FPS on High/Low and anything that feels off. Nothing in this session could measure real GPU performance.
+2. **Spinner fairness:** the autopilot still loses a life to spinners on L4/L10 now and then. Add a telegraph (glow on the bar's leading edge / ground shadow sweep) and check the bar height (0.25–0.95 m) reads clearly.
+3. **Distant coins** can still read as orange dots through fog + bloom at the far end of a level — try fading coin emissive with distance or a slightly higher bloom threshold.
+4. **Lava death moment:** still a bright orange frame for ~0.3 s; consider a dark "sizzle" puff + short freeze-frame instead of more glow.
+5. **Hero identity:** the CC0 robot is recoloured but generic. Options: add a scarf/backpack accessory mesh in palette colours, or a skin picker using coins (also gives coins a purpose).
+6. **Audio by ear:** the mix was never listened to (no audio device here). Rayyan's feedback on the music loop and SFX levels needed.
+7. Performance: freeze static materials, merge more static decoration, check draw calls on L10.

@@ -170,7 +170,8 @@ async function stills() {
 }
 
 async function video() {
-  const S = await open({ ...FULL, introSeen: { 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, tutorialDone: false }, 1);
+  // fresh player: PLAY opens level 1 with its intro flyover and the touch tutorial
+  const S = await open({ ...FULL, unlocked: 1, best: {}, bestCoins: {}, stars: {}, totalCoins: 0, introSeen: { 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, tutorialDone: false }, 1);
   const { page } = S;
   const fdir = path.join(out, 'frames'); fs.rmSync(fdir, { recursive: true, force: true }); fs.mkdirSync(fdir);
   let f = 0;
@@ -189,7 +190,7 @@ async function video() {
   console.log('per-frame', perFrame.toFixed(3), 's  css/timer rate', rate.toFixed(3));
   await rec(54); // menu
   await tap(page, '[data-testid=play]'); await rec(75); // intro flyover
-  await tap(page, '[data-testid=skip]');
+  await page.evaluate(() => document.querySelector('[data-testid=skip]')?.click());
   await driver(page, true);
   await rec(30 * 22, async () => { const s = await st(page); if (s.state === 'victory') throw new Error('victory'); }).catch((e) => { if (e.message !== 'victory') throw e; });
   await rec(30 * 4); // victory card + dance

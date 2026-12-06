@@ -119,18 +119,19 @@ try {
     const g = window.__game;
     const c = g.controls;
     const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true, isPrimary: id === 11 }));
-    let joyDown = false, jumpUp = null;
+    let joyDown = false, jumpUp = null, jumpT = 0;
     window.__driver = g.scene.onBeforeRenderObservable.add(() => {
       if (!c.el) { joyDown = false; return; }
       const zr = c.joyZone.getBoundingClientRect();
       const hx = zr.left + 130, hy = zr.top + zr.height - 110;
       if (g.state !== 'playing') { if (joyDown) { ev(c.joyZone, 'pointerup', 11, hx, hy); joyDown = false; } return; }
-      if (jumpUp) { ev(c.jumpBtn, 'pointerup', 12, jumpUp.x, jumpUp.y); jumpUp = null; }
+      // hold JUMP for a few frames like a thumb does (variable jump height)
+      if (jumpUp && --jumpT <= 0) { ev(c.jumpBtn, 'pointerup', 12, jumpUp.x, jumpUp.y); jumpUp = null; }
       const ai = g.getAutoInput();
       if (!joyDown) { ev(c.joyZone, 'pointerdown', 11, hx, hy); joyDown = true; }
       ev(c.joyZone, 'pointermove', 11, hx + ai.x * 54, hy - ai.y * 54);
       if (ai.sprint !== c.sprint) { const r = c.sprintBtn.getBoundingClientRect(); ev(c.sprintBtn, 'pointerdown', 13, r.x + 30, r.y + 30); ev(c.sprintBtn, 'pointerup', 13, r.x + 30, r.y + 30); }
-      if (ai.jump) { const r = c.jumpBtn.getBoundingClientRect(); jumpUp = { x: r.x + 50, y: r.y + 50 }; ev(c.jumpBtn, 'pointerdown', 12, jumpUp.x, jumpUp.y); }
+      if (ai.jump && !jumpUp) { const r = c.jumpBtn.getBoundingClientRect(); jumpUp = { x: r.x + 50, y: r.y + 50 }; jumpT = 8; ev(c.jumpBtn, 'pointerdown', 12, jumpUp.x, jumpUp.y); }
     });
   });
   let pauseShot = false, gameplayShots = 0, lastShot = 0, lowSet = false;

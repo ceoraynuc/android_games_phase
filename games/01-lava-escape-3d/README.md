@@ -1,43 +1,109 @@
-# Lava Escape 3D
+# Lava Escape 3D (v2)
 
-Outrun a rising flood of lava across floating blocky islands. Jump between platforms, dodge spinning bars and pusher blocks, hit the glowing checkpoints, grab coins and gems, and reach the golden trophy island before the lava catches you.
+The volcano is waking up and the floor is lava. Run, jump and bounce across floating islands, beat
+the rising lava to the golden trophy, and earn three stars on every level.
 
-Original game: blocky low-poly art, character, icon, splash, music and sound effects are all generated in code (Babylon.js meshes and canvas textures, plus Web Audio synthesis). No downloaded assets, no network needed.
+## Art direction — "Volcano Toybox"
+
+Stylised toy / soft-clay look: rounded, bevelled islands with chunky rock undersides lit orange from
+below by the lava, a dusk sky, chunky rounded UI.
+
+| Role | Colour |
+|---|---|
+| Night plum — sky top, UI panels, outlines | `#2A1745` |
+| Magma orange — lava, danger, level badges | `#FF6B1F` |
+| Sun gold — coins, titles, stars | `#FFC93C` |
+| Mint — safe ground, PLAY / primary buttons | `#3FE0A8` |
+| Sky blue — hero, drifting islands, secondary buttons | `#3FA9FF` |
+| Cream — rock, text | `#FFF4E0` |
+
+Fonts: **Lilita One** (titles, numbers, buttons) and **Nunito** (body), both OFL and bundled.
+
+| Menu | Gameplay | Victory |
+|---|---|---|
+| ![Menu](media/01-main-menu.png) | ![Gameplay](media/05-gameplay-spinner-gardens.png) | ![Victory](media/10-victory.png) |
 
 - **App ID:** `com.ceoraynuc.games.lavaescape`
-- **Engine:** Babylon.js 7 (bundled locally with Vite) · JavaScript ES modules · Capacitor 6 (Android)
+- **Engine:** Babylon.js 7.54 (bundled with Vite) · JavaScript ES modules · Capacitor 6 (Android)
+- **Credits:** see [CREDITS.md](CREDITS.md) (CC0 Quaternius hero, OFL fonts; everything else made in code)
 
-## Controls (touch, landscape)
+## How to play
 
 | Action | Touch | Keyboard (desktop testing) |
 |---|---|---|
-| Move | Drag anywhere on the **left side** (floating joystick) | WASD / arrows |
+| Move | Drag on the **left side** (floating joystick) | WASD / arrows |
 | Look around | Swipe on the **right side** | Q / E |
-| Jump | Big green **JUMP** button | Space |
-| Sprint | Blue **SPRINT** button (tap to toggle) | Shift (hold) |
-| Pause | **❚❚** button top right, or the Android back button | Esc / P |
+| Jump | Big mint **JUMP** button (hold for a higher jump) | Space |
+| Sprint | Blue **SPRINT** button (tap to toggle; glows gold when on, pulses before long gaps) | Shift |
+| Pause | Round pause button top right, or the Android back button | Esc / P |
 
-## Features
+Reach the trophy island before the lava catches you. Checkpoints (cyan rings) save your spot and push
+the lava back when you respawn. You have 3 lives per run.
 
-- 10 levels that get harder: longer courses, smaller platforms, faster lava, more hazards
-  - crumbling platforms (orange) that fall a moment after you land
-  - moving platforms (blue), side-to-side or up-and-down
-  - spinning bars (from level 4), yellow pusher blocks (from level 5), sprint-only long jumps (from level 6)
-- The lava keeps rising. Checkpoints save your spot, and respawning pushes the lava back below the checkpoint. You get 3 lives per run.
-- Coins, and gems worth 5 coins each, with particle bursts
-- 3-2-1 countdown, timer, coin and gem counters, a progress bar with the lava level and checkpoint marks, a "lava is X m below" warning and lives
-- Main menu, level select (locked/unlocked, best times), settings (graphics Low/High, music, sound, camera speed, reset progress), how-to-play, pause menu, and victory and failure screens
-- Saves unlocked levels, best times, best coins and settings in LocalStorage
-- Android: landscape lock, fullscreen, back button (pauses, closes menus, exits from the main menu), auto-pause when the app goes to the background, resume
-- Graphics: High has real-time shadows, glow, full resolution and more particles. Low has a lower resolution, no shadows, no glow and fewer particles, for weaker phones.
-- Audio: synthesized jump, landing, coin, gem, lava bubbling (louder when the lava is close), falling, lava sizzle, checkpoint chime, crumble crack, bump, countdown beeps, victory and failure jingles, and looping menu and in-game music
+**Stars:** ★ escape · ★ finish under the par time · ★ collect at least 80% of the coins.
+
+## Levels (hand-designed, a new idea every level)
+
+| # | Level | New idea |
+|---|---|---|
+| 1 | Ember Steps | Run and jump; coin arcs show each jump |
+| 2 | Crumble Bridge | Orange tiles crack and fall a moment after you land |
+| 3 | Drifting Isles | Blue islands drift side to side; purple lifts go up and down |
+| 4 | Spinner Gardens | Striped spinning bars to hop over |
+| 5 | Pusher Pass | Angry stone pushers shove you sideways |
+| 6 | Bounce Caldera | Pink bounce pads launch you up the cliffs |
+| 7 | Sprint Canyon | Long gaps that need SPRINT |
+| 8 | Molten Maze | Everything combined |
+| 9 | Inferno Run | Faster lava |
+| 10 | Volcano Summit | The final gauntlet (22 platforms, 3 checkpoints) |
+
+The lava speed of each level is tuned from a simulation of the course (`tools/sim-levels.mjs`), so
+the chase gets tighter level by level.
+
+## What's in it
+
+- **Look:** rounded-box islands with baked vertex AO and bevel highlights, noisy rock undersides with
+  glowing crystals, round bushes and pebbles; flowing lava shader (dark crust plates drifting on
+  molten rock, glowing seams, waves, heat pulse when the lava is close); gradient sky shader with
+  clouds and stars and a code-made reflection probe for the gold; three background layers (mountain
+  rings, smoking volcanoes with glowing craters, distant floating islands); five sky moods across the
+  levels.
+- **Lighting:** hemispheric light (cool sky / warm lava bounce), warm key light with PCF soft shadows,
+  cool rim light; ACES tone mapping; on High: FXAA, bloom with a high threshold (only the lava seams
+  glow), vignette and colour grading.
+- **Hero:** CC0 Quaternius robot, recoloured in code, with blended idle / walk / run, jump with a held
+  apex pose, landing squash and jump stretch (spring), lean and banking, waving in the menu, dancing on
+  victory, a death sizzle, and a sad head-shake on the fail screen. Face morphs (surprised on bounce
+  pads, sad on death). Warm fresnel rim light.
+- **Juice:** look-ahead follow camera with auto-assist, trauma-based shake, FOV kick when sprinting or
+  falling fast, slow-mo on checkpoints, hits, deaths and victory; particles for jumps, landings,
+  sprint trail, coins, gems, bounce pads, checkpoints, lava splash and confetti; "+1" / "+5" popups;
+  coyote time, jump buffering and variable jump height; Capacitor Haptics on jump, land, hit,
+  collect, checkpoint and death.
+- **UI:** splash with loading bar; main menu over the live 3D scene (tilted title, big PLAY, icon
+  row, stars and coins); level select cards with stars, best times and locks; settings (music, sound,
+  vibration, graphics Low/High, camera speed, control size and opacity, reset with confirm); how to
+  play; first-play intro flyover with subtitles and SKIP, area banner and a sticky-note goals card;
+  first-play touch tutorial; HUD with level progress (you, the lava and the checkpoints), timer
+  (turns red after par), coins, gems, lives and one-line hints; lava danger vignette; pause with
+  goals; results with counters rolling up, stars stamping in one by one and a NEW BEST stamp;
+  fail card with how far you got and a tip. All panels pop in, buttons squish.
+- **Audio (Web Audio, no samples):** layered music (pad, bass, drums, arpeggio) that speeds up and
+  gets busier as the lava gets close, lava rumble and bubbles, pitch-varied jumps and landings, coin
+  pitch that climbs while you chain coins, bounce, crack, hit, sizzle, checkpoint chime, star stamps,
+  countdown, victory and failure jingles.
+- **Saving:** LocalStorage, same key as v1 (old progress carries over): unlocked levels, best times,
+  stars, coins, settings.
+- **Android:** landscape, fullscreen, back button (pause / back out of menus / exit), auto-pause when
+  the app goes to the background, Low graphics for weaker phones (no shadows/post, lower resolution).
 
 ## Run in a browser
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (use your phone's browser on the same Wi-Fi, or desktop dev tools in landscape phone mode)
+npm run dev        # http://localhost:5173
 npm run build      # production bundle in dist/
+node ../../tools/sim-levels.mjs .      # simulate all 10 levels with the test autopilot
 ```
 
 ## Build the Android APK
@@ -47,28 +113,32 @@ Requirements: Node 20+, Java 17, Android SDK (platform 34 + build tools).
 ```bash
 npm install
 npm run build
-npx cap add android                      # first time only (creates android/)
 npx cap sync android
 python3 ../../tools/android-customize.py .   # icon + splash, landscape lock, fullscreen theme
 cd android && ./gradlew assembleDebug
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-GitHub Actions (`.github/workflows/build-apks.yml`) does the same on every push and attaches the APK to the release **01-lava-escape-3d**.
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions
+(`.github/workflows/build-apks.yml`) does the same on every push and attaches it to the release
+**01-lava-escape-3d**.
 
 ## Project layout
 
 ```
-src/main.js      boot, engine, Android back button / app pause hooks
-src/game.js      game state machine, camera, run logic (lava, deaths, checkpoints, victory)
-src/levels.js    deterministic procedural generator for the 10 levels
-src/world.js     level meshes, materials, lava, sky, mountains, clouds, hazards, pickups
-src/player.js    blocky character, animations, custom collision physics
-src/controls.js  virtual joystick, camera swipe, jump/sprint buttons, keyboard
-src/ui.js        menus, HUD, result screens
-src/audio.js     Web Audio sound effects + music sequencer
-src/save.js      LocalStorage save data
-assets/make_art.py   generates the launcher icon + splash (android-res/, public/icon.png)
-media/           screenshots and gameplay video from the automated headless test
+src/main.js       boot (fonts, hero model), engine, Android back button / app pause hooks
+src/game.js       state machine, lights/shadows/post, camera + juice, run logic, stars
+src/levels.js     the 10 hand-designed levels, par times, star rules
+src/course.js     pure course state: collision boxes, movers, crumble, spinners, pushers (no Babylon)
+src/physics.js    pure player physics: coyote time, jump buffer, variable jump, bounce pads
+src/autopilot.js  test-only autopilot used by the headless test and the level simulation
+src/world.js      level visuals: islands, hazards, pickups, checkpoints, finish, lava, sky, scenery
+src/meshes.js     procedural geometry: rounded boxes, rock undersides, coins, gems, crystals, mountains
+src/shaders.js    lava and sky GLSL, sky moods per level
+src/player.js     hero model, animation blending, squash & stretch, contact shadow
+src/controls.js   virtual joystick, camera swipe, JUMP / SPRINT buttons, keyboard
+src/ui.js         all screens, HUD, popups, banners, intro, tutorial, results
+src/audio.js      Web Audio music sequencer + sound effects
+src/save.js       LocalStorage save data
+scripts/media.mjs renders the store-style screenshots and the gameplay video (frame-stepped)
+PLAN.md           remake plan and loop log
 ```
