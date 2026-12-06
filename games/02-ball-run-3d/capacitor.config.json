@@ -1,0 +1,16 @@
+{
+  "appId": "com.ceoraynuc.games.ballrun",
+  "appName": "Ball Run 3D",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#1b1446",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#1b1446",
+      "showSpinner": false
+    }
+  }
+}

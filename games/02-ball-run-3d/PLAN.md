@@ -1,0 +1,49 @@
+# Ball Run 3D — plan and loop log
+
+Work method: plan → execute → test → re-plan (see [QUALITY_BAR.md](../../QUALITY_BAR.md)).
+
+## Loop 1 plan (Dec 6, evening run)
+
+**Goal:** a complete, polished Game 2 built to the quality bar: 15 hand-designed levels, ball
+selection with unlockable skins, star ratings, time limit, checkpoints, APK from CI.
+
+**Art direction — "Neon Sky Arcade":** a dusk synthwave skyway. Glossy toy tracks float over a sea of
+pink clouds under a striped sunset sun. Dark indigo track tops with glowing cyan/magenta edge strips
+(bloom only on the strips), bright candy ramps and boost pads. Must look nothing like Lava Escape
+(warm volcano, Lilita One): here it's cool neon, Luckiest Guy + Fredoka, glossy reflective ball.
+
+| Token | Hex | Use |
+|---|---|---|
+| Midnight | `#1B1446` | track tops, UI panels, outlines |
+| Neon Cyan | `#22E4FF` | track edges, gems, secondary buttons |
+| Hot Magenta | `#FF3DA8` | danger, sweepers, accents |
+| Lime Pop | `#B6FF3B` | PLAY, boost pads, checkpoints |
+| Sunset Amber | `#FFB23F` | stars, sun, ramps |
+| Cloud White | `#F4F1FF` | text, highlights |
+
+**Architecture** (pure logic is Babylon-free so a Node simulation can play every level):
+- `levels.js` — builder DSL (straight, gap, ramp, bridge, arc turns, boost, jump pad, sweeper,
+  mover, crumble, ice, checkpoint, finish) → pieces + path + gems. 15 hand-designed levels.
+- `physics.js` — sphere vs oriented-box collision, rolling with momentum, air control, coyote time,
+  jump buffer, boost/jump pads, moving and spinning hazards, crumbling tiles, step smoothing.
+- `autopilot.js` — follows the level path; used by the Node sim and the CI touch test.
+- `world.js` / `shaders.js` — sky shader (striped sun, stars, aurora), cloud sea, distant neon
+  mountains, floating planets, track meshes with emissive edges, animated boost arrows, gems.
+- `ball.js` — glossy PBR ball with skin patterns, trail, squash on landing, shadow blob.
+- `game.js` — loop, chase camera with look-ahead and FOV kick on boost, shake, slow-mo finish.
+- `ui.js` + `styles.css` — splash, menu over live scene, level select (15 cards, stars, locks),
+  ball shop, settings, pause, tutorial, HUD, results with rolling counters and stamped stars.
+- `audio.js` — synth music that intensifies with speed, rolling hum tied to speed, SFX.
+
+**Risks:** ball physics feel (seams between boxes, ramps); camera on turns; CI software rendering
+slow (driver must be frame-synced); time.
+
+**Tests:** `node scripts/sim.mjs` → autopilot finishes all 15 levels inside their time limits with
+a rising difficulty curve; headless touch test (`tools/capture-02-ball-run-3d.mjs`) clears level 1
+via real on-screen controls, checks menus, ball shop, pause, fail on time-out, no console errors;
+screenshots compared with `docs/reference/` and the quality bar; CI Build APKs + Test games green.
+
+## Loop log
+| Loop | What changed | Test result |
+|---|---|---|
+| 1 | Built everything in the plan: builder DSL + 15 levels, physics, autopilot, sim, world, ball, UI, audio, CI test script | Sim: all 15 levels finish without falls. Local headless test: level 1 cleared through the on-screen controls (13.9 s, 0 falls, 2★), menus/shop/settings/pause/fail OK, 0 console errors. Fixed on the way: speed could exceed the cap in the air (39 m/s), sweeper arm design (now one hinged arm), slider amplitude, hazard spacing |

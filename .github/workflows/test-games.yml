@@ -9,7 +9,8 @@ on:
     branches: [main]
     paths:
       - 'games/**'
-      - 'tools/capture.mjs'
+      - 'tools/capture*.mjs'
+      - '.github/workflows/test-games.yml'
   workflow_dispatch:
     inputs:
       game:
@@ -45,7 +46,9 @@ jobs:
             before="${{ github.event.before }}"
             if git cat-file -e "$before" 2>/dev/null; then
               sel=$(comm -12 <(echo "$all") <(git diff --name-only "$before" "${{ github.sha }}" | grep '^games/' | cut -d/ -f2 | sort -u))
-              git diff --name-only "$before" "${{ github.sha }}" | grep -q '^tools/capture.mjs$' && sel="$all"
+              for f in $(git diff --name-only "$before" "${{ github.sha }}" | grep '^tools/capture' || true); do
+                if [ "$f" = "tools/capture.mjs" ]; then sel="$all"; else g2=$(basename "$f" .mjs); g2=${g2#capture-}; echo "$all" | grep -qx "$g2" && sel=$(printf '%s\n%s\n' "$sel" "$g2" | grep -v '^$' | sort -u); fi
+              done
             else sel="$all"; fi
           fi
           echo "games=$(echo $sel)" >> "$GITHUB_OUTPUT"
@@ -64,7 +67,10 @@ jobs:
             echo "::group::$g"
             mkdir -p /tmp/results/$g
             (cd games/$g && (if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi) && npm run build) 2>&1 | tee /tmp/results/$g/build.log | tail -n 40
-            node tools/capture.mjs games/$g /tmp/results/$g || true
+            # a game may ship its own test script (tools/capture-<folder>.mjs); else the shared one
+            script=tools/capture.mjs; [ -f "tools/capture-$g.mjs" ] && script="tools/capture-$g.mjs"
+            echo "test script: $script"
+            node "$script" games/$g /tmp/results/$g || true
             ls -la /tmp/results/$g || true
             # hand back a generated lockfile if the repo does not have one yet
             git ls-files --error-unmatch games/$g/package-lock.json >/dev/null 2>&1 || cp games/$g/package-lock.json /tmp/results/$g/ 2>/dev/null || true
@@ -97,3 +103,12 @@ jobs:
         with:
           name: test-results
           path: /tmp/results
+      - name: Fail if a game's test did not pass
+        if: steps.pick.outputs.games != ''
+        run: |
+          bad=0
+          for g in ${{ steps.pick.outputs.games }}; do
+            f=/tmp/results/$g/result.json
+            if [ -f "$f" ] && node -e "process.exit(require('$f').ok ? 0 : 1)"; then echo "$g: ok"; else echo "::error::$g: headless test failed (see $f / log.txt on the ci-results branch)"; bad=1; fi
+          done
+          exit $bad
