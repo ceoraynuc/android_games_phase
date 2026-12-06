@@ -1,34 +1,35 @@
-shot 01-main-menu 6.6s
+shot 01-main-menu 6.5s
 shot 02-level-select 10.6s
-shot 03-ball-shop 20.4s
-shot 03b-settings 25.4s
-shot 03c-help 29.7s
+shot 03-ball-shop 22.4s
+shot 03b-settings 28.1s
+shot 03c-help 33.3s
 menus ok, shop has buy button false
-shot 04a-intro 37.0s
+shot 04a-intro 41.7s
 intro skipped
-shot 04b-tutorial 39.6s
+shot 04b-tutorial 44.8s
 tutorial closed
-shot 04c-countdown 42.1s
+shot 04c-countdown 48.0s
 camera swipe look change -0.576
 state after countdown playing
-real-touch joystick moved ball by 7.51 m
-real-touch jump raised ball by 1.36 m
-play 61.1s playing idx 34/185 v 19.9 time 2.8 gems 6 falls 0 fps 6
-play 65.2s playing idx 56/185 v 12.3 time 4.0 gems 11 falls 0 fps 6
-shot 05-gameplay-1 67.5s
-shot 06-pause 71.7s
+real-touch joystick moved ball by 6.50 m
+real-touch jump raised ball by 1.44 m
+play 69.3s playing idx 29/191 v 23.0 time 2.6 gems 6 falls 0 fps 5
+play 73.3s playing idx 49/191 v 17.7 time 3.6 gems 9 falls 0 fps 5
+shot 05-gameplay-1 75.9s
+play 77.4s playing idx 61/191 v 10.2 time 4.5 gems 13 falls 0 fps 5
+shot 06-pause 82.4s
 paused, switched to LOW graphics, resumed -> playing
-play 76.7s playing idx 70/185 v 10.9 time 5.4 gems 15 falls 0 fps 6
-shot 05-gameplay-2 77.5s
-play 80.8s playing idx 87/185 v 9.7 time 6.9 gems 19 falls 0 fps 12
-play 84.9s playing idx 108/185 v 10.5 time 9.0 gems 24 falls 0 fps 12
-shot 05-gameplay-3 86.7s
-play 89.0s playing idx 144/185 v 19.6 time 11.3 gems 31 falls 0 fps 13
-play 93.0s playing idx 178/185 v 11.0 time 13.8 gems 35 falls 0 fps 16
-end of run victory time 13.92 falls 0
-shot 07-victory 97.5s
-victory result {"win":true,"time":13.866308167321577,"gems":35,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
-shot 08-fail 109.3s
+play 88.4s playing idx 69/191 v 10.9 time 5.3 gems 15 falls 0 fps 5
+shot 05-gameplay-2 89.5s
+play 92.7s playing idx 82/191 v 11.1 time 6.5 gems 17 falls 0 fps 10
+play 96.8s playing idx 99/191 v 9.8 time 8.1 gems 21 falls 0 fps 10
+shot 05-gameplay-3 98.4s
+play 100.9s playing idx 118/191 v 11.0 time 9.9 gems 26 falls 0 fps 10
+play 105.0s playing idx 156/191 v 17.7 time 11.9 gems 33 falls 0 fps 10
+end of run victory time 13.98 falls 0
+shot 07-victory 113.6s
+victory result {"win":true,"time":13.967298604706835,"gems":35,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
+shot 08-fail 126.4s
 fail state fail
-save data {"unlocked":2,"best":{"1":13.87},"stars":{"1":2},"gems":35}
-shot 09-menu-after 111.2s
+save data {"unlocked":2,"best":{"1":13.97},"stars":{"1":2},"gems":35}
+shot 09-menu-after 128.8s
