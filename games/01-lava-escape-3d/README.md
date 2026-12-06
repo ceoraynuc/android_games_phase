@@ -140,6 +140,21 @@ Par times are about 1.4× the autopilot time.
 - **Android:** landscape, fullscreen, back button (pause / back out of menus / exit), auto-pause when
   the app goes to the background, Low graphics for weaker phones (no shadows/post, lower resolution).
 
+## v3 test results (Dec 6)
+
+- `node ../../tools/sim-levels.mjs .` → **ALL LEVELS OK** (30/30 with 3 lives; 3 autopilot falls in total, on spinner islands) and **DIFFICULTY CURVE OK**.
+- Headless touch test (`tools/capture.mjs`) on GitHub Actions run [47646165656](https://github.com/ceoraynuc/android_games_phase/actions/runs/47646165656): level 1 cleared by touch in 13.7 s, 3 stars, no lives lost, real-touch move 3.7 m and jump 1.5 m, **ok:true, 0 console errors**. APK built in run 47646165525 and attached to the release.
+- Movement: `media/movement-before-after.mp4` (same camera and moves, v2 left / v3 right); planted-foot slide at steady run ≈0.02 m/s.
+- Frame rate (local software renderer, same as CI): v2 High 6.5–6.7 / Low 8.5–9.9 FPS, v3 High 6.5–7.0 / Low 8.7–9.9 FPS — no regression.
+
+## Known issues (v3)
+
+- Not played on a real phone yet: real FPS, touch feel and the audio mix are unknown.
+- Spinners still have no warning glow (the knockback is gentler now). Distant coins at the far end of long levels were not checked one by one.
+- The Urdu lines use the phone's own Urdu font (no Nastaliq font is bundled), so they will look different on different phones.
+- Levels 11–30 come from the level designer; they are all beatable, but a human playtest may still find spots that feel unfair.
+- The videos are silent (captured frame by frame).
+
 ## Run in a browser
 
 ```bash
