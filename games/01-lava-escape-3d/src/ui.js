@@ -1,263 +1,456 @@
-import { LEVEL_COUNT, LEVEL_NAMES } from './levels.js';
+// DOM UI: splash, main menu, level select, settings, how-to, HUD, pause, results, intro, tutorial.
+import { LEVELS, LEVEL_COUNT, PAR } from './levels.js';
 
 export function fmtTime(t) {
-  if (t === undefined || t === null) return '--:--';
-  const m = Math.floor(t / 60);
-  const s = t - m * 60;
-  return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`;
+  if (t === undefined || t === null || !isFinite(t)) return '--:--';
+  const m = Math.floor(t / 60), s = Math.floor(t % 60), c = Math.floor((t * 100) % 100);
+  return `${m}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
 }
 
-// DOM-based UI layer. Every screen is rebuilt on show; handlers come from Game.
+const I = {
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  grid: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>',
+  sound: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.7a1 1 0 0 0 1.6-.8V5.6a1 1 0 0 0-1.6-.8L8 8.5H5a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  mute: '<svg viewBox="0 0 24 24"><path d="M4 9.5v5a1 1 0 0 0 1 1h3l4.4 3.7a1 1 0 0 0 1.6-.8V5.6a1 1 0 0 0-1.6-.8L8 8.5H5a1 1 0 0 0-1 1z"/><path d="M17 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19zm0 15.8a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm1.4-5.4c-.6.3-.8.6-.8 1.2v.3h-2.3v-.5c0-1.3.6-2.1 1.8-2.7.8-.4 1.1-.8 1.1-1.4 0-.7-.6-1.2-1.4-1.2-.9 0-1.5.5-1.6 1.4H8c.1-2.2 1.7-3.6 4-3.6 2.2 0 3.8 1.3 3.8 3.2 0 1.4-.8 2.5-2.4 3.3z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.2" height="14" rx="1.5"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.5"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M12 3.2 2.8 11a1 1 0 0 0 .7 1.8H5V20a1 1 0 0 0 1 1h4v-5.5h4V21h4a1 1 0 0 0 1-1v-7.2h1.5a1 1 0 0 0 .7-1.8z"/></svg>',
+  restart: '<svg viewBox="0 0 24 24"><path d="M12 4.5V2L7.5 5.8 12 9.5V7a5.5 5.5 0 1 1-5.5 5.5H4A8 8 0 1 0 12 4.5z"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><path d="M17 10V7.5a5 5 0 0 0-10 0V10H6a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6 21h12a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18 10zm-7.5-2.5a2.5 2.5 0 0 1 5 0V10h-5z"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"/></svg>',
+  coin: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc93c" stroke="#a85a00" stroke-width="2"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#e39a17" stroke-width="1.6"/><path d="M12 7.6l1.3 2.7 3 .4-2.2 2 .5 3-2.6-1.4-2.6 1.4.5-3-2.2-2 3-.4z" fill="#fff3c4"/></svg>',
+  gem: '<svg viewBox="0 0 24 24"><path d="M7 4h10l4 5-9 11L3 9z" fill="#4fe8ff" stroke="#0b2d6b" stroke-width="1.8" stroke-linejoin="round"/><path d="M3 9h18M9 4l-2 5 5 11 5-11-2-5" fill="none" stroke="#0b2d6b" stroke-width="1.2" opacity=".55"/></svg>',
+  clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5" fill="#fff4e0" stroke="#2a1745" stroke-width="2.2"/><path d="M12 8.5V13l3 2" fill="none" stroke="#2a1745" stroke-width="2.4" stroke-linecap="round"/><rect x="9.5" y="1.5" width="5" height="3" rx="1" fill="#2a1745"/></svg>',
+  flame: '<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff6b1f"/><path d="M12 11c.5 2 3 3 3 5.5a3 3 0 0 1-6 0c0-1.6 1.2-2.4 1.6-3 .2 1 .6 1.4 1.1 1.4 0-1.6-.4-2.6.3-3.9z" fill="#ffc93c"/></svg>',
+  heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.7a4.8 4.8 0 0 1 8.5 3.1C20.5 15.8 12 21 12 21z"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  jump: '<svg viewBox="0 0 24 24"><path d="M12 3l7 7.5h-4.5V16h-5v-5.5H5z"/><rect x="6" y="18.5" width="12" height="2.6" rx="1.3"/></svg>',
+  sprint: '<svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM12 6l7 6-7 6z"/></svg>',
+  hand: '<svg viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l5.2.9a2 2 0 0 1 1.6 2.3l-1 5.6A2.5 2.5 0 0 1 15.4 21H10a2.5 2.5 0 0 1-2-1l-3.6-4.8a1.5 1.5 0 0 1 2.3-1.9L9 15z" fill="#fff4e0" stroke="#2a1745" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+};
+export const ICONS = I;
+
+const MECH = ['Jump', 'Crumble', 'Drift', 'Spin', 'Push', 'Bounce', 'Sprint', 'Mix', 'Speed', 'Summit'];
+
 export class UI {
   constructor(root, audio) {
     this.root = root;
     this.audio = audio;
-    this.screen = null;
+    this.layer = document.createElement('div'); this.layer.className = 'layer'; root.appendChild(this.layer);
     this.hud = null;
+    this.timers = [];
   }
+
+  _el(html, cls = 'screen') {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.innerHTML = html;
+    this.layer.appendChild(d);
+    return d;
+  }
+
+  _bind(el, map) {
+    for (const [sel, fn] of Object.entries(map)) {
+      el.querySelectorAll(sel).forEach((b) => b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.audio.click();
+        fn(e, b);
+      }));
+    }
+  }
+
+  _later(fn, ms) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
 
   clear() {
-    if (this.screen) this.screen.remove();
-    this.screen = null;
+    for (const t of this.timers) clearTimeout(t);
+    this.timers = [];
+    this.layer.innerHTML = '';
+    if (this.countEl) { this.countEl.remove(); this.countEl = null; }
   }
 
-  _mk(html, cls = 'screen') {
-    this.clear();
-    const el = document.createElement('div');
-    el.className = cls;
-    el.innerHTML = html;
-    this.root.appendChild(el);
-    this.screen = el;
-    return el;
-  }
-
-  _on(el, sel, fn) {
-    el.querySelectorAll(sel).forEach((b) => b.addEventListener('click', (e) => { this.audio.unlock(); this.audio.click(); fn(e, b); }));
-  }
-
+  // ---------- splash ----------
   loading() {
-    this._mk('<div>LAVA ESCAPE 3D</div><div class="bar"><i></i></div>', 'loading');
+    this.splash = document.createElement('div');
+    this.splash.className = 'splash';
+    this.splash.innerHTML = `
+      <div class="logo pop">${this._title()}</div>
+      <div class="loadbar"><i></i></div>
+      <p class="splash-note">Heating up the volcano…</p>`;
+    this.root.appendChild(this.splash);
   }
 
-  mainMenu(save, h) {
-    const done = save.completedCount();
-    const el = this._mk(`
-      <h1 class="title">LAVA ESCAPE 3D</h1>
-      <div class="subtitle">The floor is lava — and it's rising. Run, jump, escape!</div>
-      <div class="menu-col">
-        <button class="btn big green" data-a="play" data-testid="play">▶ PLAY</button>
-        <div class="menu-row">
-          <button class="btn small" data-a="levels" data-testid="levels">LEVELS</button>
-          <button class="btn small blue" data-a="settings" data-testid="settings">SETTINGS</button>
-          <button class="btn small gray" data-a="howto" data-testid="howto">HOW TO PLAY</button>
+  progress(p) { if (this.splash) this.splash.querySelector('.loadbar i').style.width = Math.round(p * 100) + '%'; }
+
+  hideSplash() {
+    if (!this.splash) return;
+    const s = this.splash; this.splash = null;
+    s.classList.add('out');
+    setTimeout(() => s.remove(), 450);
+  }
+
+  _title(small = false) {
+    return `<div class="title ${small ? 'small' : ''}"><span class="t-lava">LAVA</span><span class="t-escape">ESCAPE</span><span class="t-3d">3D</span></div>`;
+  }
+
+  // ---------- main menu ----------
+  mainMenu(save, cb) {
+    this.clear();
+    const next = cb.nextLevel;
+    const L = LEVELS[next - 1];
+    const stars = save.totalStars();
+    const muted = !save.settings.music && !save.settings.sfx;
+    const el = this._el(`
+      <div class="menu">
+        <div class="title-card pop">${this._title()}<p class="tagline">The floor is lava — and it's rising!</p></div>
+        <div class="stat-row slide-in-r">
+          <div class="pill"><span class="pi">${I.star}</span>${stars}<small>/${LEVEL_COUNT * 3}</small></div>
+          <div class="pill"><span class="pi">${I.coin}</span><b class="coins">${save.data.totalCoins}</b></div>
         </div>
-      </div>
-      <div class="stats">🏁 ${done}/${LEVEL_COUNT} levels cleared · 🪙 ${save.data.totalCoins} coins banked</div>`, 'screen main-menu');
-    this._on(el, '[data-a=play]', () => h.play());
-    this._on(el, '[data-a=levels]', () => h.levels());
-    this._on(el, '[data-a=settings]', () => h.settings());
-    this._on(el, '[data-a=howto]', () => h.howto());
+        <div class="menu-icons slide-in-l">
+          <button class="ibtn sky" data-testid="levels" aria-label="Levels">${I.grid}<span>Levels</span></button>
+          <button class="ibtn violet" data-testid="settings" aria-label="Settings">${I.gear}<span>Settings</span></button>
+          <button class="ibtn gold" data-testid="sound" aria-label="Sound">${muted ? I.mute : I.sound}<span>Sound</span></button>
+          <button class="ibtn mint" data-testid="howto" aria-label="How to play">${I.help}<span>Help</span></button>
+        </div>
+        <div class="play-wrap pop delay2">
+          <button class="btn primary huge" data-testid="play"><span class="bi">${I.play}</span>PLAY</button>
+          <div class="play-sub">LEVEL ${next} · ${L.name}</div>
+        </div>
+      </div>`, 'screen menu-screen');
+    this._bind(el, {
+      '[data-testid=play]': () => cb.play(),
+      '[data-testid=levels]': () => cb.levels(),
+      '[data-testid=settings]': () => cb.settings(),
+      '[data-testid=howto]': () => cb.howto(),
+      '[data-testid=sound]': (e, b) => { const on = cb.toggleSound(); b.innerHTML = (on ? I.sound : I.mute) + '<span>Sound</span>'; },
+    });
   }
 
-  levelSelect(save, h) {
-    let grid = '';
-    for (let n = 1; n <= LEVEL_COUNT; n++) {
-      const un = save.isUnlocked(n);
+  // ---------- level select ----------
+  levelSelect(save, cb) {
+    this.clear();
+    const cards = LEVELS.map((L, i) => {
+      const n = i + 1;
+      const open = save.isUnlocked(n);
+      const st = save.stars(n);
       const best = save.bestTime(n);
-      const cls = !un ? 'locked' : best !== undefined ? 'done' : '';
-      grid += `<button class="lvl ${cls}" data-l="${n}" data-testid="level-${n}" ${un ? '' : 'aria-disabled="true"'}>
-        ${un ? `<span class="n">${n}</span><span class="t">${best !== undefined ? '⏱ ' + fmtTime(best) : LEVEL_NAMES[n - 1]}</span>` : `<span class="lock">🔒</span><span class="t">Level ${n}</span>`}
+      const starRow = [0, 1, 2].map((k) => `<i class="${k < st ? 'on' : ''}">${I.star}</i>`).join('');
+      return `<button class="lcard ${open ? '' : 'locked'} ${best !== undefined ? 'done' : ''} b${L.biome}" data-testid="level-${n}" ${open ? '' : 'disabled'} style="animation-delay:${i * 40}ms">
+        <span class="lnum">${n}</span>
+        ${open ? `<span class="lstars">${starRow}</span>` : `<span class="llock">${I.lock}</span>`}
+        <span class="lname">${L.name}</span>
+        <span class="lmech">${MECH[i]}</span>
+        <span class="lbest">${best !== undefined ? `${I.clock}${fmtTime(best)}` : open ? 'NEW' : '&nbsp;'}</span>
       </button>`;
-    }
-    const el = this._mk(`<div class="panel">
-      <h2>SELECT LEVEL</h2>
-      <div class="levels">${grid}</div>
-      <button class="btn small gray" data-a="back" data-testid="back">◀ BACK</button>
-    </div>`, 'screen dim');
-    this._on(el, '[data-l]', (e, b) => {
-      const n = +b.dataset.l;
-      if (save.isUnlocked(n)) h.start(n);
-      else { b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 200 }); }
-    });
-    this._on(el, '[data-a=back]', () => h.back());
+    }).join('');
+    const el = this._el(`
+      <div class="topbar"><button class="ibtn round back" data-testid="back" aria-label="Back">${I.back}</button>
+        <h2 class="heading">SELECT LEVEL</h2>
+        <div class="pill"><span class="pi">${I.star}</span>${save.totalStars()}<small>/${LEVEL_COUNT * 3}</small></div></div>
+      <div class="lgrid">${cards}</div>`, 'screen dim levels-screen');
+    this._bind(el, { '[data-testid=back]': () => cb.back() });
+    el.querySelectorAll('.lcard:not(.locked)').forEach((b) => b.addEventListener('click', () => { this.audio.click(); cb.start(Number(b.dataset.testid.split('-')[1])); }));
   }
 
-  settings(save, h, fromPause = false) {
+  // ---------- settings ----------
+  settings(save, cb, fromPause) {
+    this.clear();
     const s = save.settings;
-    const seg = (key, opts) => `<span class="seg" data-k="${key}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(s[key]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</span>`;
-    const el = this._mk(`<div class="panel">
-      <h2>SETTINGS</h2>
-      <div class="setting"><span>Graphics</span>${seg('graphics', [['low', 'LOW'], ['high', 'HIGH']])}</div>
-      <div class="setting"><span>Music</span>${seg('music', [[true, 'ON'], [false, 'OFF']])}</div>
-      <div class="setting"><span>Sound effects</span>${seg('sfx', [[true, 'ON'], [false, 'OFF']])}</div>
-      <div class="setting"><span>Camera speed</span>${seg('camSens', [[0.6, 'SLOW'], [1, 'NORMAL'], [1.6, 'FAST']])}</div>
-      ${fromPause ? '' : '<div class="setting"><span>Progress</span><button class="btn small gray" data-a="reset" data-testid="reset">RESET</button></div>'}
-      <button class="btn small" data-a="back" data-testid="back">◀ BACK</button>
-    </div>`, 'screen dim');
-    el.querySelectorAll('.seg').forEach((sg) => {
-      sg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-        this.audio.unlock();
-        const k = sg.dataset.k;
-        let v = b.dataset.v;
-        if (v === 'true') v = true; else if (v === 'false') v = false; else if (!isNaN(+v)) v = +v;
-        h.change(k, v);
-        sg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
-        this.audio.click();
-      }));
+    const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(s[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const tog = (k) => `<button class="toggle ${s[k] ? 'on' : ''}" data-k="${k}"><i></i></button>`;
+    const el = this._el(`
+      <div class="panel pop settings-panel">
+        <div class="panel-head"><button class="ibtn round back" data-testid="back" aria-label="Back">${I.back}</button><h2 class="heading">SETTINGS</h2></div>
+        <div class="set-grid">
+          <div class="set-row"><span>Music</span>${tog('music')}</div>
+          <div class="set-row"><span>Graphics</span>${seg('graphics', [['low', 'Low'], ['high', 'High']])}</div>
+          <div class="set-row"><span>Sound effects</span>${tog('sfx')}</div>
+          <div class="set-row"><span>Camera speed</span>${seg('camSens', [[0.6, 'Slow'], [1, 'Normal'], [1.5, 'Fast']])}</div>
+          <div class="set-row"><span>Vibration</span>${tog('haptics')}</div>
+          <div class="set-row"><span>Button size</span>${seg('ctlSize', [[0.85, 'S'], [1, 'M'], [1.2, 'L']])}</div>
+          <div class="set-row"><span>Button opacity</span>${seg('ctlAlpha', [[0.55, '55%'], [0.8, '80%'], [1, '100%']])}</div>
+          ${fromPause ? '' : '<div class="set-row"><span>Progress</span><button class="btn danger small" data-testid="reset">RESET</button></div>'}
+        </div>
+      </div>`, 'screen dim');
+    this._bind(el, { '[data-testid=back]': () => cb.back() });
+    el.querySelectorAll('.seg').forEach((sg) => sg.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      this.audio.click();
+      sg.querySelectorAll('button').forEach((x) => x.classList.remove('on'));
+      b.classList.add('on');
+      const k = sg.dataset.k; let v = b.dataset.v;
+      if (k !== 'graphics') v = Number(v);
+      cb.change(k, v);
+    })));
+    el.querySelectorAll('.toggle').forEach((t) => t.addEventListener('click', () => {
+      const on = !t.classList.contains('on');
+      t.classList.toggle('on', on);
+      cb.change(t.dataset.k, on);
+      this.audio.click();
+    }));
+    const rb = el.querySelector('[data-testid=reset]');
+    if (rb) rb.addEventListener('click', () => {
+      this.audio.click();
+      if (rb.dataset.armed) { cb.reset(); rb.textContent = 'DONE'; rb.disabled = true; return; }
+      rb.dataset.armed = '1'; rb.textContent = 'SURE?';
     });
-    this._on(el, '[data-a=back]', () => h.back());
-    const rb = el.querySelector('[data-a=reset]');
-    if (rb) {
-      let armed = false;
-      rb.addEventListener('click', () => {
-        if (!armed) { armed = true; rb.textContent = 'TAP AGAIN'; rb.classList.remove('gray'); return; }
-        h.reset(); rb.textContent = 'DONE ✓'; rb.disabled = true;
-      });
-    }
   }
 
-  howto(h) {
-    const el = this._mk(`<div class="panel">
-      <h2>HOW TO PLAY</h2>
-      <div class="howto">
-        <b>Goal:</b> reach the golden trophy island before the rising lava catches you.<br>
-        <b>Move:</b> drag on the left side (joystick). <b>Look:</b> swipe on the right side.<br>
-        <b>Jump:</b> green button. <b>Sprint:</b> blue button (tap to toggle) — needed for long gaps.<br>
-        <b>Orange platforms</b> crumble a moment after you land. <b>Blue</b> ones move.
-        <b>Red bars</b> spin — jump over them! <b>Yellow blocks</b> push you.<br>
-        <b>Checkpoints</b> (glowing pads) save your spot. You have 3 lives per run.<br>
-        Collect 🪙 coins and 💎 gems (worth 5). Beat your best time!
-      </div>
-      <button class="btn small" data-a="back" data-testid="back">◀ BACK</button>
-    </div>`, 'screen dim');
-    this._on(el, '[data-a=back]', () => h.back());
-  }
-
-  pause(h) {
-    const el = this._mk(`<div class="panel">
-      <h2>PAUSED</h2>
-      <div class="menu-col">
-        <button class="btn green" data-a="resume" data-testid="resume">▶ RESUME</button>
-        <button class="btn" data-a="restart" data-testid="restart">↻ RESTART</button>
-        <button class="btn blue" data-a="settings" data-testid="pause-settings">SETTINGS</button>
-        <button class="btn gray" data-a="quit" data-testid="quit">MAIN MENU</button>
-      </div>
-    </div>`, 'screen dim');
-    this._on(el, '[data-a=resume]', () => h.resume());
-    this._on(el, '[data-a=restart]', () => h.restart());
-    this._on(el, '[data-a=settings]', () => h.settings());
-    this._on(el, '[data-a=quit]', () => h.quit());
-  }
-
-  victory(r, h) {
-    const el = this._mk(`<div class="panel">
-      <h2>🏆 ESCAPED!</h2>
-      <p>Level ${r.level} · ${r.name}</p>
-      <div class="results">
-        <span class="k">Time</span><span class="v">${fmtTime(r.time)} ${r.newBest ? '<span class="newbest">NEW BEST!</span>' : ''}</span>
-        <span class="k">Best</span><span class="v">${fmtTime(r.best)}</span>
-        <span class="k">Coins</span><span class="v">🪙 ${r.coins} / ${r.coinsTotal}</span>
-        <span class="k">Gems</span><span class="v">💎 ${r.gems} / ${r.gemsTotal}</span>
-        <span class="k">Lives left</span><span class="v">${'❤️'.repeat(r.lives)}</span>
-      </div>
-      <div class="menu-row">
-        ${r.hasNext ? '<button class="btn green" data-a="next" data-testid="next">NEXT LEVEL ▶</button>' : '<button class="btn green" data-a="menu2" data-testid="finish-all">ALL LEVELS DONE! 🎉</button>'}
-        <button class="btn small" data-a="replay" data-testid="replay">↻ REPLAY</button>
-        <button class="btn small gray" data-a="menu" data-testid="menu">MENU</button>
-      </div>
-    </div>`, 'screen dim');
-    this._on(el, '[data-a=next]', () => h.next());
-    this._on(el, '[data-a=replay]', () => h.replay());
-    this._on(el, '[data-a=menu]', () => h.menu());
-    this._on(el, '[data-a=menu2]', () => h.levels());
-  }
-
-  failure(r, h) {
-    const el = this._mk(`<div class="panel">
-      <h2 style="color:#ff6a4a">🔥 BURNED!</h2>
-      <p>The lava got you on level ${r.level}. You made it ${Math.round(r.progress * 100)}% of the way.</p>
-      <div class="results">
-        <span class="k">Time</span><span class="v">${fmtTime(r.time)}</span>
-        <span class="k">Coins</span><span class="v">🪙 ${r.coins}</span>
-      </div>
-      <div class="menu-row">
-        <button class="btn green" data-a="retry" data-testid="retry">↻ TRY AGAIN</button>
-        <button class="btn small gray" data-a="menu" data-testid="menu">MENU</button>
-      </div>
-    </div>`, 'screen dim');
-    this._on(el, '[data-a=retry]', () => h.retry());
-    this._on(el, '[data-a=menu]', () => h.menu());
+  // ---------- how to play ----------
+  howto(cb) {
+    this.clear();
+    const el = this._el(`
+      <div class="panel pop howto-panel">
+        <div class="panel-head"><button class="ibtn round back" data-testid="back" aria-label="Back">${I.back}</button><h2 class="heading">HOW TO PLAY</h2></div>
+        <div class="how-grid">
+          <div class="how"><div class="hi joy"><i></i></div><b>Move</b><span>Drag on the left side</span></div>
+          <div class="how"><div class="hi mint">${I.jump}</div><b>Jump</b><span>Hold longer to jump higher</span></div>
+          <div class="how"><div class="hi sky">${I.sprint}</div><b>Sprint</b><span>Toggle for long gaps</span></div>
+          <div class="how"><div class="hi swipe">⟷</div><b>Look</b><span>Swipe on the right side</span></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#ffad45"></i>Crumbles</span><span><i style="background:#5cc4ff"></i>Drifts</span>
+          <span><i style="background:#b48cff"></i>Lift</span><span><i style="background:#ff5fa2"></i>Bounce pad</span>
+          <span><i style="background:#ff4d5e"></i>Spinner</span><span><i style="background:#ffc93c"></i>Pusher</span>
+          <span><i style="background:#4fe8ff"></i>Checkpoint</span>
+        </div>
+      </div>`, 'screen dim');
+    this._bind(el, { '[data-testid=back]': () => cb.back() });
   }
 
   // ---------- HUD ----------
   showHud(level, onPause) {
     this.hideHud();
-    const el = document.createElement('div');
-    el.className = 'hud';
-    const cps = level.platforms.filter((p) => p.type === 'checkpoint').map((p) => p.z / level.finishZ);
-    el.innerHTML = `
-      <div class="top">
-        <div class="left">
-          <span class="chip" data-testid="timer"><span class="ico">⏱</span><span id="hTime">0:00.00</span></span>
-          <span class="chip"><span class="ico">🪙</span><span id="hCoins">0</span></span>
-          <span class="chip"><span class="ico">💎</span><span id="hGems">0</span></span>
-        </div>
-        <div class="center">
-          <div class="progress"><div class="fill" id="hProg"></div><div class="lava" id="hLava"></div>
-            ${cps.map((c) => `<div class="cp" style="left:${(c * 100).toFixed(1)}%"></div>`).join('')}</div>
-          <div class="lava-warn" id="hWarn">Lava rising…</div>
-        </div>
-        <div class="right"><span class="chip hearts" id="hLives"></span><span class="chip">L${level.num}</span></div>
+    const h = document.createElement('div');
+    h.className = 'hud';
+    h.innerHTML = `
+      <div class="hud-left">
+        <div class="hud-level"><span class="lv">${level.num}</span><span class="nm">${level.name}</span></div>
+        <div class="prog"><div class="prog-track"><div class="prog-lava"></div><div class="prog-fill"></div>${level.platforms.map((p, i) => p.type === 'checkpoint' ? `<em style="left:${this._frac(level, p.z) * 100}%"></em>` : '').join('')}<b class="prog-me"></b><span class="prog-flag">${I.flame}</span></div></div>
       </div>
-      <button class="pause-btn" data-testid="pause" aria-label="Pause">❚❚</button>`;
-    this.root.appendChild(el);
-    el.querySelector('.pause-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); this.audio.click(); onPause(); });
-    this.hud = el;
-    this.h = {
-      time: el.querySelector('#hTime'), coins: el.querySelector('#hCoins'), gems: el.querySelector('#hGems'),
-      prog: el.querySelector('#hProg'), lava: el.querySelector('#hLava'), warn: el.querySelector('#hWarn'), lives: el.querySelector('#hLives'),
+      <div class="hud-center"><div class="timer"><span class="ti">${I.clock}</span><span class="tv">0:00.00</span></div></div>
+      <div class="hud-right">
+        <div class="pill coinpill"><span class="pi">${I.coin}</span><b class="cv">0</b></div>
+        <div class="pill gempill"><span class="pi">${I.gem}</span><b class="gv">0</b></div>
+        <div class="lives">${[0, 1, 2].map(() => `<i>${I.heart}</i>`).join('')}</div>
+        <button class="ibtn round pause-btn" data-testid="pause" aria-label="Pause">${I.pause}</button>
+      </div>
+      <div class="danger-vig"></div>
+      <div class="hintbar"></div>
+      <div class="popups"></div>`;
+    this.root.appendChild(h);
+    this.hud = h;
+    this._hudLevel = level;
+    h.querySelector('.pause-btn').addEventListener('click', (e) => { e.stopPropagation(); this.audio.click(); onPause(); });
+    this.hudEls = {
+      tv: h.querySelector('.tv'), cv: h.querySelector('.cv'), gv: h.querySelector('.gv'), coinpill: h.querySelector('.coinpill'), gempill: h.querySelector('.gempill'),
+      fill: h.querySelector('.prog-fill'), lava: h.querySelector('.prog-lava'), me: h.querySelector('.prog-me'), lives: h.querySelectorAll('.lives i'),
+      danger: h.querySelector('.danger-vig'), hint: h.querySelector('.hintbar'), popups: h.querySelector('.popups'), timer: h.querySelector('.timer'),
     };
     this._last = {};
   }
 
-  hideHud() { if (this.hud) this.hud.remove(); this.hud = null; }
+  _frac(level, z) { return Math.max(0, Math.min(1, (z - level.spawn.z) / (level.finishZ - level.spawn.z))); }
 
-  updateHud(s) {
+  hideHud() { if (this.hud) { this.hud.remove(); this.hud = null; } }
+
+  updateHud(d) {
     if (!this.hud) return;
-    const set = (k, v, fn) => { if (this._last[k] !== v) { this._last[k] = v; fn(v); } };
-    set('time', fmtTime(s.time), (v) => { this.h.time.textContent = v; });
-    set('coins', `${s.coins}/${s.coinsTotal}`, (v) => { this.h.coins.textContent = v; });
-    set('gems', `${s.gems}/${s.gemsTotal}`, (v) => { this.h.gems.textContent = v; });
-    set('prog', Math.round(s.progress * 200), () => { this.h.prog.style.width = (s.progress * 100).toFixed(1) + '%'; });
-    set('lava', Math.round(s.lavaProgress * 200), () => { this.h.lava.style.width = (Math.max(0, s.lavaProgress) * 100).toFixed(1) + '%'; });
-    set('lives', s.lives, (v) => { this.h.lives.textContent = '❤️'.repeat(Math.max(0, v)) + '🖤'.repeat(Math.max(0, 3 - v)); });
-    const d = s.lavaDist;
-    const txt = s.lavaWaiting ? 'Lava wakes up soon…' : d < 0 ? 'IN THE LAVA!' : `Lava ${d.toFixed(1)} m below`;
-    set('warn', txt, (v) => { this.h.warn.textContent = v; });
-    set('hot', d < 3 && !s.lavaWaiting, (v) => this.h.warn.classList.toggle('hot', v));
+    const E = this.hudEls, last = this._last;
+    E.tv.textContent = fmtTime(d.time);
+    E.timer.classList.toggle('over', d.time > d.par);
+    if (last.coins !== d.coins) { E.cv.textContent = d.coins; if (last.coins !== undefined) this._bump(E.coinpill); last.coins = d.coins; }
+    if (last.gems !== d.gems) { E.gv.textContent = d.gems; if (last.gems !== undefined) this._bump(E.gempill); last.gems = d.gems; }
+    E.fill.style.width = (d.progress * 100).toFixed(1) + '%';
+    E.me.style.left = (d.progress * 100).toFixed(1) + '%';
+    E.lava.style.width = (d.lavaProgress * 100).toFixed(1) + '%';
+    if (last.lives !== d.lives) { E.lives.forEach((h, i) => h.classList.toggle('lost', i >= d.lives)); last.lives = d.lives; }
+    const dz = Math.max(0, Math.min(1, 1 - (d.lavaDist - 1.2) / 4));
+    E.danger.style.opacity = (dz * (0.75 + 0.25 * Math.sin(performance.now() / 120))).toFixed(2);
   }
 
-  toast(text, color) {
+  _bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+  hint(text) {
+    if (!this.hud) return;
+    const h = this.hudEls.hint;
+    h.classList.remove('show');
+    if (!text) return;
+    h.textContent = text;
+    void h.offsetWidth; h.classList.add('show');
+    clearTimeout(this._hintT);
+    this._hintT = setTimeout(() => h.classList.remove('show'), 4200);
+  }
+
+  popup(x, y, text, cls = '') {
+    if (!this.hud) return;
+    const p = document.createElement('div');
+    p.className = 'popup ' + cls;
+    p.textContent = text;
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    this.hudEls.popups.appendChild(p);
+    setTimeout(() => p.remove(), 900);
+  }
+
+  banner(title, sub, cls = '') {
+    const b = document.createElement('div');
+    b.className = 'banner ' + cls;
+    b.innerHTML = `<div class="banner-in"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+    this.root.appendChild(b);
+    setTimeout(() => b.classList.add('out'), 1900);
+    setTimeout(() => b.remove(), 2400);
+  }
+
+  toast(text, cls = '') {
     const t = document.createElement('div');
-    t.className = 'toast'; t.textContent = text;
-    if (color) t.style.color = color;
+    t.className = 'toast ' + cls;
+    t.textContent = text;
     this.root.appendChild(t);
-    setTimeout(() => t.remove(), 1700);
+    setTimeout(() => t.remove(), 1300);
   }
 
-  flash() {
+  countdown(text) {
+    if (this.countEl) this.countEl.remove();
+    const c = document.createElement('div');
+    c.className = 'count ' + (text === 'GO!' ? 'go' : '');
+    c.textContent = text;
+    this.root.appendChild(c);
+    this.countEl = c;
+    if (text === 'GO!') setTimeout(() => { if (this.countEl === c) { c.remove(); this.countEl = null; } }, 700);
+  }
+  removeCountdown() { if (this.countEl) { this.countEl.remove(); this.countEl = null; } }
+
+  flash(cls = '') {
     const f = document.createElement('div');
-    f.className = 'flash';
+    f.className = 'flash ' + cls;
     this.root.appendChild(f);
-    setTimeout(() => f.remove(), 650);
+    setTimeout(() => f.remove(), 600);
   }
 
-  countdown(n) {
-    let el = this.root.querySelector('.countdown');
-    if (!el) { el = document.createElement('div'); el.className = 'countdown'; this.root.appendChild(el); }
-    el.innerHTML = `<span>${n}</span>`;
-    if (n === 'GO!') setTimeout(() => el.remove(), 900);
+  // ---------- intro (flyover with subtitles) ----------
+  intro(level, onSkip) {
+    this.clear();
+    const el = this._el(`
+      <div class="area-banner"><small>LEVEL ${level.num}</small><b>${level.name}</b><span>${level.tag}</span></div>
+      <div class="sticky"><b>GOALS</b>
+        <p>${I.star} Escape the lava</p><p>${I.clock} Finish under ${fmtTime(level.par).slice(0, 4)}</p><p>${I.coin} Grab 80% of coins</p></div>
+      <div class="subtitle"><span></span></div>
+      <button class="btn ghost skip" data-testid="skip">SKIP ›</button>`, 'screen intro-screen');
+    this._bind(el, { '[data-testid=skip]': () => onSkip() });
+    this.subEl = el.querySelector('.subtitle span');
+  }
+  subtitle(text) { if (this.subEl) { this.subEl.textContent = text; this.subEl.parentElement.classList.toggle('show', !!text); } }
+
+  tutorial() {
+    const t = document.createElement('div');
+    t.className = 'tutorial';
+    t.innerHTML = `
+      <div class="tut-left"><div class="tut-joy"><i></i></div><div class="tut-hand">${I.hand}</div><b>DRAG TO RUN</b></div>
+      <div class="tut-right"><div class="tut-hand tap">${I.hand}</div><b>TAP TO JUMP</b></div>`;
+    this.root.appendChild(t);
+    setTimeout(() => t.classList.add('out'), 4600);
+    setTimeout(() => t.remove(), 5200);
   }
 
-  removeCountdown() { const el = this.root.querySelector('.countdown'); if (el) el.remove(); }
+  // ---------- pause ----------
+  pause(run, level, cb) {
+    this.clear();
+    const goals = [
+      [false, I.star, 'Escape the lava'],
+      [false, I.clock, `Under ${fmtTime(level.par).slice(0, 4)} (now ${fmtTime(run.time).slice(0, 4)})`],
+      [run.coins / Math.max(1, run.coinsTotal) >= 0.8, I.coin, `80% coins (${run.coins}/${run.coinsTotal})`],
+    ];
+    const el = this._el(`
+      <div class="pause-wrap">
+        <div class="panel pop pause-panel">
+          <h2 class="heading big">PAUSED</h2>
+          <button class="btn primary" data-testid="resume"><span class="bi">${I.play}</span>RESUME</button>
+          <div class="btn-row">
+            <button class="ibtn sky" data-testid="restart" aria-label="Restart">${I.restart}<span>Restart</span></button>
+            <button class="ibtn violet" data-testid="pause-settings" aria-label="Settings">${I.gear}<span>Settings</span></button>
+            <button class="ibtn danger" data-testid="quit" aria-label="Home">${I.home}<span>Home</span></button>
+          </div>
+        </div>
+        <div class="sticky pop delay1"><b>LEVEL ${level.num} GOALS</b>${goals.map(([ok, ic, t]) => `<p class="${ok ? 'ok' : ''}">${ic} ${t}</p>`).join('')}</div>
+      </div>`, 'screen dim');
+    this._bind(el, {
+      '[data-testid=resume]': () => cb.resume(), '[data-testid=restart]': () => cb.restart(),
+      '[data-testid=pause-settings]': () => cb.settings(), '[data-testid=quit]': () => cb.quit(),
+    });
+  }
+
+  // ---------- results ----------
+  victory(res, cb) {
+    this.clear();
+    const el = this._el(`
+      <div class="result pop win">
+        <div class="ribbon"><span>ESCAPED!</span></div>
+        <div class="res-stars">${[0, 1, 2].map((i) => `<i class="s${i}">${I.star}</i>`).join('')}</div>
+        <div class="res-name">LEVEL ${res.level} · ${res.name}</div>
+        <div class="res-stats">
+          <div class="stat"><span class="si">${I.clock}</span><b class="rt">0:00.00</b><small>par ${fmtTime(res.par).slice(0, 4)}</small></div>
+          <div class="stat"><span class="si">${I.coin}</span><b class="rc">0</b><small>of ${res.coinsTotal}</small></div>
+          <div class="stat"><span class="si">${I.gem}</span><b class="rg">0</b><small>of ${res.gemsTotal}</small></div>
+        </div>
+        <div class="newbest ${res.newBest ? '' : 'hide'}">NEW BEST!</div>
+        <div class="res-btns">
+          <button class="ibtn round danger" data-testid="menu" aria-label="Home">${I.home}</button>
+          <button class="ibtn round sky" data-testid="replay" aria-label="Replay">${I.restart}</button>
+          ${res.hasNext ? `<button class="btn primary" data-testid="next">NEXT<span class="bi">${I.play}</span></button>` : `<button class="btn gold" data-testid="levels">ALL CLEAR!</button>`}
+        </div>
+      </div>`, 'screen dim result-screen');
+    this._bind(el, {
+      '[data-testid=next]': () => cb.next(), '[data-testid=replay]': () => cb.replay(),
+      '[data-testid=menu]': () => cb.menu(), '[data-testid=levels]': () => cb.levels(),
+    });
+    // count up, then stamp stars one by one
+    const rt = el.querySelector('.rt'), rc = el.querySelector('.rc'), rg = el.querySelector('.rg');
+    const t0 = performance.now();
+    const dur = 900;
+    let lastTick = 0;
+    const step = () => {
+      if (!el.isConnected) return;
+      const k = Math.min(1, (performance.now() - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);
+      rt.textContent = fmtTime(res.time * e);
+      rc.textContent = Math.round(res.coins * e);
+      rg.textContent = Math.round(res.gems * e);
+      if (performance.now() - lastTick > 70 && k < 1) { lastTick = performance.now(); this.audio.tick(); }
+      if (k < 1) requestAnimationFrame(step);
+    };
+    this._later(() => requestAnimationFrame(step), 350);
+    for (let i = 0; i < 3; i++) {
+      this._later(() => {
+        const s = el.querySelector('.s' + i);
+        if (i < res.stars) { s.classList.add('on'); this.audio.star(i); } else s.classList.add('off');
+      }, 1350 + i * 380);
+    }
+    if (res.newBest) this._later(() => { el.querySelector('.newbest').classList.add('show'); this.audio.best(); }, 1350 + 3 * 380 + 150);
+  }
+
+  failure(res, cb) {
+    this.clear();
+    const pct = Math.round(res.progress * 100);
+    const tips = ['Tip: tap SPRINT before the long gaps.', 'Tip: checkpoints push the lava back when you respawn.', 'Tip: hold JUMP for a higher jump.', 'Tip: orange tiles crumble — don\'t stop on them!'];
+    const el = this._el(`
+      <div class="result pop lose">
+        <div class="ribbon red"><span>TOO HOT!</span></div>
+        <div class="res-name">LEVEL ${res.level} · ${res.name}</div>
+        <div class="fail-prog"><div class="fp-track"><i style="width:0%"></i></div><b>${pct}%</b><small>of the way</small></div>
+        <div class="res-stats two">
+          <div class="stat"><span class="si">${I.clock}</span><b>${fmtTime(res.time)}</b></div>
+          <div class="stat"><span class="si">${I.coin}</span><b>${res.coins}</b></div>
+        </div>
+        <p class="tip">${tips[res.level % tips.length]}</p>
+        <div class="res-btns">
+          <button class="ibtn round danger" data-testid="menu" aria-label="Home">${I.home}</button>
+          <button class="btn primary" data-testid="retry"><span class="bi">${I.restart}</span>TRY AGAIN</button>
+        </div>
+      </div>`, 'screen dim result-screen');
+    this._bind(el, { '[data-testid=retry]': () => cb.retry(), '[data-testid=menu]': () => cb.menu() });
+    this._later(() => { el.querySelector('.fp-track i').style.width = pct + '%'; }, 300);
+  }
 }
+
+export { PAR };

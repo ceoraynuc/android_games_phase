@@ -1,335 +1,209 @@
-import { MeshBuilder, StandardMaterial, Color3, Vector3, TransformNode, DynamicTexture } from '@babylonjs/core';
+// The hero: physics body (physics.js) + the CC0 Quaternius robot (recoloured), blended
+// animations (idle / run / jump / fall / celebrate / death), squash & stretch, lean, face morphs,
+// rim light and a soft contact shadow.
+import {
+  SceneLoader, TransformNode, StandardMaterial, Color3, MeshBuilder, FresnelParameters, Vector3,
+} from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import heroUrl from '../assets/models/hero.glb?url';
+import { Body, PHYS } from './physics.js';
 
-export const PHYS = {
-  gravity: 30, jumpSpeed: 11, runSpeed: 6.5, sprintSpeed: 9.5,
-  groundAccel: 55, airAccel: 24, radius: 0.35, height: 1.7,
-  coyote: 0.12, jumpBuffer: 0.14, maxFall: 40,
-};
+export { PHYS };
 
-function faceTexture(scene) {
-  const t = new DynamicTexture('faceTex', { width: 128, height: 128 }, scene, false);
-  const c = t.getContext();
-  c.fillStyle = '#ffcf9e'; c.fillRect(0, 0, 128, 128);
-  c.fillStyle = '#2b1a12';
-  c.fillRect(34, 44, 14, 20); c.fillRect(80, 44, 14, 20);
-  c.fillStyle = '#ffffff'; c.fillRect(37, 47, 5, 6); c.fillRect(83, 47, 5, 6);
-  c.strokeStyle = '#2b1a12'; c.lineWidth = 7; c.lineCap = 'round';
-  c.beginPath(); c.arc(64, 74, 22, 0.2 * Math.PI, 0.8 * Math.PI); c.stroke();
-  c.fillStyle = 'rgba(255,120,120,0.5)'; c.fillRect(22, 76, 14, 8); c.fillRect(92, 76, 14, 8);
-  t.update();
-  return t;
-}
+const HERO_H = 1.75;
 
-export class Player {
-  constructor(scene, shadowGen) {
+export class Player extends Body {
+  constructor(scene, shadowGen, blobTex) {
+    super();
     this.scene = scene;
-    this.pos = new Vector3(0, 0, 0);
-    this.vel = new Vector3(0, 0, 0);
-    this.kb = new Vector3(0, 0, 0);
-    this.grounded = false;
-    this.ground = null;
-    this.coyote = 0;
-    this.jumpBuf = 0;
-    this.facing = 0;
-    this.airTime = 0;
-    this.animT = 0;
-    this.stun = 0;
-    this.dead = false;
-    this.landedEvent = false;
-    this.jumpedEvent = false;
-    this.bumpEvent = false;
-    this._buildMesh(shadowGen);
-  }
-
-  _buildMesh(shadowGen) {
-    const s = this.scene;
-    const m = (n, hex, em) => { const x = new StandardMaterial(n, s); x.diffuseColor = Color3.FromHexString(hex); x.specularColor = new Color3(0.1, 0.1, 0.1); if (em) x.emissiveColor = Color3.FromHexString(em); return x; };
-    this.mats = {
-      skin: m('pSkin', '#ffcf9e', '#2a1a10'), shirt: m('pShirt', '#ff5a36', '#2a0a00'), pants: m('pPants', '#2f5bd3', '#050a20'),
-      shoe: m('pShoe', '#3a2a22'), hair: m('pHair', '#3a2414'),
-    };
-    const face = new StandardMaterial('pFace', s);
-    face.diffuseTexture = faceTexture(s); face.specularColor = new Color3(0.05, 0.05, 0.05); face.emissiveColor = new Color3(0.15, 0.1, 0.06);
-    this.mats.face = face;
-
-    const root = new TransformNode('player', s);
-    this.root = root;
-    const body = new TransformNode('pBody', s); body.parent = root; this.body = body;
-    const box = (n, w, h, d, mat, parent, x, y, z) => {
-      const b = MeshBuilder.CreateBox(n, { width: w, height: h, depth: d }, s);
-      b.material = mat; b.parent = parent; b.position.set(x, y, z); b.isPickable = false;
-      if (shadowGen) shadowGen.addShadowCaster(b, false);
-      return b;
-    };
-    // torso
-    this.torso = box('torso', 0.8, 0.75, 0.42, this.mats.shirt, body, 0, 1.08, 0);
-    // head with face on front (+z)
-    this.headPivot = new TransformNode('headPivot', s); this.headPivot.parent = body; this.headPivot.position.y = 1.47;
-    this.head = box('head', 0.56, 0.52, 0.52, this.mats.skin, this.headPivot, 0, 0.26, 0);
-    const faceP = MeshBuilder.CreatePlane('face', { width: 0.5, height: 0.46 }, s);
-    faceP.material = face; faceP.parent = this.head; faceP.position.z = 0.265; faceP.rotation.y = Math.PI; faceP.isPickable = false;
-    this.hair = box('hair', 0.6, 0.16, 0.56, this.mats.hair, this.head, 0, 0.27, -0.02);
-    // limbs on pivots (shoulder / hip) so they swing naturally
-    const limb = (n, x, y, w, h, mat, lowerMat) => {
-      const piv = new TransformNode(n + 'Piv', s); piv.parent = body; piv.position.set(x, y, 0);
-      const upper = box(n, w, h, 0.3, mat, piv, 0, -h / 2, 0);
-      if (lowerMat) box(n + 'End', w + 0.02, 0.16, 0.34, lowerMat, piv, 0, -h + 0.06, 0.02);
-      return piv;
-    };
-    this.armL = limb('armL', -0.53, 1.42, 0.26, 0.72, this.mats.shirt, this.mats.skin);
-    this.armR = limb('armR', 0.53, 1.42, 0.26, 0.72, this.mats.shirt, this.mats.skin);
-    this.legL = limb('legL', -0.2, 0.72, 0.36, 0.72, this.mats.pants, this.mats.shoe);
-    this.legR = limb('legR', 0.2, 0.72, 0.36, 0.72, this.mats.pants, this.mats.shoe);
-
-    // blob shadow (always shown; real shadows add to it on High)
-    const blob = MeshBuilder.CreateDisc('blob', { radius: 0.5, tessellation: 18 }, s);
-    const bm = new StandardMaterial('blobMat', s);
-    bm.diffuseColor = new Color3(0, 0, 0); bm.specularColor = new Color3(0, 0, 0); bm.alpha = 0.35; bm.disableLighting = true;
-    blob.material = bm; blob.rotation.x = Math.PI / 2; blob.isPickable = false;
+    this.shadowGen = shadowGen;
+    this.root = new TransformNode('player', scene);
+    this.squash = new TransformNode('squash', scene); this.squash.parent = this.root;
+    this.tilt = new TransformNode('tilt', scene); this.tilt.parent = this.squash;
+    this.sq = { s: 1, v: 0 }; // squash spring (vertical scale)
+    this.animT = 0; this.lean = 0; this.bank = 0; this._prevFacing = 0;
+    this.mode = 'idle'; this.pose = null;
+    this.groups = {};
+    this.ready = false;
+    const blob = MeshBuilder.CreateGround('blob', { width: 1.3, height: 1.3 }, scene);
+    const bm = new StandardMaterial('blobMat', scene);
+    bm.diffuseTexture = blobTex; bm.useAlphaFromDiffuseTexture = true; bm.disableLighting = true; bm.emissiveColor = Color3.White();
+    bm.zOffset = -3;
+    blob.material = bm; blob.isPickable = false;
     this.blob = blob;
   }
 
+  async load() {
+    const res = await SceneLoader.ImportMeshAsync('', '', heroUrl, this.scene, undefined, '.glb');
+    const model = res.meshes[0];
+    model.parent = this.tilt;
+    // measure and scale to hero height, feet on the ground
+    model.computeWorldMatrix(true);
+    let min = Infinity, max = -Infinity;
+    for (const m of res.meshes) {
+      if (!m.getBoundingInfo || m === model) continue;
+      m.computeWorldMatrix(true);
+      const bb = m.getBoundingInfo().boundingBox;
+      min = Math.min(min, bb.minimumWorld.y); max = Math.max(max, bb.maximumWorld.y);
+    }
+    const h = Math.max(0.01, max - min);
+    const k = HERO_H / h;
+    model.scaling.scaleInPlace(k);
+    model.position.y = -min * k;
+    this.model = model;
+    // recolour: hero blue body, cream joints, dark plum visor
+    const mk = (name, hex, spec) => {
+      const m = new StandardMaterial(name, this.scene);
+      m.diffuseColor = Color3.FromHexString(hex);
+      m.specularColor = new Color3(spec, spec, spec); m.specularPower = 40;
+      m.emissiveFresnelParameters = new FresnelParameters({ leftColor: new Color3(1, 0.55, 0.25), rightColor: Color3.Black(), power: 2.6, bias: 0.05 });
+      return m;
+    };
+    const mats = { Main: mk('heroMain', '#2f8cff', 0.35), Grey: mk('heroGrey', '#fff1da', 0.25), Black: mk('heroBlack', '#1d1433', 0.6) };
+    mats.Black.emissiveColor = new Color3(0.04, 0.03, 0.08);
+    this.heroMats = mats;
+    for (const m of res.meshes) {
+      if (m.material && mats[m.material.name]) {
+        const old = m.material; m.material = mats[old.name];
+      }
+      m.isPickable = false;
+      if (m !== model) {
+        if (this.shadowGen) this.shadowGen.addShadowCaster(m, false);
+      }
+      if (m.morphTargetManager) this.morph = m.morphTargetManager;
+    }
+    for (const g of res.animationGroups) { g.stop(); this.groups[g.name] = g; }
+    // looping locomotion layers, blended by weight
+    this.loops = ['Idle', 'Running', 'Walking'];
+    for (const n of this.loops) { const g = this.groups[n]; if (g) { g.start(true, 1); g.setWeightForAllAnimatables(n === 'Idle' ? 1 : 0); } }
+    this.weights = { Idle: 1, Running: 0, Walking: 0 };
+    this.ready = true;
+    return this;
+  }
+
   spawn(p) {
-    this.pos.set(p.x, p.y, p.z);
-    this.vel.set(0, 0, 0); this.kb.set(0, 0, 0);
-    this.grounded = false; this.ground = null; this.dead = false; this.stun = 0; this.airTime = 0;
+    this.spawnAt(p);
     this.root.setEnabled(true); this.blob.setEnabled(true);
-    this.facing = 0;
-    this.sync(0);
+    this.sq.s = 1; this.sq.v = 0;
+    this._oneShot(null);
+    this.setFace(null);
+    this.mode = 'idle';
+    this.sync(0, null);
   }
 
-  // One fixed physics step. input: {x, y, sprint, jump(bool edge), jumpHeld}, camYaw radians
-  step(dt, input, camYaw, world) {
-    this.landedEvent = false; this.jumpedEvent = false; this.bumpEvent = false;
-    if (this.dead) return;
-    const P = PHYS;
-    // carry with ground platform
-    if (this.grounded && this.ground && this.ground.active) {
-      this.pos.x += this.ground.dx; this.pos.y += this.ground.dy; this.pos.z += this.ground.dz;
+  // one-shot animations: Jump, Death, Dance, Wave, ThumbsUp
+  _oneShot(name, opts = {}) {
+    if (this.pose && this.groups[this.pose]) this.groups[this.pose].stop();
+    this.pose = name;
+    if (!name || !this.groups[name]) { this.pose = null; return; }
+    const g = this.groups[name];
+    g.setWeightForAllAnimatables(1);
+    const from = g.from + (g.to - g.from) * (opts.start ?? 0);
+    g.start(!!opts.loop, opts.speed ?? 1, from, g.to);
+    g.setWeightForAllAnimatables(1);
+    this.poseHold = opts.hold ?? null; // fraction at which to freeze while airborne
+  }
+
+  setFace(name) {
+    if (!this.morph) return;
+    const names = ['Angry', 'Surprised', 'Sad'];
+    for (let i = 0; i < this.morph.numTargets; i++) {
+      const t = this.morph.getTarget(i);
+      t.influence = name && t.name === name ? 1 : 0;
     }
-    // kinematic pushes from moving solids
-    for (const s of world.solids) {
-      if (!s.active || (s.dx === 0 && s.dy === 0 && s.dz === 0)) continue;
-      if (s === this.ground) continue;
-      if (this._overlaps(s)) {
-        const pen = this._penetration(s);
-        if (pen) {
-          this.pos.x += pen.x; this.pos.z += pen.z;
-          if (pen.y > 0) { this.pos.y += pen.y; }
-          if (s.isPusher) {
-            const len = Math.hypot(pen.x, pen.z) || 1;
-            this.kb.set(pen.x / len * 9, 0, pen.z / len * 9);
-            this.vel.y = Math.max(this.vel.y, 5); this.grounded = false; this.stun = 0.35; this.bumpEvent = true;
-          }
-        }
-      }
-    }
-
-    // input -> desired horizontal velocity (camera relative)
-    const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
-    const rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
-    let wx = rx * input.x + fx * input.y, wz = rz * input.x + fz * input.y;
-    const mag = Math.min(1, Math.hypot(wx, wz));
-    const speed = input.sprint ? P.sprintSpeed : P.runSpeed;
-    const control = this.stun > 0 ? 0.25 : 1;
-    const tx = wx * speed, tz = wz * speed;
-    const accel = (this.grounded ? P.groundAccel : P.airAccel) * control;
-    this.vel.x = approach(this.vel.x, tx, accel * dt);
-    this.vel.z = approach(this.vel.z, tz, accel * dt);
-    if (mag > 0.1) this.facing = lerpAngle(this.facing, Math.atan2(wx, wz), Math.min(1, dt * 14));
-    this.stun = Math.max(0, this.stun - dt);
-
-    // jump
-    this.coyote = this.grounded ? P.coyote : Math.max(0, this.coyote - dt);
-    this.jumpBuf = input.jump ? P.jumpBuffer : Math.max(0, this.jumpBuf - dt);
-    if (this.jumpBuf > 0 && this.coyote > 0) {
-      this.vel.y = P.jumpSpeed; this.grounded = false; this.ground = null; this.coyote = 0; this.jumpBuf = 0; this.jumpedEvent = true;
-    }
-    // gravity (slightly stronger when jump released early, for control)
-    let g = P.gravity;
-    if (this.vel.y > 0 && !input.jumpHeld) g *= 1.6;
-    if (this.vel.y < 0) g *= 1.1;
-    this.vel.y = Math.max(-P.maxFall, this.vel.y - g * dt);
-
-    // knockback decay
-    const kd = Math.exp(-3.5 * dt);
-    this.kb.x *= kd; this.kb.z *= kd;
-
-    const vx = this.vel.x + this.kb.x, vz = this.vel.z + this.kb.z;
-    const wasGrounded = this.grounded;
-    const prevVy = this.vel.y;
-    this.grounded = false;
-    const prevGround = this.ground;
-    this.ground = null;
-
-    // axis separated move + resolve
-    this.pos.x += vx * dt; this._resolve(world, 'x', vx);
-    this.pos.z += vz * dt; this._resolve(world, 'z', vz);
-    this.pos.y += this.vel.y * dt; this._resolve(world, 'y', this.vel.y);
-
-    // ground snap (stay attached when walking down off small moving offsets)
-    if (!this.grounded && wasGrounded && this.vel.y <= 0 && prevGround && prevGround.active) {
-      const top = prevGround.y + prevGround.hy;
-      if (this._withinXZ(prevGround, -0.02) && this.pos.y > top - 0.05 && this.pos.y < top + 0.25) {
-        this.pos.y = top; this.vel.y = 0; this.grounded = true; this.ground = prevGround;
-      }
-    }
-
-    if (this.grounded) {
-      if (!wasGrounded && this.airTime > 0.25 && prevVy < -4) this.landedEvent = true;
-      this.airTime = 0;
-    } else this.airTime += dt;
-
-    // spinning bars
-    for (const sp of world.spinners) this._spinnerHit(sp);
+    void names;
   }
 
-  _withinXZ(s, margin) {
-    const r = PHYS.radius + margin;
-    return this.pos.x > s.x - s.hx - r && this.pos.x < s.x + s.hx + r && this.pos.z > s.z - s.hz - r && this.pos.z < s.z + s.hz + r;
+  // events from the game
+  onJump() { this.sq.s = 1.22; this.sq.v = 0; if (this.ready) this._oneShot('Jump', { start: 0.28, speed: 1.6, hold: 0.52 }); }
+  onBounce() { this.sq.s = 1.35; this.sq.v = 0; if (this.ready) this._oneShot('Jump', { start: 0.3, speed: 1.4, hold: 0.52 }); this.setFace('Surprised'); }
+  onLand(speed) {
+    const k = Math.min(1, speed / 18);
+    this.sq.s = 1 - 0.18 - 0.22 * k; this.sq.v = 0;
+    if (this.pose === 'Jump') this._oneShot(null);
+    this.setFace(null);
   }
+  celebrate() { if (this.ready) this._oneShot('Dance', { loop: true, speed: 1 }); this.setFace(null); }
+  wave() { if (this.ready) this._oneShot('Wave', { speed: 1 }); }
+  die() { if (this.ready) this._oneShot('Death', { speed: 1.4 }); this.setFace('Sad'); }
 
-  _overlaps(s) {
-    const r = PHYS.radius;
-    return this.pos.x + r > s.x - s.hx && this.pos.x - r < s.x + s.hx &&
-      this.pos.z + r > s.z - s.hz && this.pos.z - r < s.z + s.hz &&
-      this.pos.y + PHYS.height > s.y - s.hy && this.pos.y < s.y + s.hy;
-  }
-
-  // smallest push to separate (horizontal preferred, or up onto the top)
-  _penetration(s) {
-    const r = PHYS.radius;
-    const px1 = (s.x + s.hx) - (this.pos.x - r), px2 = (this.pos.x + r) - (s.x - s.hx);
-    const pz1 = (s.z + s.hz) - (this.pos.z - r), pz2 = (this.pos.z + r) - (s.z - s.hz);
-    const py = (s.y + s.hy) - this.pos.y;
-    const opts = [
-      { x: px1, y: 0, z: 0, m: px1 }, { x: -px2, y: 0, z: 0, m: px2 },
-      { x: 0, y: 0, z: pz1, m: pz1 }, { x: 0, y: 0, z: -pz2, m: pz2 },
-    ];
-    if (py < 0.5) opts.push({ x: 0, y: py, z: 0, m: py });
-    opts.sort((a, b) => a.m - b.m);
-    return opts[0];
-  }
-
-  _resolve(world, axis, v) {
-    const r = PHYS.radius, H = PHYS.height;
-    for (const s of world.solids) {
-      if (!s.active) continue;
-      if (!(this.pos.x + r > s.x - s.hx && this.pos.x - r < s.x + s.hx &&
-        this.pos.z + r > s.z - s.hz && this.pos.z - r < s.z + s.hz &&
-        this.pos.y + H > s.y - s.hy && this.pos.y < s.y + s.hy)) continue;
-      if (axis === 'x') {
-        // allow stepping onto a ledge that is only slightly higher
-        const top = s.y + s.hy;
-        if (top - this.pos.y < 0.3 && this.vel.y <= 0.5) { this.pos.y = top; this.vel.y = 0; this.grounded = true; this.ground = s; continue; }
-        this.pos.x = v > 0 ? s.x - s.hx - r - 0.001 : s.x + s.hx + r + 0.001;
-        this.vel.x = 0; this.kb.x *= -0.3;
-      } else if (axis === 'z') {
-        const top = s.y + s.hy;
-        if (top - this.pos.y < 0.3 && this.vel.y <= 0.5) { this.pos.y = top; this.vel.y = 0; this.grounded = true; this.ground = s; continue; }
-        this.pos.z = v > 0 ? s.z - s.hz - r - 0.001 : s.z + s.hz + r + 0.001;
-        this.vel.z = 0; this.kb.z *= -0.3;
-      } else {
-        if (v <= 0) {
-          this.pos.y = s.y + s.hy; this.vel.y = 0; this.grounded = true; this.ground = s;
-        } else {
-          this.pos.y = s.y - s.hy - H - 0.001; this.vel.y = 0;
-        }
-      }
-    }
-  }
-
-  _spinnerHit(sp) {
-    const sl = sp.solid;
-    const baseY = sl.y + sl.hy;
-    const y0 = baseY + sp.y0, y1 = baseY + sp.y1;
-    if (this.pos.y > y1 || this.pos.y + PHYS.height < y0) return;
-    const px = this.pos.x - sl.x, pz = this.pos.z - sl.z;
-    const c = Math.cos(sp.angle), s = Math.sin(sp.angle);
-    // bar local axes in world xz: X=(c,-s), Z=(s,c)
-    const lx = px * c - pz * s;
-    const lz = px * s + pz * c;
-    const r = PHYS.radius;
-    if (Math.abs(lx) > sp.len + r || Math.abs(lz) > sp.ht + r) return;
-    const side = lz >= 0 ? 1 : -1;
-    const newLz = side * (sp.ht + r + 0.02);
-    // back to world
-    const nx = s * side, nz = c * side;
-    this.pos.x = sl.x + lx * c + newLz * s;
-    this.pos.z = sl.z - lx * s + newLz * c;
-    const tangential = Math.abs(sp.speed) * Math.max(1.5, Math.abs(lx));
-    const push = 5 + tangential * 1.1;
-    this.kb.set(nx * push, 0, nz * push);
-    this.vel.x = 0; this.vel.z = 0;
-    this.vel.y = Math.max(this.vel.y, 5.5);
-    this.grounded = false; this.ground = null; this.stun = 0.4; this.bumpEvent = true;
-  }
-
-  // visuals
   sync(dt, world) {
-    this.root.position.copyFrom(this.pos);
-    this.root.rotation.y = this.facing;
+    const r = this.root;
+    r.position.set(this.pos.x, this.pos.y, this.pos.z);
+    r.rotation.y = this.facing;
     this.animT += dt;
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    const k = Math.min(1, dt * 12);
-    let aL = 0, aR = 0, lL = 0, lR = 0, armOut = 0, bob = 0, lean = 0;
-    if (this.dead) {
-      // nothing (hidden / sinking)
-    } else if (this.grounded) {
-      if (hs > 0.5) {
-        const f = hs * 1.55;
-        this.runPhase = (this.runPhase || 0) + dt * f;
-        const sw = Math.sin(this.runPhase) * Math.min(1, hs / 6) * 0.95;
-        aL = sw; aR = -sw; lL = -sw; lR = sw;
-        bob = Math.abs(Math.cos(this.runPhase)) * 0.08;
-        lean = Math.min(0.25, hs * 0.025);
-      } else {
-        bob = Math.sin(this.animT * 2.5) * 0.02;
-        aL = Math.sin(this.animT * 2.5) * 0.05; aR = -aL;
-      }
-    } else if (this.vel.y > 0) {
-      // jump pose: arms up, one knee up
-      aL = -2.6; aR = -2.6; lL = -0.7; lR = 0.25; armOut = 0.25;
-    } else {
-      // falling: flail when falling for a while
-      const fl = this.airTime > 0.45 ? Math.sin(this.animT * 22) * 0.6 : 0;
-      aL = -2.2 + fl; aR = -2.2 - fl; lL = 0.3 + fl * 0.5; lR = -0.3 - fl * 0.5; armOut = 0.5;
-    }
-    this.armL.rotation.x += (aL - this.armL.rotation.x) * k;
-    this.armR.rotation.x += (aR - this.armR.rotation.x) * k;
-    this.legL.rotation.x += (lL - this.legL.rotation.x) * k;
-    this.legR.rotation.x += (lR - this.legR.rotation.x) * k;
-    this.armL.rotation.z += (-armOut - this.armL.rotation.z) * k;
-    this.armR.rotation.z += (armOut - this.armR.rotation.z) * k;
-    this.body.position.y += (bob - this.body.position.y) * k;
-    this.body.rotation.x += (lean - this.body.rotation.x) * k;
+    // squash & stretch spring on the vertical scale (volume preserving)
+    const sq = this.sq;
+    sq.v += ((1 - sq.s) * 260 - sq.v * 16) * dt;
+    sq.s += sq.v * dt;
+    let sy = sq.s;
+    if (!this.grounded && !this.dead) sy *= 1 + Math.min(0.12, Math.abs(this.vel.y) * 0.006);
+    const sxz = 1 / Math.sqrt(Math.max(0.3, sy));
+    this.squash.scaling.set(sxz, sy, sxz);
+    // lean forward with speed, bank into turns
+    let dF = this.facing - this._prevFacing;
+    while (dF > Math.PI) dF -= Math.PI * 2; while (dF < -Math.PI) dF += Math.PI * 2;
+    this._prevFacing = this.facing;
+    const k = Math.min(1, dt * 10);
+    this.lean += ((this.grounded ? Math.min(0.22, hs * 0.022) : 0.08) - this.lean) * k;
+    this.bank += (Math.max(-0.35, Math.min(0.35, -dF / Math.max(dt, 1e-3) * 0.05)) - this.bank) * k;
+    this.tilt.rotation.x = this.lean; this.tilt.rotation.z = this.bank;
 
-    // blob shadow onto the surface below
+    if (this.ready) this._animate(dt, hs);
+
+    // soft contact shadow onto the surface below
     if (world) {
-      let best = -Infinity;
-      for (const s of world.solids) {
-        if (!s.active) continue;
-        const top = s.y + s.hy;
-        if (top <= this.pos.y + 0.05 && top > best && Math.abs(this.pos.x - s.x) < s.hx && Math.abs(this.pos.z - s.z) < s.hz) best = top;
-      }
-      if (best > -Infinity) {
+      const best = world.course.groundBelow(this.pos.x, this.pos.z, this.pos.y);
+      if (best > -Infinity && this.root.isEnabled()) {
         const hgt = this.pos.y - best;
-        const sc = Math.max(0.35, 1 - hgt * 0.12);
-        this.blob.setEnabled(!this.dead);
-        this.blob.position.set(this.pos.x, best + 0.03, this.pos.z);
-        this.blob.scaling.set(sc, sc, sc);
-        this.blob.material.alpha = 0.38 * sc;
+        const sc = Math.max(0.35, 1 - hgt * 0.1);
+        this.blob.setEnabled(true);
+        this.blob.position.set(this.pos.x, best + 0.04, this.pos.z);
+        this.blob.scaling.set(sc, 1, sc);
+        this.blob.visibility = Math.min(1, 0.9 * sc);
       } else this.blob.setEnabled(false);
     }
   }
 
-  setVisible(v) { this.root.setEnabled(v); this.blob.setEnabled(v); }
-}
+  _animate(dt, hs) {
+    const G = this.groups;
+    let target = 'Idle';
+    let runSpeed = 1;
+    if (this.dead || this.pose === 'Death' || this.pose === 'Dance' || this.pose === 'Wave') target = null;
+    else if (this.grounded) {
+      if (hs > 4) { target = 'Running'; runSpeed = Math.max(0.8, hs / 7); }
+      else if (hs > 0.6) { target = 'Walking'; runSpeed = Math.max(0.9, hs / 2.2); }
+    }
+    // airborne: hold the jump pose near its apex until we land
+    if (!this.grounded && !this.dead) {
+      if (this.pose !== 'Jump' && this.ready && !this.poseLock) this._oneShot('Jump', { start: 0.45, speed: 1.0, hold: 0.52 });
+      target = null;
+    }
+    if (this.pose === 'Jump' && this.poseHold && G.Jump) {
+      const g = G.Jump;
+      const a = g.animatables[0];
+      if (a) {
+        const f = (a.masterFrame - g.from) / (g.to - g.from);
+        if (!this.grounded && f >= this.poseHold) { g.pause(); }
+        if (this.grounded) { g.play(); }
+        if (this.grounded && f > 0.85) this._oneShot(null);
+      }
+    }
+    if (this.pose === 'Wave' && G.Wave && !G.Wave.isPlaying) this._oneShot(null);
+    const fade = Math.min(1, dt * 10);
+    const poseW = this.pose ? 1 : 0;
+    for (const n of this.loops) {
+      const g = G[n]; if (!g) continue;
+      const want = (n === target ? 1 : 0) * (1 - poseW);
+      this.weights[n] += (want - this.weights[n]) * fade;
+      g.setWeightForAllAnimatables(this.weights[n]);
+      if (n === target) g.speedRatio = runSpeed;
+    }
+  }
 
-function approach(v, t, d) { return v < t ? Math.min(t, v + d) : Math.max(t, v - d); }
-function lerpAngle(a, b, t) {
-  let d = b - a;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
-  return a + d * t;
+  setVisible(v) { this.root.setEnabled(v); this.blob.setEnabled(v); }
+
+  // world-space point above the head (for UI popups)
+  headPos() { return new Vector3(this.pos.x, this.pos.y + HERO_H + 0.3, this.pos.z); }
 }

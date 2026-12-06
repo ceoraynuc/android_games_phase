@@ -1,3 +1,7 @@
+import '@fontsource/lilita-one';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
 import { Engine } from '@babylonjs/core';
 import { App } from '@capacitor/app';
 import { StatusBar } from '@capacitor/status-bar';
@@ -17,7 +21,7 @@ const ui = new UI(uiRoot, audio);
 ui.loading();
 
 function fatal(msg) {
-  uiRoot.innerHTML = `<div class="screen"><div class="panel"><h2>Can't start</h2><p>${msg}</p></div></div>`;
+  uiRoot.innerHTML = `<div class="screen dim"><div class="panel"><h2 class="heading">Can't start</h2><p>${msg}</p></div></div>`;
 }
 
 let engine;
@@ -88,8 +92,13 @@ if (Capacitor.isNativePlatform()) {
   });
 }
 
-// Boot: build the menu world, then start rendering.
-requestAnimationFrame(() => {
+// Boot: fonts + hero model, then the menu over the live 3D scene.
+(async () => {
+  ui.progress(0.1);
+  try { await Promise.race([document.fonts.load('64px "Lilita One"'), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fonts optional */ }
+  await game.boot((p) => ui.progress(p));
   game.showMenu();
   startLoop();
-});
+  ui.progress(1);
+  setTimeout(() => ui.hideSplash(), 250);
+})();

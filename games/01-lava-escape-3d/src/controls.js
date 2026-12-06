@@ -1,3 +1,5 @@
+import { ICONS } from './ui.js';
+
 // Touch controls: floating virtual joystick (left), camera swipe (right), big Jump and Sprint buttons.
 // Keyboard works too for desktop testing, but no keyboard or mouse is needed.
 export class Controls {
@@ -24,8 +26,10 @@ export class Controls {
     el.innerHTML = `
       <div class="joy-zone"><div class="joy-base idle"><div class="joy-knob"></div></div></div>
       <div class="look-zone"></div>
-      <div class="act-btn sprint-btn" data-testid="sprint"><span class="i">»</span><span class="l">SPRINT</span></div>
-      <div class="act-btn jump-btn" data-testid="jump"><span class="i">⤒</span><span class="l">JUMP</span></div>`;
+      <div class="act-btn sprint-btn" data-testid="sprint"><span class="i">${ICONS.sprint}</span><span class="l">SPRINT</span></div>
+      <div class="act-btn jump-btn" data-testid="jump"><span class="i">${ICONS.jump}</span><span class="l">JUMP</span></div>`;
+    el.style.setProperty('--ctl-size', this.size ?? 1);
+    el.style.setProperty('--ctl-alpha', this.alpha ?? 0.8);
     this.root.appendChild(el);
     this.el = el;
     this.joyZone = el.querySelector('.joy-zone');
@@ -39,6 +43,13 @@ export class Controls {
     this.enabled = true;
     this.setSprint(this.sprint);
   }
+
+  setLayout(size, alpha) {
+    this.size = size; this.alpha = alpha;
+    if (this.el) { this.el.style.setProperty('--ctl-size', size); this.el.style.setProperty('--ctl-alpha', alpha); }
+  }
+
+  setHidden(h) { if (this.el) this.el.style.display = h ? 'none' : ''; }
 
   unmount() {
     if (this.el) this.el.remove();

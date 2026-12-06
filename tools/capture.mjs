@@ -55,12 +55,12 @@ try {
   await shot('01-main-menu');
 
   await tapSel('[data-testid=levels]');
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1800);
   await shot('02-level-select');
   await tapSel('[data-testid=back]');
   await page.waitForTimeout(400);
   await tapSel('[data-testid=settings]');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(1200);
   await shot('03-settings');
   await tapSel('[data-testid=back]');
   await page.waitForTimeout(400);
@@ -73,7 +73,14 @@ try {
   await tapSel('[data-testid=levels]');
   await page.waitForTimeout(500);
   await tapSel('[data-testid=level-1]');
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(1800);
+  // first play of a level shows a short flyover intro with a SKIP button
+  if (await page.locator('[data-testid=skip]').count()) {
+    await shot('04a-intro');
+    await tapSel('[data-testid=skip]');
+    L('intro skipped');
+  }
+  await page.waitForTimeout(700);
   await shot('04-countdown');
   // camera swipe on the right side during the countdown (checks look control)
   const yaw0 = await page.evaluate(() => window.__game.camYaw);
