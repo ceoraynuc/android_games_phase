@@ -1,47 +1,51 @@
-shot 01-main-menu 9.4s
-shot 02-level-select 18.1s
-shot 03-settings 26.8s
-shot 04a-intro 44.9s
+shot 01-main-menu 8.6s
+shot 02-level-select 15.0s
+shot 03-settings 24.9s
+shot 04a-intro 40.5s
 intro skipped
-shot 04-countdown 50.3s
+shot 04-countdown 45.2s
 camera swipe yaw change -0.720
 state after countdown playing
-real-touch joystick moved player by 3.92 m
-real-touch jump raised player by 0.50 m
-play 74.3s playing z 4.2 y 0.1 idx 0 coins 1 lives 3 lavaY -6.0 fps 3
-play 77.3s playing z 7.1 y 1.9 idx 0 coins 3 lives 3 lavaY -6.0 fps 3
-shot 05-gameplay-1 79.6s
-play 80.6s playing z 9.0 y 0.3 idx 1 coins 3 lives 3 lavaY -5.9 fps 3
-shot 05-gameplay-2 85.6s
-play 85.8s playing z 13.9 y 0.7 idx 2 coins 6 lives 3 lavaY -5.6 fps 3
-shot 06-pause 92.2s
+real-touch joystick moved player by 4.17 m
+real-touch jump raised player by 0.00 m
+play 66.1s playing z 4.1 y 0.3 idx 0 coins 1 lives 3 lavaY -6.0 fps 3
+play 69.2s playing z 7.0 y 1.9 idx 0 coins 3 lives 3 lavaY -6.0 fps 3
+shot 05-gameplay-1 71.5s
+play 72.3s playing z 9.3 y 0.3 idx 1 coins 3 lives 3 lavaY -5.9 fps 4
+play 75.4s playing z 11.3 y -2.0 idx 1 coins 3 lives 3 lavaY -5.7 fps 4
+shot 05-gameplay-2 78.4s
+play 78.6s dying z 12.0 y -6.1 idx 1 coins 3 lives 2 lavaY -5.6 fps 3
+play 81.7s dying z 12.0 y -6.6 idx 1 coins 3 lives 2 lavaY -5.6 fps 3
+shot 05-gameplay-3 86.2s
+shot 06-pause 91.2s
 paused state paused
-shot 06b-pause-settings 100.2s
+shot 06b-pause-settings 98.8s
 resumed with LOW graphics playing
-play 104.0s playing z 16.5 y 2.6 idx 2 coins 6 lives 3 lavaY -5.4 fps 5
-shot 05-gameplay-3 107.7s
-play 108.0s playing z 19.2 y 1.2 idx 3 coins 7 lives 3 lavaY -5.3 fps 4
-play 111.0s playing z 23.3 y 3.0 idx 3 coins 8 lives 3 lavaY -5.0 fps 4
-play 114.0s playing z 27.5 y 3.7 idx 4 coins 14 lives 3 lavaY -4.8 fps 5
-play 117.1s playing z 31.4 y 2.4 idx 5 coins 14 lives 3 lavaY -4.5 fps 5
-play 120.2s playing z 35.4 y 2.6 idx 6 coins 14 lives 3 lavaY -4.3 fps 5
-play 123.2s playing z 39.2 y 3.5 idx 6 coins 15 lives 3 lavaY -4.1 fps 5
-play 126.3s playing z 43.3 y 3.2 idx 7 coins 17 lives 3 lavaY -3.8 fps 5
-play 129.3s playing z 48.2 y 4.6 idx 7 coins 17 lives 3 lavaY -3.5 fps 5
-play 132.3s playing z 52.6 y 5.6 idx 8 coins 20 lives 3 lavaY -3.2 fps 5
-play 135.4s playing z 57.0 y 5.2 idx 9 coins 20 lives 3 lavaY -3.0 fps 5
-play 138.4s playing z 61.8 y 4.7 idx 10 coins 22 lives 3 lavaY -2.7 fps 5
-play 141.5s playing z 66.6 y 5.2 idx 11 coins 25 lives 3 lavaY -2.4 fps 5
-play 144.5s playing z 71.5 y 6.7 idx 11 coins 25 lives 3 lavaY -2.1 fps 6
-end of autoplay victory z progress 74.4 game time 13.5 marks {"playStart":71.192,"playEnd":145.772}
-shot 07-victory 150.5s
+play 102.5s playing z 1.6 y 0.0 idx 0 coins 3 lives 2 lavaY -6.0 fps 4
+play 105.6s playing z 4.5 y 1.1 idx 0 coins 3 lives 2 lavaY -6.0 fps 4
+play 108.6s playing z 8.6 y 0.3 idx 1 coins 3 lives 2 lavaY -5.9 fps 5
+play 111.7s playing z 12.1 y 1.8 idx 1 coins 6 lives 2 lavaY -5.7 fps 5
+play 114.7s playing z 16.7 y 2.6 idx 2 coins 6 lives 2 lavaY -5.4 fps 5
+play 117.8s playing z 20.9 y 2.0 idx 3 coins 8 lives 2 lavaY -5.2 fps 5
+play 120.8s playing z 25.6 y 2.3 idx 4 coins 11 lives 2 lavaY -4.9 fps 5
+play 123.9s playing z 29.8 y 2.1 idx 5 coins 14 lives 2 lavaY -4.6 fps 5
+play 126.9s playing z 34.3 y 3.6 idx 5 coins 14 lives 2 lavaY -4.3 fps 5
+play 130.0s playing z 38.5 y 2.6 idx 6 coins 14 lives 2 lavaY -4.1 fps 5
+play 133.0s playing z 42.7 y 3.2 idx 7 coins 17 lives 2 lavaY -3.8 fps 5
+play 136.1s playing z 47.7 y 4.8 idx 7 coins 17 lives 2 lavaY -3.5 fps 6
+play 139.1s playing z 52.8 y 5.6 idx 8 coins 20 lives 2 lavaY -3.2 fps 6
+play 142.2s playing z 57.6 y 5.6 idx 9 coins 20 lives 2 lavaY -2.9 fps 6
+play 145.2s playing z 62.4 y 4.7 idx 10 coins 22 lives 2 lavaY -2.6 fps 6
+play 148.3s playing z 67.6 y 5.2 idx 11 coins 25 lives 2 lavaY -2.3 fps 6
+end of autoplay victory z progress 74.2 game time 16.0 marks {"playStart":63.05,"playEnd":151.316}
+shot 07-victory 156.3s
 victory via played state victory
-victory result {"level":1,"name":"Ember Steps","time":13.532960000000122,"best":13.53,"newBest":true,"par":20,"coins":25,"coinsTotal":25,"gems":2,"gemsTotal":2,"lives":3,"stars":3,"hasNext":true}
+victory result {"level":1,"name":"Ember Steps","time":15.978465000000037,"best":15.98,"newBest":true,"par":20,"coins":25,"coinsTotal":25,"gems":2,"gemsTotal":2,"lives":2,"stars":3,"hasNext":true}
 intro skipped
 lava hit 1 -> playing lives 2
 lava hit 2 -> playing lives 1
 lava hit 3 -> fail lives 0
-shot 08-fail 180.0s
+shot 08-fail 181.1s
 fail state fail
-save data {"unlocked":2,"best":{"1":13.53},"bestCoins":{"1":35},"stars":{"1":3},"totalCoins":35,"tutorialDone":true,"settings":{"graphics":"low","music":true,"sfx":true,"haptics":true,"camSens":1,"ctlSize":1,"ctlAlpha":0.8},"introSeen":{"1":true,"2":true}}
-shot 09-menu-after 185.4s
+save data {"unlocked":2,"best":{"1":15.98},"bestCoins":{"1":35},"stars":{"1":3},"totalCoins":35,"tutorialDone":true,"settings":{"graphics":"low","music":true,"sfx":true,"haptics":true,"camSens":1,"ctlSize":1,"ctlAlpha":0.8},"introSeen":{"1":true,"2":true}}
+shot 09-menu-after 185.7s
