@@ -45,6 +45,12 @@ GLB load must be offline → bundled by Vite as an asset.
 | 3 | Review at 844×390, 1280×576, High and Low. Fixed: level banner overlapping the countdown, death splash whiting out the screen (camera now stays ≥3 m above lava, calmer bubbles/splash), empty fail screen (hero now sulks on his last island), mirrored finish banner, clipped "3D" sticker, victory framing (card left, dancing hero right) | CI on GitHub: APK built; headless test ok=true, level 1 completed by touch at ~6 FPS (19.7 s, 3 stars), 0 console errors |
 | 4 | CI test driver holds JUMP ~8 frames (one-frame taps made short hops at 6 FPS); final stills (2× density) + 1280×592 frame-stepped video; READMEs | see README build log |
 
+## Rayyan's requests after v2 (Dec 6, 1:36 PM) — top priority for the next run
+1. **Character movement looks bad** ("legs feel like it is having a panic attack"): fix the run/walk animation speed and blending so the stride matches the speed and nothing flickers, then test it again with a frame-by-frame close-up clip.
+2. **Story mode:** friends went on a volcano trip, the volcano erupted, now they are trapped and can't get out. Opening cutscene, named original characters, chapter story beats, ending cutscene.
+3. **30 levels**, each one harder than the last (chapters on the level select); all must pass the simulation.
+4. **Better colours for the coins and the character** (coins blend into the orange lava; the hero needs a more appealing palette).
+
 ## Next loop (for the 3:11 PM polish run) — biggest first
 1. **Real-device check** (needs Rayyan): install the APK, report FPS on High/Low and anything that feels off. Nothing in this session could measure real GPU performance.
 2. **Spinner fairness:** the autopilot still loses a life to spinners on L4/L10 now and then. Add a telegraph (glow on the bar's leading edge / ground shadow sweep) and check the bar height (0.25–0.95 m) reads clearly.
