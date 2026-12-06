@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "touchOk": true,
+  "victoryHow": "played",
+  "victoryRes": {
+    "win": true,
+    "time": 13.889441055915613,
+    "gems": 35,
+    "gemsTotal": 45,
+    "stars": 2,
+    "newBest": true,
+    "falls": 0
+  },
+  "failOk": true,
+  "unlocked": 2,
+  "errors": []
+}

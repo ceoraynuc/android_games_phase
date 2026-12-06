@@ -1,0 +1,36 @@
+shot 01-main-menu 6.9s
+shot 02-level-select 11.1s
+shot 03-ball-shop 24.1s
+shot 03b-settings 30.0s
+shot 03c-help 35.3s
+menus ok, shop has buy button false
+shot 04a-intro 43.8s
+intro skipped
+shot 04b-tutorial 47.3s
+tutorial closed
+shot 04c-countdown 50.7s
+camera swipe look change -0.576
+state after countdown playing
+real-touch joystick moved ball by 6.50 m
+real-touch jump raised ball by 1.32 m
+play 73.2s playing idx 28/185 v 23.1 time 2.5 gems 6 falls 0 fps 4
+play 77.3s playing idx 46/185 v 18.4 time 3.4 gems 8 falls 0 fps 5
+shot 05-gameplay-1 80.0s
+play 81.3s playing idx 59/185 v 10.8 time 4.3 gems 12 falls 0 fps 5
+shot 06-pause 87.3s
+paused, switched to LOW graphics, resumed -> playing
+play 93.1s playing idx 70/185 v 10.7 time 5.3 gems 15 falls 0 fps 5
+shot 05-gameplay-2 94.2s
+play 97.1s playing idx 82/185 v 11.1 time 6.5 gems 17 falls 0 fps 9
+play 101.3s playing idx 99/185 v 9.8 time 8.0 gems 21 falls 0 fps 9
+shot 05-gameplay-3 103.3s
+play 105.6s playing idx 116/185 v 11.2 time 9.7 gems 26 falls 0 fps 9
+play 109.6s playing idx 146/185 v 19.6 time 11.4 gems 32 falls 0 fps 10
+play 113.7s playing idx 172/185 v 11.0 time 13.3 gems 35 falls 0 fps 10
+end of run victory time 13.94 falls 0
+shot 07-victory 119.4s
+victory result {"win":true,"time":13.889441055915613,"gems":35,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
+shot 08-fail 134.3s
+fail state fail
+save data {"unlocked":2,"best":{"1":13.89},"stars":{"1":2},"gems":35}
+shot 09-menu-after 136.8s
