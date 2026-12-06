@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Floor Is Disappearing</string>
+    <string name="title_activity_main">Floor Is Disappearing</string>
+    <string name="package_name">com.ceoraynuc.games.floordisappearing</string>
+    <string name="custom_url_scheme">com.ceoraynuc.games.floordisappearing</string>
+</resources>
