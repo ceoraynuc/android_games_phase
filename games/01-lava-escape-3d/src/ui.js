@@ -1,5 +1,5 @@
 // DOM UI: splash, main menu, level select, settings, how-to, HUD, pause, results, intro, tutorial.
-import { LEVELS, LEVEL_COUNT, PAR } from './levels.js';
+import { LEVELS, LEVEL_COUNT, PAR, CHAPTERS, chapterOf } from './levels.js';
 
 export function fmtTime(t) {
   if (t === undefined || t === null || !isFinite(t)) return '--:--';
@@ -28,11 +28,14 @@ const I = {
   check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   jump: '<svg viewBox="0 0 24 24"><path d="M12 3l7 7.5h-4.5V16h-5v-5.5H5z"/><rect x="6" y="18.5" width="12" height="2.6" rx="1.3"/></svg>',
   sprint: '<svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM12 6l7 6-7 6z"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H11v17H5.5A1.5 1.5 0 0 1 4 18.5zM13 3h5.5A1.5 1.5 0 0 1 20 4.5v14a1.5 1.5 0 0 1-1.5 1.5H13z"/><path d="M6.5 7h2.5M6.5 10h2.5M15 7h2.5M15 10h2.5" stroke="#2a1745" stroke-width="1.4" stroke-linecap="round"/></svg>',
   hand: '<svg viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10l5.2.9a2 2 0 0 1 1.6 2.3l-1 5.6A2.5 2.5 0 0 1 15.4 21H10a2.5 2.5 0 0 1-2-1l-3.6-4.8a1.5 1.5 0 0 1 2.3-1.9L9 15z" fill="#fff4e0" stroke="#2a1745" stroke-width="1.6" stroke-linejoin="round"/></svg>',
 };
 export const ICONS = I;
 
-const MECH = ['Jump', 'Crumble', 'Drift', 'Spin', 'Push', 'Bounce', 'Sprint', 'Mix', 'Speed', 'Summit'];
+const MECH = ['Jump', 'Crumble', 'Drift', 'Spin', 'Push', 'Bounce', 'Sprint', 'Mix', 'Speed', 'Rescue',
+  'Canyon', 'Twin', 'Chains', 'Blades', 'Slide', 'Drift', 'Alley', 'Springs', 'Arches', 'Rescue',
+  'Slopes', 'Sink', 'Stairs', 'Garden', 'Ashfall', 'Quake', 'Spiral', 'Bridge', 'Wall', 'Escape'];
 
 export class UI {
   constructor(root, audio) {
@@ -113,10 +116,11 @@ export class UI {
           <button class="ibtn violet" data-testid="settings" aria-label="Settings">${I.gear}<span>Settings</span></button>
           <button class="ibtn gold" data-testid="sound" aria-label="Sound">${muted ? I.mute : I.sound}<span>Sound</span></button>
           <button class="ibtn mint" data-testid="howto" aria-label="How to play">${I.help}<span>Help</span></button>
+          <button class="ibtn pink" data-testid="story" aria-label="Story">${I.book}<span>Story</span></button>
         </div>
         <div class="play-wrap pop delay2">
           <button class="btn primary huge" data-testid="play"><span class="bi">${I.play}</span>PLAY</button>
-          <div class="play-sub">LEVEL ${next} · ${L.name}</div>
+          <div class="play-sub"><small>CHAPTER ${chapterOf(next).num} · ${chapterOf(next).name}</small>LEVEL ${next} · ${L.name}</div>
         </div>
       </div>`, 'screen menu-screen');
     this._bind(el, {
@@ -124,35 +128,101 @@ export class UI {
       '[data-testid=levels]': () => cb.levels(),
       '[data-testid=settings]': () => cb.settings(),
       '[data-testid=howto]': () => cb.howto(),
+      '[data-testid=story]': () => cb.story(),
       '[data-testid=sound]': (e, b) => { const on = cb.toggleSound(); b.innerHTML = (on ? I.sound : I.mute) + '<span>Sound</span>'; },
     });
   }
 
-  // ---------- level select ----------
-  levelSelect(save, cb) {
+  // ---------- level select (3 chapters x 10 levels) ----------
+  levelSelect(save, cb, chapter) {
     this.clear();
-    const cards = LEVELS.map((L, i) => {
-      const n = i + 1;
+    const firstOpen = CHAPTERS.filter((c) => save.isUnlocked(c.from)).pop() || CHAPTERS[0];
+    const ch = CHAPTERS[(chapter || this._lastCh || firstOpen.num) - 1];
+    this._lastCh = ch.num;
+    const cards = LEVELS.slice(ch.from - 1, ch.to).map((L, k) => {
+      const n = ch.from + k, i = n - 1;
       const open = save.isUnlocked(n);
       const st = save.stars(n);
       const best = save.bestTime(n);
-      const starRow = [0, 1, 2].map((k) => `<i class="${k < st ? 'on' : ''}">${I.star}</i>`).join('');
-      return `<button class="lcard ${open ? '' : 'locked'} ${best !== undefined ? 'done' : ''} b${L.biome}" data-testid="level-${n}" ${open ? '' : 'disabled'} style="animation-delay:${i * 40}ms">
-        <span class="lnum">${n}</span>
+      const starRow = [0, 1, 2].map((q) => `<i class="${q < st ? 'on' : ''}">${I.star}</i>`).join('');
+      const story = n % 10 === 0 ? '<span class="lstory">★ STORY</span>' : '';
+      return `<button class="lcard ${open ? '' : 'locked'} ${best !== undefined ? 'done' : ''} b${L.biome}" data-testid="level-${n}" ${open ? '' : 'disabled'} style="animation-delay:${k * 35}ms">
+        ${story}<span class="lnum">${n}</span>
         ${open ? `<span class="lstars">${starRow}</span>` : `<span class="llock">${I.lock}</span>`}
         <span class="lname">${L.name}</span>
         <span class="lmech">${MECH[i]}</span>
         <span class="lbest">${best !== undefined ? `${I.clock}${fmtTime(best)}` : open ? 'NEW' : '&nbsp;'}</span>
       </button>`;
     }).join('');
+    const tabs = CHAPTERS.map((c) => {
+      const open = save.isUnlocked(c.from);
+      let stars = 0; for (let n = c.from; n <= c.to; n++) stars += save.stars(n);
+      return `<button class="chtab ${c.num === ch.num ? 'on' : ''} ${open ? '' : 'locked'}" data-ch="${c.num}" data-testid="chapter-${c.num}" style="--chc:${c.color}">
+        <b>${c.num}</b><span>${c.name}</span><em>${open ? `${I.star}${stars}/30` : I.lock}</em></button>`;
+    }).join('');
     const el = this._el(`
       <div class="topbar"><button class="ibtn round back" data-testid="back" aria-label="Back">${I.back}</button>
-        <h2 class="heading">SELECT LEVEL</h2>
+        <h2 class="heading">CHAPTER ${ch.num} <small>${ch.name}</small></h2>
         <div class="pill"><span class="pi">${I.star}</span>${save.totalStars()}<small>/${LEVEL_COUNT * 3}</small></div></div>
+      <div class="chtabs">${tabs}</div>
+      ${save.isUnlocked(ch.from) ? '' : `<div class="chlock">${I.lock}<b>Finish Chapter ${ch.num - 1} to open ${ch.name}</b></div>`}
       <div class="lgrid">${cards}</div>`, 'screen dim levels-screen');
     this._bind(el, { '[data-testid=back]': () => cb.back() });
+    el.querySelectorAll('.chtab').forEach((t) => t.addEventListener('click', () => { this.audio.click(); this.levelSelect(save, cb, Number(t.dataset.ch)); }));
     el.querySelectorAll('.lcard:not(.locked)').forEach((b) => b.addEventListener('click', () => { this.audio.click(); cb.start(Number(b.dataset.testid.split('-')[1])); }));
   }
+
+  // ---------- story: chapter cards + cutscene subtitles ----------
+  chapterCard(ch, onDone) {
+    this.clear();
+    const el = this._el(`
+      <div class="chcard" style="--chc:${ch.color}">
+        <small>CHAPTER ${ch.num}</small><b>${ch.name}</b><span>${ch.sub}</span>
+        <div class="chlevels">Levels ${ch.from}–${ch.to}</div>
+      </div>
+      <button class="btn ghost skip" data-testid="skip">GO ›</button>`, 'screen chcard-screen');
+    let done = false;
+    const fin = () => { if (done) return; done = true; this.clear(); onDone(); };
+    this._bind(el, { '[data-testid=skip]': fin });
+    el.addEventListener('click', fin);
+    el.style.pointerEvents = 'auto';
+    this.audio.whoosh();
+    this._later(fin, 3200);
+  }
+
+  _portrait(w) {
+    if (!w || !w.name) return '';
+    return `<div class="portrait" style="--pc:${w.color};--pa:${w.acc}"><i class="visor"><u></u><u></u></i></div>`;
+  }
+
+  storyStart(onSkip, onNext) {
+    this.clear();
+    const el = this._el(`
+      <div class="lbox top"></div><div class="lbox bot"></div>
+      <div class="story-line"><div class="sl-who"></div><div class="sl-text"><b class="sl-name"></b><p></p><p class="ur" dir="rtl" lang="ur"></p></div></div>
+      <div class="story-dots"></div>
+      <button class="btn ghost skip" data-testid="skip">SKIP ›</button>`, 'screen story-screen');
+    el.style.pointerEvents = 'auto';
+    this._bind(el, { '[data-testid=skip]': () => onSkip() });
+    el.addEventListener('click', () => onNext());
+    this.storyEl = el;
+  }
+
+  storyLine(who, text, ur, i, n) {
+    const el = this.storyEl; if (!el) return;
+    const box = el.querySelector('.story-line');
+    box.classList.remove('show'); void box.offsetWidth;
+    box.classList.toggle('narr', !who.name);
+    box.classList.toggle('end', who === undefined || (!who.name && /THE END/.test(text)));
+    el.querySelector('.sl-who').innerHTML = this._portrait(who);
+    el.querySelector('.sl-name').textContent = who.name || '';
+    el.querySelector('.sl-text p').textContent = text;
+    const u = el.querySelector('.ur'); u.textContent = ur || ''; u.style.display = ur ? '' : 'none';
+    box.classList.add('show');
+    el.querySelector('.story-dots').innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+  }
+
+  storyEnd() { this.storyEl = null; this.clear(); }
 
   // ---------- settings ----------
   settings(save, cb, fromPause) {

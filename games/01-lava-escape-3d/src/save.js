@@ -9,6 +9,7 @@ const DEFAULTS = {
   stars: {},
   totalCoins: 0,
   tutorialDone: false,
+  storySeen: {},
   settings: { graphics: 'high', music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 },
 };
 
@@ -25,6 +26,9 @@ export class SaveData {
         if (!this.data.stars) this.data.stars = {};
         // v1 saves: every cleared level gets at least one star
         for (const k of Object.keys(this.data.best)) if (!this.data.stars[k]) this.data.stars[k] = 1;
+        // v2 saves had 10 levels: clearing level 10 now opens chapter 2 (level 11)
+        if (this.data.best[10] !== undefined && this.data.unlocked < 11) this.data.unlocked = 11;
+        if (!this.data.storySeen || typeof this.data.storySeen !== 'object') this.data.storySeen = {};
       }
     } catch (e) { /* storage unavailable or corrupt: keep defaults */ }
   }
@@ -51,6 +55,9 @@ export class SaveData {
     this.persist();
     return { newBest, firstClear: prev === undefined };
   }
+
+  seen(key) { return !!(this.data.storySeen && this.data.storySeen[key]); }
+  markSeen(key) { if (!this.data.storySeen || typeof this.data.storySeen !== 'object') this.data.storySeen = {}; this.data.storySeen[key] = true; this.persist(); }
 
   completedCount() { return Object.keys(this.data.best).length; }
 

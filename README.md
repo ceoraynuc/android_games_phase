@@ -8,7 +8,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 
 | # | Game | Status | Built on | Folder | APK |
 |---|------|--------|----------|--------|-----|
-| 1 | Lava Escape 3D | ✅ Remade Dec 6 (v2) | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
+| 1 | Lava Escape 3D | ✅ v3 Dec 6: story mode, 30 levels | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
 | 2 | Ball Run 3D | ⏳ Planned (Dec 7) | — | `games/02-ball-run-3d/` | — |
 | 3 | Floor Is Disappearing | ⏳ Planned (Dec 8) | — | `games/03-floor-is-disappearing/` | — |
 | 4 | Mini Golf World | ⏳ Planned (Dec 9) | — | `games/04-mini-golf-world/` | — |
@@ -25,14 +25,38 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
 
+### Dec 6, 2026 (evening) — Lava Escape 3D v3: story mode, 30 levels, new movement ✅
+
+Rayyan's review of v2 asked for four things; all four are in v3.
+
+**APK:** same release [`01-lava-escape-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) (rebuilt by GitHub Actions from v3; installs over v1/v2 and keeps progress — clearing level 10 in v2 opens chapter 2).
+
+| Request | What changed |
+|---|---|
+| "The legs look like a panic attack" | Cause found with a weight trace + close-up clip: on every landing the robot blended towards its bind pose for a few frames, take-off snapped the jump pose in, and the robot's leaping Running clip could not match the run speed (it slid; matching it needs 2.75× speed). New rig: procedural planted-foot run cycle (2-bone leg IK, stride from real speed), arms at the sides with a counter-swing, air pose driven by vertical speed, layer weights that always add up to 1, calmer squash/lean, interpolated rendering. Before/after clip: [`media/movement-before-after.mp4`](games/01-lava-escape-3d/media/movement-before-after.mp4) |
+| Story | "The Volcano Trip": Zain, Noor and Bilal camp on Mount Ember, it erupts, they are thrown apart. Opening cutscene, chapter cards, Noor's rescue (L10), Bilal's rescue (L20), balloon ending (L30), friends on the menu, Story button. Simple English + an optional Urdu line, every scene skippable |
+| 30 levels, each harder | 3 chapters × 10 (Ember Shore, Ash Canyons, Inferno Peak). New ideas: twin spinners (L12), sliding stones (L15), sinking stones (L22). Lava pressure rises every level (L1 2.8× the autopilot's time → L30 1.4×). All 30 pass the simulation |
+| Better colours | Coins: lemon-gold + navy outline + cyan rim (no longer orange on lava). Zain: cobalt with a pink scarf and yellow backpack; Noor pink with a beanie; Bilal violet with a cap |
+
+| Menu | Story | Level select |
+|---|---|---|
+| ![menu](games/01-lava-escape-3d/media/01-main-menu.png) | ![eruption](games/01-lava-escape-3d/media/16-story-opening-eruption.png) | ![levels](games/01-lava-escape-3d/media/02-level-select-chapter3.png) |
+| ![twin blades](games/01-lava-escape-3d/media/04-gameplay-ch2-twin-blades.png) | ![rescue](games/01-lava-escape-3d/media/18-story-rescue-noor.png) | ![balloon](games/01-lava-escape-3d/media/20-story-ending-liftoff.png) |
+
+Details, palette and the difficulty table: [game README](games/01-lava-escape-3d/README.md) · loop log: [PLAN.md](games/01-lava-escape-3d/PLAN.md) · video: [`media/gameplay.mp4`](games/01-lava-escape-3d/media/gameplay.mp4).
+
+**Tested:** `node tools/sim-levels.mjs games/01-lava-escape-3d` → all 30 levels finish with 3 lives, difficulty curve rises every level · headless touch test (`tools/capture.mjs`) clears level 1, ok:true, no console errors · every story scene checked frame by frame · CI: see the game README.
+
+**Known issues:** not yet played on a real phone (FPS unknown); the Urdu line uses the phone's own Urdu font; spinners still have no warning glow; the video is silent.
+
 ### Dec 6, 2026 — Game 1 remade: Lava Escape 3D v2 ✅
 
 **APK:** [Release `01-lava-escape-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) → `01-lava-escape-3d.apk` (debug APK, rebuilt by GitHub Actions from the v2 code). Same app ID `com.ceoraynuc.games.lavaescape`, so it installs over v1 and keeps your progress.
 
 | | Before (v1) | After (v2) |
 |---|---|---|
-| Menu | ![v1 menu](games/01-lava-escape-3d/media/v1/01-main-menu.png) | ![v2 menu](games/01-lava-escape-3d/media/01-main-menu.png) |
-| Gameplay | ![v1 gameplay](games/01-lava-escape-3d/media/v1/02-gameplay.png) | ![v2 gameplay](games/01-lava-escape-3d/media/05-gameplay-spinner-gardens.png) |
+| Menu | ![v1 menu](games/01-lava-escape-3d/media/v1/01-main-menu.png) | ![v2 menu](games/01-lava-escape-3d/media/v2/01-main-menu.png) |
+| Gameplay | ![v1 gameplay](games/01-lava-escape-3d/media/v1/02-gameplay.png) | ![v2 gameplay](games/01-lava-escape-3d/media/v2/05-gameplay-spinner-gardens.png) |
 | Result | ![v1 victory](games/01-lava-escape-3d/media/v1/03-victory.png) | ![v2 victory](games/01-lava-escape-3d/media/10-victory.png) |
 
 More screenshots (level select, intro, four more gameplay shots, pause, lava splash, fail) are in [`games/01-lava-escape-3d/media/`](games/01-lava-escape-3d/media/). Gameplay video (frame-stepped capture, 1280×592, no sound): [`media/gameplay.mp4`](games/01-lava-escape-3d/media/gameplay.mp4).

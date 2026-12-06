@@ -99,7 +99,18 @@ async function stepUntil(page, fn, max = 900, chunk = 3) {
 const settle = (page, ms) => page.evaluate((ms) => new Promise((r) => { const t0 = performance.now(); const f = () => (performance.now() - t0 < ms ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }), ms);
 const tap = (page, sel) => page.evaluate((sel) => document.querySelector(sel).click(), sel);
 
-const FULL = { unlocked: 10, best: { 1: 14.2, 2: 17.9, 3: 21.5 }, bestCoins: { 1: 35, 2: 24, 3: 20 }, stars: { 1: 3, 2: 2, 3: 3 }, totalCoins: 412, tutorialDone: true, introSeen: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1 }, settings: { graphics: GFX, music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 } };
+const ALL = (v) => Object.fromEntries([...Array(30).keys()].map((k) => [k + 1, v]));
+const SEEN = { opening: true, chapter1: true, chapter2: true, chapter3: true, noor: true, bilal: true, ending: true };
+const BEST = Object.fromEntries([...Array(23).keys()].map((k) => [k + 1, 12 + k * 1.3]));
+const STARS = Object.fromEntries([...Array(23).keys()].map((k) => [k + 1, [3, 2, 3, 3, 2][k % 5]]));
+const FULL = { unlocked: 24, best: BEST, bestCoins: {}, stars: STARS, totalCoins: 1412, tutorialDone: true, storySeen: SEEN, introSeen: ALL(1), settings: { graphics: GFX, music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 } };
+
+// jump the hero onto the finish island (story scenes after levels 10/20/30 play on the first win)
+async function warpWin(page) {
+  await page.evaluate(() => { const g = window.__game; const f = g.level.platforms.at(-1); g.player.spawnAt({ x: f.x - 1, y: f.y + f.h / 2 + 0.3, z: f.z - 3.5 }); });
+}
+
+async function shot2(page, name) { await page.screenshot({ path: path.join(out, name + '.png') }); console.log('still', name); }
 
 async function stills() {
   const want = (n) => !only || only.split(',').includes(n);
@@ -108,9 +119,13 @@ async function stills() {
   const shot = async (name) => { await page.screenshot({ path: path.join(out, name + '.png') }); console.log('still', name); };
   await setRate(S, 1);
   if (want('menu')) { await step(page, 40); await settle(page, 500); await shot('01-main-menu'); }
-  if (want('levels')) { await tap(page, '[data-testid=levels]'); await step(page, 8); await settle(page, 1200); await shot('02-level-select'); await tap(page, '[data-testid=back]'); }
+  if (want('levels')) {
+    await tap(page, '[data-testid=levels]'); await step(page, 8); await settle(page, 1200); await shot('02-level-select-chapter3');
+    await tap(page, '[data-testid=chapter-1]'); await step(page, 4); await settle(page, 1000); await shot('02b-level-select-chapter1');
+    await tap(page, '[data-testid=back]');
+  }
   // gameplay stills on several levels (autopilot through the touch controls)
-  const plays = [[1, 70, '03-gameplay-ember-steps'], [3, 150, '04-gameplay-drifting-isles'], [4, 100, '05-gameplay-spinner-gardens'], [6, 64, '06-gameplay-bounce-caldera'], [7, 170, '07-gameplay-sprint-canyon']];
+  const plays = [[1, 70, '03-gameplay-ember-steps'], [12, 110, '04-gameplay-ch2-twin-blades'], [15, 150, '05-gameplay-ch2-sliding-stones'], [22, 130, '06-gameplay-ch3-sinking-stones'], [28, 260, '07-gameplay-ch3-last-bridge']];
   for (const [lv, frames, name] of plays) {
     if (!want(name) && !want('play')) continue;
     await page.evaluate((n) => window.__game.start(n), lv);
@@ -125,7 +140,7 @@ async function stills() {
     await page.evaluate(() => window.__game.resume());
   }
   if (want('victory')) {
-    await page.evaluate(() => window.__game.start(2));
+    await page.evaluate(() => window.__game.start(13));
     await driver(page, true);
     await stepUntil(page, (s) => s.state === 'victory', 2400);
     await setRate(S, 1);
@@ -156,6 +171,27 @@ async function stills() {
     await step(page, 9); await shot('08-lava-splash');
   }
   await S.ctx.close();
+  if (want('story')) {
+    // opening cutscene (fresh save), then the Noor rescue and the balloon ending
+    S = await open({ ...FULL, unlocked: 1, best: {}, stars: {}, storySeen: {}, introSeen: {} });
+    await setRate(S, 1);
+    await tap(S.page, '[data-testid=play]');
+    await step(S.page, 70); await settle(S.page, 600); await shot2(S.page, '14-story-opening-camp');
+    await step(S.page, 50); await settle(S.page, 600); await shot2(S.page, '15-story-opening-selfie');
+    await step(S.page, 220); await settle(S.page, 600); await shot2(S.page, '16-story-opening-eruption');
+    await step(S.page, 230); await settle(S.page, 600); await shot2(S.page, '17-story-opening-promise');
+    await S.ctx.close();
+    for (const [lv, at, name] of [[10, 150, '18-story-rescue-noor'], [30, 120, '19-story-ending-balloon'], [30, 330, '20-story-ending-liftoff']]) {
+      S = await open({ ...FULL, unlocked: 30, storySeen: { ...SEEN, noor: false, bilal: false, ending: false } });
+      await setRate(S, 1);
+      await S.page.evaluate((n) => window.__game.start(n), lv);
+      await stepUntil(S.page, (q) => q.state === 'playing', 200);
+      await warpWin(S.page);
+      await stepUntil(S.page, (q) => q.state === 'story', 400);
+      await step(S.page, at); await settle(S.page, 600); await shot2(S.page, name);
+      await S.ctx.close();
+    }
+  }
   if (want('intro') || want('countdown')) {
     S = await open({ ...FULL, introSeen: {}, tutorialDone: false });
     await setRate(S, 1);
@@ -171,7 +207,7 @@ async function stills() {
 
 async function video() {
   // fresh player: PLAY opens level 1 with its intro flyover and the touch tutorial
-  const S = await open({ ...FULL, unlocked: 1, best: {}, bestCoins: {}, stars: {}, totalCoins: 0, introSeen: { 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, tutorialDone: false }, 1);
+  const S = await open({ ...FULL, unlocked: 1, best: {}, bestCoins: {}, stars: {}, totalCoins: 0, storySeen: {}, introSeen: {}, tutorialDone: false }, 1);
   const { page } = S;
   const fdir = path.join(out, 'frames'); fs.rmSync(fdir, { recursive: true, force: true }); fs.mkdirSync(fdir);
   let f = 0;
@@ -188,21 +224,31 @@ async function video() {
   const rate = Math.min(1, (1 / 30) / perFrame);
   await setRate(S, rate);
   console.log('per-frame', perFrame.toFixed(3), 's  css/timer rate', rate.toFixed(3));
-  await rec(54); // menu
-  await tap(page, '[data-testid=play]'); await rec(75); // intro flyover
+  await rec(45); // menu
+  await tap(page, '[data-testid=play]'); // opening story
+  await rec(30 * 4.2); await page.evaluate(() => window.__game.story.next());
+  await rec(30 * 2.4); await page.evaluate(() => window.__game.story.next());
+  await rec(30 * 1.6); await page.evaluate(() => window.__game.story.next());
+  await rec(30 * 3.2); await page.evaluate(() => window.__game.story.next());
+  await rec(30 * 2.2); await page.evaluate(() => window.__game.story.next());
+  await page.evaluate(() => window.__game.story.next());
+  await rec(30 * 2.6); await page.evaluate(() => window.__game.story.skip());
+  await rec(30 * 1.6); // chapter card
+  await page.evaluate(() => document.querySelector('[data-testid=skip]')?.click());
+  await rec(30); // intro flyover
   await page.evaluate(() => document.querySelector('[data-testid=skip]')?.click());
   await driver(page, true);
   await rec(30 * 22, async () => { const s = await st(page); if (s.state === 'victory') throw new Error('victory'); }).catch((e) => { if (e.message !== 'victory') throw e; });
-  await rec(30 * 4); // victory card + dance
-  for (const [lv, secs] of [[6, 7], [4, 6], [3, 6]]) {
-    await page.evaluate((n) => window.__game.start(n), lv);
+  await rec(30 * 3.2); // victory card + dance
+  for (const [lv, secs] of [[12, 5.5], [15, 5.5], [22, 5.5], [28, 6]]) {
+    await page.evaluate((n) => { const g = window.__game; g.save.data.introSeen[n] = true; g.save.data.storySeen['chapter' + Math.ceil(n / 10)] = true; g.start(n); }, lv);
     await driver(page, true);
     await rec(Math.round(30 * secs));
   }
   // a lava splash to finish
   await driver(page, false);
   await page.evaluate(() => { const g = window.__game; g.run.lavaWait = 0; g.world.lavaY = g.player.pos.y + 0.3; });
-  await rec(45);
+  await rec(40);
   await S.ctx.close();
   console.log('frames', f, 'in', ((Date.now() - t0) / 1000).toFixed(0), 's');
   const mp4 = path.join(out, 'gameplay.mp4');

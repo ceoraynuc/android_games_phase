@@ -34,7 +34,7 @@ const ctx = await browser.newContext({ viewport: { width: W, height: H }, device
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.addInitScript(() => {
-  localStorage.setItem('lavaescape3d.save.v1', JSON.stringify({ unlocked: 30, tutorialDone: true, storySeen: true, introSeen: Object.fromEntries([...Array(31).keys()].map((k) => [k, 1])), settings: { graphics: 'high', music: false, sfx: false, haptics: false } }));
+  localStorage.setItem('lavaescape3d.save.v1', JSON.stringify({ unlocked: 30, tutorialDone: true, storySeen: { opening: true, chapter1: true, chapter2: true, chapter3: true }, introSeen: Object.fromEntries([...Array(31).keys()].map((k) => [k, 1])), settings: { graphics: 'high', music: false, sfx: false, haptics: false } }));
 });
 await page.goto('http://localhost:4641/index.html');
 await page.waitForSelector('[data-testid=play]', { timeout: 90000 });

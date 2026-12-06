@@ -126,4 +126,5 @@ export const BIOMES = [
   { name: 'Ember', zenith: '#2b1030', mid: '#7d2448', horizon: '#ff6a3a', below: '#701c1c', cloud: '#ff9e86', fog: '#b0464f', fogD: 0.0082, stars: 0.3, sun: [-0.3, 0.18, 0.9], hemi: '#b49cff' },
   { name: 'Twilight', zenith: '#10123a', mid: '#3d2a78', horizon: '#ff7f50', below: '#4c1a32', cloud: '#c6a2ff', fog: '#6e3f86', fogD: 0.008, stars: 1.0, sun: [0.4, 0.15, 0.9], hemi: '#8aa0ff' },
   { name: 'Inferno', zenith: '#1a0a1e', mid: '#5c1530', horizon: '#ff5a2a', below: '#5a1010', cloud: '#ff8a6a', fog: '#8f2a35', fogD: 0.0088, stars: 0.6, sun: [0, 0.12, 1], hemi: '#c09aff' },
+  { name: 'Ashfall', zenith: '#120814', mid: '#43122a', horizon: '#ff4630', below: '#3c0c12', cloud: '#c0646e', fog: '#6a2232', fogD: 0.0092, stars: 0.8, sun: [0.3, 0.1, 1], hemi: '#c8a0ff' },
 ];

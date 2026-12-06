@@ -1,4 +1,4 @@
-# Lava Escape 3D — v2 remake plan & loop log
+# Lava Escape 3D — plan & loop log (v2 remake, v3 story + 30 levels)
 
 Rule: plan → execute → test → re-plan → repeat (see `../../QUALITY_BAR.md`).
 
@@ -51,7 +51,31 @@ GLB load must be offline → bundled by Vite as an asset.
 3. **30 levels**, each one harder than the last (chapters on the level select); all must pass the simulation.
 4. **Better colours for the coins and the character** (coins blend into the orange lava; the hero needs a more appealing palette).
 
-## Next loop (for the 3:11 PM polish run) — biggest first
+## v3 plan (Dec 6 evening run) — Rayyan's 4 requests first
+| # | Item | Test |
+|---|---|---|
+| 1 | Movement: find why the legs look frantic, fix it | Frame-stepped close-up clip (scripts/anim-clip.mjs) before/after, frame-by-frame review, weight trace, foot-slide number |
+| 2 | Colours: coins + hero | Screenshots on High and Low |
+| 3 | 30 levels in 3 chapters, each harder | Node sim: all 30 finish with 3 lives; lava pressure rises every level |
+| 4 | Story mode: opening, chapter cards, 2 rescues, ending, friends on the menu | Frame-stepped screenshots of every scene |
+| 5 | Level select with chapter tabs; v2 saves carry over | Screenshots; save migration (best[10] opens L11) |
+| 6 | CI: headless test + APK build green | ci-results/games/01-lava-escape-3d/result.json |
+
+## v3 loop log
+| Loop | What changed | Test result |
+|---|---|---|
+| 1 | Diagnosis. Weight trace of the v2 hero: on every landing the Jump pose was cut instantly while the run/idle weights were ~0, so the robot blended towards its **bind pose** for 3–5 frames (Babylon fills missing weight with the rest pose); take-off snapped the Jump pose in at full weight; Walking flickered in for 1–2 frames on every speed change. Separately, the robot's Running clip is a huge leaping sprint whose feet only touch the ground ~10% of the cycle: matching 6.5 m/s would need 2.75× speed (frantic), v2 played it at ~0.93× so the feet slid. | `movement-before.mp4` + trace |
+| 2 | New `rig.js`: Idle base + Jump air layer (frame follows vertical speed) + one-shots, weights always sum to 1; procedural legs (2-bone IK, planted feet, stride from speed, 3.7 steps/s at run speed), arms down + counter-swing, small bob; calmer squash, smoothed lean/bank; render interpolation between physics steps (hero + moving platforms) | Clip review: stride matches speed, no pops on land/take-off. Planted-foot slide ≈0.02 m/s at steady run (only brief slips while speeding up / stopping). Fixed: elbows bent too far (forearm stuck out forward) → less bend; scarf torus read as big lips → slimmer |
+| 3 | Colours: coins lemon-gold `#FFDC3A` + cyan rim + navy outline; Zain cobalt + pink scarf + yellow backpack; Noor pink + violet beanie; Bilal violet + yellow cap | Screenshots: coins no longer read orange on lava |
+| 4 | 30 levels: chapters, level designer for 11–30 (twin spinners L12, sliding stones L15, sinking stones L22), lava pressure curve 0.36 → 0.72 | Sim found L14 unbeatable (4 blade islands in a row) and many spinner deaths → pacing rules, fairer spinner knockback (a shove, not a launch), blade speed cap, autopilot hops on bar timing. Then: **all 30 levels pass**, 3 autopilot falls in total, curve monotonic |
+| 5 | Story mode (`story.js`), chapter cards, level select with chapter tabs, Story button, save migration | Frame-stepped shots: fixed invisible eruption (now a lava fountain + ash column on the nearest volcano), selfie shot filmed from behind, cheese-wedge tent → dome tent, ending camera losing the balloon, friends hiding Zain on the menu |
+| 6 | Headless test | level 1 cleared by touch, ok:true, 0 console errors |
+
+## Next loop (from v2) — status after v3
+
+Done in v3: hero identity (scarf/backpack, item 5). Still open: items 1, 2 (partly: fairer knockback, no telegraph yet), 3 (coins are now lemon-gold, distant ones look better but not checked at the far end of every level), 4, 6, 7.
+
+### Original list
 1. **Real-device check** (needs Rayyan): install the APK, report FPS on High/Low and anything that feels off. Nothing in this session could measure real GPU performance.
 2. **Spinner fairness:** the autopilot still loses a life to spinners on L4/L10 now and then. Add a telegraph (glow on the bar's leading edge / ground shadow sweep) and check the bar height (0.25–0.95 m) reads clearly.
 3. **Distant coins** can still read as orange dots through fog + bloom at the far end of a level — try fading coin emissive with distance or a slightly higher bloom threshold.

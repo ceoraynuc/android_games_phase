@@ -6,7 +6,8 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Capacitor } from '@capacitor/core';
 import { World, makeParticleTextures } from './world.js';
 import { Player } from './player.js';
-import { buildLevel, LEVEL_COUNT, starsFor } from './levels.js';
+import { buildLevel, LEVEL_COUNT, starsFor, CHAPTERS, chapterOf } from './levels.js';
+import { Story, STORY_AFTER, CHAPTER_CARD_AT } from './story.js';
 import { autoInput } from './autopilot.js';
 import { BIOMES } from './shaders.js';
 import { fmtTime } from './ui.js';
@@ -133,6 +134,9 @@ export class Game {
     this.player.blob.material.diffuseTexture = this.world ? this.world.S.blobTex : this.player.blob.material.diffuseTexture;
     onProgress(0.3);
     try { await this.player.load(); } catch (e) { console.warn('hero model failed to load', e); }
+    onProgress(0.6);
+    this.story = new Story(this);
+    try { await this.story.init(); } catch (e) { console.warn('story cast failed to load', e); this.story = null; }
     onProgress(0.8);
     this.applyQuality();
   }
@@ -170,6 +174,7 @@ export class Game {
     const B = BIOMES[this.level.biome] || BIOMES[0];
     this.hemi.diffuse = Color3.FromHexString(B.hemi);
     this.applyQuality();
+    if (this.story) this.story.setupLevel(n);
   }
 
   // ---------- menus ----------
@@ -185,6 +190,7 @@ export class Game {
     this.player.facing = Math.PI * 0.85;
     this.player.setVisible(true);
     this.world.lavaY = this.level.lavaStart;
+    if (this.story) this.story.setupMenu(this.save);
   }
 
   showMenu() {
@@ -198,7 +204,8 @@ export class Game {
     this.audio.setDanger(0);
     this.ui.mainMenu(this.save, {
       nextLevel: this.nextLevel(),
-      play: () => this.start(this.nextLevel()),
+      play: () => this.playFromMenu(),
+      story: () => this.playStory('opening', () => this.showMenu(), true),
       levels: () => this.showLevels(),
       settings: () => this.showSettings(),
       howto: () => this.showHowto(),
@@ -209,6 +216,30 @@ export class Game {
       },
     });
     if (from === 'boot' || from === 'victory' || from === 'fail' || from === 'paused') this._menuWaveT = 0.8;
+  }
+
+  // ---------- story ----------
+  playFromMenu() {
+    const n = this.nextLevel();
+    if (this.story && !this.save.seen('opening')) this.playStory('opening', () => this.start(n));
+    else this.start(n);
+  }
+
+  // cutscene in the live scene. Loads the right level world for the scene, then calls done().
+  playStory(key, done, replay = false) {
+    if (!this.story) { done(); return; }
+    this.audio.unlock();
+    this.controls.unmount(); this.ui.hideHud(); this.ui.removeCountdown();
+    if (key === 'opening') { this.loadLevel(1); this._menuDirty = true; }
+    this.state = 'story';
+    this.timeScale = 1;
+    this.audio.startMusic('menu');
+    this.story.stage(key);
+    this.story.play(key, () => {
+      if (!replay) this.save.markSeen(key);
+      if (key === 'opening' || replay) this._menuDirty = true;
+      done();
+    });
   }
 
   showLevels() {
@@ -239,6 +270,18 @@ export class Game {
 
   // ---------- run lifecycle ----------
   start(n) {
+    const cn = CHAPTER_CARD_AT[n];
+    if (cn && this.story && !this.save.seen('chapter' + cn)) {
+      this.save.markSeen('chapter' + cn);
+      this.controls.unmount(); this.ui.hideHud();
+      this.state = 'card';
+      this.ui.chapterCard(CHAPTERS[cn - 1], () => this.start(n));
+      return;
+    }
+    this._start(n);
+  }
+
+  _start(n) {
     this.audio.unlock();
     this.loadLevel(n);
     const L = this.level;
@@ -320,6 +363,7 @@ export class Game {
       case 'paused': this.resume(); return true;
       case 'pauseSettings': this.pause(true); return true;
       case 'levels': case 'settings': case 'howto': case 'victory': case 'fail': this.showMenu(); return true;
+      case 'story': if (this.story) this.story.skip(); return true;
       default: return false;
     }
   }
@@ -345,8 +389,10 @@ export class Game {
       case 'playing': this._playFrame(dt); break;
       case 'dying': this._dyingFrame(dt, real); break;
       case 'victory': case 'fail': this._endFrame(dt); break;
+      case 'story': case 'card': this._storyFrame(dt, real); break;
       default: break;
     }
+    if (this.story) this.story.tick(dt);
     this._shadowFollow();
   }
 
@@ -395,6 +441,12 @@ export class Game {
     this.camPos.copyFrom(pos);
     this.ui.subtitle(this.introT < 2.6 ? 'The volcano is waking up — the lava is rising!' : 'Climb to the golden trophy before it catches you!');
     if (this.introT >= dur + 0.3) this._beginCountdown();
+  }
+
+  _storyFrame(dt, real) {
+    this.world.update(dt, this.player);
+    if (this.story) { this.story.update(dt); this.story.frame(dt, real); }
+    this.player.sync(dt, this.world);
   }
 
   _countdownFrame(dt, real) {
@@ -630,7 +682,8 @@ export class Game {
       lives: run.lives, stars, hasNext: this.levelNum < LEVEL_COUNT,
     };
     this.lastResult = res;
-    setTimeout(() => {
+    const storyKey = STORY_AFTER[this.levelNum];
+    const showCard = () => {
       if (this.state !== 'victory') return;
       this.ui.victory(res, {
         next: () => this.start(this.levelNum + 1),
@@ -638,6 +691,12 @@ export class Game {
         menu: () => this.showMenu(),
         levels: () => this.showLevels(),
       });
+    };
+    setTimeout(() => {
+      if (this.state !== 'victory') return;
+      if (storyKey && this.story && !this.save.seen(storyKey)) {
+        this.playStory(storyKey, () => { this.state = 'victory'; this.endT = 1.3; this.audio.stopMusic(); this.player.celebrate(); showCard(); });
+      } else showCard();
     }, 1500);
   }
 

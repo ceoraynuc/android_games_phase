@@ -231,6 +231,9 @@ export class AudioManager {
   }
   blorp(k) { if (!this._ok()) return; this._tone(this.now, 'sine', vary(220, 0.3), 70, 0.18, 0.05 + k * 0.18); }
   beep(go) { if (!this._ok()) return; const f = go ? 1046 : 523; this._tone(this.now, 'square', f, f, go ? 0.35 : 0.12, 0.18); if (go) this._tone(this.now, 'sine', f * 2, f * 2, 0.35, 0.1); }
+  quake() { if (!this._ok()) return; const t = this.now; this._noise(t, 1.6, 'lowpass', 140, 0.6, this.sfxBus); this._tone(t, 'sine', 48, 36, 1.5, 0.35); }
+  boom() { if (!this._ok()) return; const t = this.now; this._noise(t, 2.2, 'lowpass', 260, 0.9, this.sfxBus); this._tone(t, 'sine', 70, 28, 1.8, 0.6); this._noise(t + 0.05, 0.5, 'bandpass', 900, 0.3, this.sfxBus); }
+  cheer() { if (!this._ok()) return; const t = this.now; [67, 71, 74, 79].forEach((n, i) => this._tone(t + i * 0.08, 'triangle', NOTE(n), NOTE(n), 0.3, 0.16)); }
   whoosh() { if (!this._ok()) return; const f = this._noise(this.now, 0.4, 'bandpass', 400, 0.25, this.sfxBus, 1.2); f.frequency.exponentialRampToValueAtTime(2400, this.now + 0.35); }
   star(i) { if (!this._ok()) return; const t = this.now; const n = [76, 79, 84][i] || 84; this._tone(t, 'triangle', NOTE(n), NOTE(n), 0.35, 0.28); this._tone(t, 'sine', NOTE(n + 12), NOTE(n + 12), 0.4, 0.12); this._noise(t, 0.08, 'lowpass', 400, 0.3, this.sfxBus); }
   best() { if (!this._ok()) return; const t = this.now; [72, 76, 79, 84, 88].forEach((n, i) => this._tone(t + i * 0.06, 'square', NOTE(n), NOTE(n), 0.14, 0.08)); }
