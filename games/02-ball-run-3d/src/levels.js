@@ -209,10 +209,10 @@ class Builder {
   }
 
   finish() {
-    this.seg(10, { w: Math.max(this.w, 6), style: 'finish', noRails: true });
+    this.seg(16, { w: Math.max(this.w, 6), style: 'finish', noRails: true });
     const f = fwdOf(this.h);
-    const P = sub(this.pos, mul(f, 6));
-    this.finishGate = { ...P, h: this.h, idx: this.path.length - 6, w: Math.max(this.w, 6) };
+    const P = sub(this.pos, mul(f, 12));
+    this.finishGate = { ...P, h: this.h, idx: this.path.length - 12, w: Math.max(this.w, 6) };
   }
 
   build(meta) {

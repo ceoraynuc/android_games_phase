@@ -406,7 +406,11 @@ export class Game {
     if (this.attract || st === 'victory') {
       // attract mode in menus (and the victory roll-out): the autopilot rolls the ball
       const ai = autoInput(this.ball, this.course, this.pilot, P.DT);
-      if (st === 'victory') return { x: ai.x * 0.25, z: ai.z * 0.25, jump: false, held: false };
+      if (st === 'victory') {
+        // brake to a stop just past the finish line
+        const v = this.ball.v, sp = Math.hypot(v.x, v.z);
+        return sp > 0.6 ? { x: -v.x / sp, z: -v.z / sp, jump: false, held: false } : { x: 0, z: 0, jump: false, held: false };
+      }
       return { x: ai.x, z: ai.z, jump: ai.jump, held: ai.held };
     }
     if (st !== 'playing') return { x: 0, z: 0, jump: false, held: false };

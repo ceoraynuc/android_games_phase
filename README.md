@@ -37,7 +37,7 @@ Built to [QUALITY_BAR.md](QUALITY_BAR.md) from the start, on the same proven set
 | ![boost](games/02-ball-run-3d/media/05-gameplay-boost.png) | ![sweeper](games/02-ball-run-3d/media/07-gameplay-sweeper.png) | ![bounce](games/02-ball-run-3d/media/08-gameplay-bounce-pad.png) |
 | ![movers](games/02-ball-run-3d/media/09-gameplay-moving-platforms.png) | ![victory](games/02-ball-run-3d/media/14-victory.png) | ![fail](games/02-ball-run-3d/media/15-fail.png) |
 
-Video (frame-stepped, driven through the on-screen joystick and JUMP button): [`media/gameplay.mp4`](games/02-ball-run-3d/media/gameplay.mp4) · details, palette and the level table: [game README](games/02-ball-run-3d/README.md) · loop log: [PLAN.md](games/02-ball-run-3d/PLAN.md).
+Video (47 s, frame-stepped, driven through the on-screen joystick and JUMP button): [`media/gameplay.mp4`](games/02-ball-run-3d/media/gameplay.mp4) · details, palette and the level table: [game README](games/02-ball-run-3d/README.md) · loop log: [PLAN.md](games/02-ball-run-3d/PLAN.md).
 
 **What's in it**
 - **15 hand-designed levels**, a new idea every level or two: boost pads, jump gaps, kicker ramps, narrow bridges, hinged sweeper arms, moving platforms, bounce pads, tight S-bends, sliding blocks, ice, crumbling tiles, then mixes. Level 1 hits a boost pad and a ramp jump in the first 5 seconds. Each level has a time limit that tightens level by level and a par time for stars (★ finish · ★★ par · ★★★ par + 80% gems).
