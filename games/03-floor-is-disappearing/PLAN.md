@@ -62,3 +62,10 @@ frozen materials, Medium default.
 - **Performance:** Medium at 844×390: ~70 draw calls with 4 contestants (tiles 1–2, pit 1, crowd 1,
   blob shadows 1), ~110 with 12. CI/software rendering is ~3–4 FPS so FPS on phones is not measured
   here; Medium starts at 1× CSS pixels (never 2×) and drops to Low once if a phone stays under 30 FPS.
+- **Loop 3 (proof + review):** stills at 844×390 @2x and a 55 s video (menu → intro → episode 2,
+  two rounds, won in 34 s → podium). Fixed from the stills: rooftop deck/stands too pale (now mauve
+  deck, blue bleachers, less fog), podium winner hopped too high, fail still showed the pit with no
+  bean (the player now sits dazed in the balls). Diversity contact sheet built with Games 1–2:
+  Game 3 is clearly its own product (see `docs/diversity/REVIEW.md`).
+- **Next loop (if revisited):** richer rooftop set (pennants that show the wind), a "+1" pop over
+  collected coins, host animations on eliminations, phone FPS measurement.
