@@ -171,7 +171,7 @@ export class Body {
     const nx = s * side, nz = c * side;
     p.x = sl.x + lx * c + newLz * s;
     p.z = sl.z - lx * s + newLz * c;
-    const push = 5 + Math.abs(sp.speed) * Math.max(1.5, Math.abs(lx)) * 1.1;
+    const push = 3.6 + Math.abs(sp.speed) * Math.min(2.2, Math.max(1.2, Math.abs(lx))) * 0.85; // fair: a shove, not a launch
     this.kb.x = nx * push; this.kb.z = nz * push;
     this.vel.x = 0; this.vel.z = 0;
     this.vel.y = Math.max(this.vel.y, 5.5);

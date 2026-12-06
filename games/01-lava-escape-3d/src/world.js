@@ -82,7 +82,9 @@ function shared(scene) {
   };
   S.flat = flat;
   // gold for coins: warm diffuse + bright spec + sky reflection, no bloom-level emissive
-  S.gold = flat('goldMat', '#f5b324', { spec: 0.55, pow: 64, em: '#2a1500' });
+  // v3: lemon-gold face + cool cyan rim glint + navy outline, so coins never melt into the orange lava
+  S.gold = flat('goldMat', '#ffdc3a', { spec: 0.75, pow: 64, em: '#3a2c00' });
+  S.gold.emissiveFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.35, 0.85, 1), rightColor: Color3.Black(), power: 2.2, bias: 0.02 });
   S.goldDark = flat('goldDarkMat', '#d88a12', { spec: 0.6, pow: 32, em: '#3d2000' });
   S.gem = flat('gemMat', '#4fe8ff', { spec: 1, pow: 96, em: '#0d5a7a' });
   S.gem.alpha = 0.92;
@@ -154,7 +156,7 @@ function shared(scene) {
   S.smokeMat = null;
   // coin + gem source meshes (instanced)
   S.coin = coinMesh('coinSrc', scene); S.coin.material = S.gold; S.coin.isVisible = false; S.coin.isPickable = false;
-  S.coin.renderOutline = true; S.coin.outlineWidth = 0.025; S.coin.outlineColor = hex('#7a3a00');
+  S.coin.renderOutline = true; S.coin.outlineWidth = 0.034; S.coin.outlineColor = hex('#16245c');
   S.gemSrc = gemMesh('gemSrc', scene); S.gemSrc.material = S.gem; S.gemSrc.isVisible = false; S.gemSrc.isPickable = false;
   S.gemSrc.renderOutline = true; S.gemSrc.outlineWidth = 0.025; S.gemSrc.outlineColor = hex('#0b2d6b');
   S.crystalSrc = crystalMesh('crystalSrc', scene, 1, 0.22); S.crystalSrc.material = S.crystal; S.crystalSrc.isVisible = false;
@@ -202,10 +204,10 @@ function paint(mesh, c, shadeBottom = 0) {
 
 const TOP = {
   start: '#47dca0', static: '#47dca0', checkpoint: '#47dca0', spinner: '#47dca0', pusher: '#47dca0', finish: '#5fe6ae',
-  collapse: '#ffad45', moving: '#5cc4ff', elevator: '#b48cff', bounce: '#8a5ac8',
+  collapse: '#ffad45', moving: '#5cc4ff', elevator: '#b48cff', bounce: '#8a5ac8', sink: '#a88fd6', slider: '#4fe0e0',
 };
 const SIDE = {
-  collapse: '#e48a3e', moving: '#dff1ff', elevator: '#efe4ff', bounce: '#f6d6ff',
+  collapse: '#e48a3e', moving: '#dff1ff', elevator: '#efe4ff', bounce: '#f6d6ff', sink: '#6d5a8c', slider: '#d6fbff',
 };
 
 export class World {
@@ -331,7 +333,7 @@ export class World {
     this.course.solids.forEach((sd, idx) => {
       if (sd.isPusher) return;
       const p = sd.p;
-      const type = p.elevator ? 'elevator' : p.type;
+      const type = p.elevator ? 'elevator' : p.slider ? 'slider' : p.type;
       const node = new TransformNode('plat' + idx, s);
       node.parent = this.root;
       node.position.set(p.x, p.y, p.z);
@@ -403,7 +405,12 @@ export class World {
         crack.rotation.y = p.seed * 6;
         this._track(crack);
       }
-      if (type === 'moving' || type === 'elevator') {
+      if (type === 'sink') {
+        const crack = MeshBuilder.CreateGround('sinkMark', { width: p.w * 0.8, height: p.d * 0.8 }, s);
+        crack.material = S.crack; crack.parent = node; crack.position.y = top + 0.012; crack.isPickable = false; crack.rotation.y = p.seed * 6 + 1;
+        this._track(crack);
+      }
+      if (type === 'moving' || type === 'elevator' || type === 'slider') {
         const th = MeshBuilder.CreateCylinder('thr', { height: 0.5, diameterTop: 0.9, diameterBottom: 0.2, tessellation: 12 }, s);
         th.material = type === 'elevator' ? S.crystalBlue : S.thruster; th.parent = node; th.position.y = -bodyH / 2 - 1.3; th.isPickable = false;
         v.extra.push(th);
@@ -462,7 +469,14 @@ export class World {
     bar.rotation.z = Math.PI / 2; bar.material = S.bar; bar.parent = pivot; bar.isPickable = false;
     const cap = MeshBuilder.CreateSphere('hubCap', { diameter: 0.9, segments: 12 }, s);
     cap.material = S.bar; cap.parent = pivot; cap.isPickable = false;
-    for (const m of [hub, bar, cap]) { this._caster(m); this._track(m); }
+    const parts = [hub, bar, cap];
+    if ((p.spin.bars || 1) > 1) {
+      // twin blades: a second bar at 90 degrees (physics adds a matching spinner at angle + PI/2)
+      const bar2 = MeshBuilder.CreateCapsule('bar2', { height: sp.len * 2, radius: sp.ht + 0.02, tessellation: 12, subdivisions: 2 }, s);
+      bar2.rotation.set(Math.PI / 2, 0, 0); bar2.material = S.bar; bar2.parent = pivot; bar2.isPickable = false;
+      parts.push(bar2);
+    }
+    for (const m of parts) { this._caster(m); this._track(m); }
     v.spinPivot = pivot; v.spinner = sp;
     this._track(pivot);
   }
@@ -636,7 +650,7 @@ export class World {
       const v = this.vis[sd.idx];
       if (!v) continue;
       const p = sd.p;
-      if (p.type === 'moving' || p.type === 'collapse') {
+      if (p.type === 'moving' || p.type === 'collapse' || p.type === 'sink') {
         v.node.position.set(sd.x + sd.shakeX, sd.y, sd.z + sd.shakeZ);
         if (p.type === 'collapse') {
           v.node.rotation.set(sd.rx, 0, sd.rz);
@@ -645,6 +659,13 @@ export class World {
           const warn = sd.state === 'shaking' || sd.state === 'falling';
           v.mesh.renderOverlay = warn;
           if (warn) { v.mesh.overlayColor = new Color3(1, 0.15, 0.05); v.mesh.overlayAlpha = 0.25 + 0.25 * Math.sin(t * 30); }
+        }
+        if (p.type === 'sink') {
+          if (!sd.active) v.node.setEnabled(false);
+          else if (!v.node.isEnabled()) v.node.setEnabled(true);
+          const hot = sd.state === 'sinking';
+          v.mesh.renderOverlay = hot;
+          if (hot) { v.mesh.overlayColor = new Color3(1, 0.35, 0.05); v.mesh.overlayAlpha = Math.min(0.45, 0.1 + sd.timer * 0.12); }
         }
         for (const e of v.extra) e.scaling.y = 1 + Math.sin(t * 20 + sd.idx) * 0.15;
       }
@@ -691,13 +712,24 @@ export class World {
     if (this.trophy) { this.trophy.rotation.y = t * 0.7; this.trophyStar.rotation.y = -t * 2; this.trophyStar.position.y = 3.0 + Math.sin(t * 2) * 0.12; }
   }
 
+  // render moving solids between the last two physics steps (matches the hero's interpolation)
+  interpolate(alpha) {
+    const k = 1 - Math.max(0, Math.min(1, alpha));
+    for (const sd of this.course.solids) {
+      if (!(sd.dx || sd.dy || sd.dz)) continue;
+      if (sd.isPusher) { sd.mesh.position.set(sd.x - sd.dx * k, sd.y - sd.dy * k, sd.z - sd.dz * k); continue; }
+      const v = this.vis[sd.idx];
+      if (v && sd.p && sd.p.type === 'moving') v.node.position.set(sd.x - sd.dx * k, sd.y - sd.dy * k, sd.z - sd.dz * k);
+    }
+  }
+
   triggerCollapse(sd) { return this.course.triggerCollapse(sd); }
 
   restoreCollapsed() {
     this.course.restoreCollapsed();
     for (const sd of this.course.solids) {
       const v = this.vis[sd.idx];
-      if (v && sd.p && sd.p.type === 'collapse') { v.node.setEnabled(true); v.node.rotation.set(0, 0, 0); v.mesh.renderOverlay = false; }
+      if (v && sd.p && (sd.p.type === 'collapse' || sd.p.type === 'sink')) { v.node.setEnabled(true); v.node.rotation.set(0, 0, 0); v.mesh.renderOverlay = false; }
     }
     for (const c of this.coins) if (!c.taken) c.mesh.setEnabled(true);
     for (const g of this.gems) if (!g.taken) g.mesh.setEnabled(true);

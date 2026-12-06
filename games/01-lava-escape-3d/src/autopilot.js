@@ -25,17 +25,31 @@ export function autoInput(course, body, run, camYaw) {
       if (p.z > cur.z + cur.hz - 1.0) wait = true;
     } else if (!onCur) {
       // drifting target not lined up yet: wait at the edge
-      if (tgt.p.type === 'moving' && tgt.p.move.axis === 'x') {
+      const zs = (q) => q.p.move && q.p.move.axis === 'z';
+      if (zs(tgt) || zs(cur)) {
+        // sliding stone: wait at the edge until the gap closes
+        const liveGap = (tgt.z - tgt.hz) - (cur.z + cur.hz);
+        const closing = (tgt.dz - cur.dz) <= 0;
+        if (liveGap > 2.5 || (liveGap > 1.9 && !closing)) wait = true; else jump = true;
+      } else if (tgt.p.type === 'moving' && tgt.p.move.axis === 'x') {
         const vx = tgt.dx * 60;
         const lead = tgt.x + vx * 0.45;
         if (Math.abs(lead - p.x) > tgt.hx + 0.2) wait = true; else jump = true;
       } else jump = true;
     }
+    // spinner bars: hop when a bar will reach us in ~0.2 s (it then passes under the jump)
     for (const sp of course.spinners) {
-      if (sp.solid !== cur) continue;
-      const lx = (p.x - cur.x) * Math.cos(sp.angle) - (p.z - cur.z) * Math.sin(sp.angle);
-      const lz = (p.x - cur.x) * Math.sin(sp.angle) + (p.z - cur.z) * Math.cos(sp.angle);
-      if (Math.abs(lz) < 1.3 && Math.abs(lx) < sp.len) jump = true;
+      if (sp.solid !== cur && sp.solid !== tgt) continue;
+      const sd = sp.solid;
+      const rx = p.x + body.vel.x * 0.12 - sd.x, rz = p.z + body.vel.z * 0.12 - sd.z;
+      if (Math.hypot(rx, rz) > sp.len + 0.6) continue;
+      if (sp.solid === tgt && !body.grounded) continue;
+      const phi = Math.atan2(rx * Math.sin(sp.angle) + rz * Math.cos(sp.angle), rx * Math.cos(sp.angle) - rz * Math.sin(sp.angle));
+      const m = ((phi % Math.PI) + Math.PI) % Math.PI;
+      const tHit = sp.speed > 0 ? (Math.PI - m) / sp.speed : m / -sp.speed;
+      if (sp.solid === cur && tHit < 0.24) { jump = true; wait = false; }
+      // about to jump onto a spinner island while a bar sweeps the landing spot: hold on a moment
+      if (sp.solid === tgt && jump && tHit > 0.3 && tHit < 0.75) { jump = false; wait = true; }
     }
   }
   const fx = Math.sin(camYaw), fz = Math.cos(camYaw);

@@ -101,7 +101,7 @@ export class Game {
     };
     const C = (h, a = 1) => { const c = Color3.FromHexString(h); return new Color4(c.r, c.g, c.b, a); };
     this.fx = {
-      coin: mk('fxCoin', 120, T.star, C('#fff3a0'), C('#ffb020'), [0.2, 0.5], [0.25, 0.55], [2, 5], -6),
+      coin: mk('fxCoin', 120, T.star, C('#fffbd0'), C('#5fd8ff'), [0.2, 0.5], [0.25, 0.55], [2, 5], -6),
       gem: mk('fxGem', 120, T.star, C('#c8fbff'), C('#4fa8ff'), [0.25, 0.6], [0.4, 0.8], [2, 6], -4),
       dust: mk('fxDust', 120, T.smoke, C('#fff4e0', 0.7), C('#e8c8b0', 0.4), [0.35, 0.8], [0.35, 0.7], [1.2, 3], 0.5, ParticleSystem.BLENDMODE_STANDARD),
       splash: mk('fxSplash', 120, T.dot, C('#ffb347', 0.9), C('#e8380a', 0.8), [0.15, 0.4], [0.5, 1.0], [5, 10], -20),
@@ -351,7 +351,7 @@ export class Game {
   }
 
   _shadowFollow() {
-    const p = this.player.pos, d = this.sun.direction;
+    const p = this.player.rpos, d = this.sun.direction;
     this.sun.position.set(p.x - d.x * 50, p.y - d.y * 50, p.z + 6 - d.z * 50);
   }
 
@@ -494,7 +494,9 @@ export class Game {
       this.camYaw += (want - this.camYaw) * Math.min(1, dt * 0.8);
     }
 
-    p.sync(dt, w);
+    const alpha = this.acc / FIXED;
+    p.sync(dt, w, alpha);
+    w.interpolate(alpha);
     this._camera(dt, 7);
     this._updateHud();
   }
@@ -506,7 +508,7 @@ export class Game {
       run.lastGroundIdx = Math.max(run.lastGroundIdx, s.idx);
       run.curIdx = s.idx;
     }
-    if (s.type === 'collapse' && this.world.triggerCollapse(s)) { this.audio.crack(); this.haptic('light'); }
+    if ((s.type === 'collapse' || s.type === 'sink') && this.world.triggerCollapse(s)) { this.audio.crack(); this.haptic('light'); }
     if (s.checkpoint && !s.checkpoint.active) {
       this.world.activateCheckpoint(s.checkpoint);
       run.respawn = { x: s.checkpoint.x, y: s.checkpoint.y, z: s.checkpoint.z };
@@ -711,7 +713,7 @@ export class Game {
   }
 
   _camera(dt, follow) {
-    const p = this.player.pos, v = this.player.vel;
+    const p = this.player.rpos, v = this.player.vel;
     // look-ahead: lead the target in the direction of travel
     const la = 0.28;
     const target = v3(p.x + v.x * la, p.y + 1.45, p.z + v.z * la);

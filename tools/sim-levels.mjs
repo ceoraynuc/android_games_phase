@@ -12,13 +12,17 @@ const { Body } = await imp('physics.js');
 const { autoInput } = await imp('autopilot.js');
 
 const DT = 1 / 60;
+const TIMES = process.argv.includes('--times'); // lava asleep: measure pure autopilot times
+const times = [];
+const mod = await imp('levels.js');
+let prevPressure = 0, curveOk = true;
 let allOk = true;
 for (let n = 1; n <= LEVEL_COUNT; n++) {
   const L = buildLevel(n);
   const c = new Course(L);
   const b = new Body();
   b.spawnAt(L.spawn);
-  const run = { curIdx: 0, lastGroundIdx: 0, lavaWait: L.lavaDelay, deaths: 0, respawn: { ...L.spawn }, respawnIdx: 0 };
+  const run = { curIdx: 0, lastGroundIdx: 0, lavaWait: TIMES ? 1e9 : L.lavaDelay, deaths: 0, respawn: { ...L.spawn }, respawnIdx: 0 };
   let t = 0, won = false, minLava = Infinity;
   while (t < 240 && !won) {
     t += DT;
@@ -29,21 +33,30 @@ for (let n = 1; n <= LEVEL_COUNT; n++) {
     const s = b.surface;
     if (s && s.idx !== undefined) {
       run.curIdx = s.idx; run.lastGroundIdx = Math.max(run.lastGroundIdx, s.idx);
-      if (s.type === 'collapse') c.triggerCollapse(s);
+      if (s.type === 'collapse' || s.type === 'sink') c.triggerCollapse(s);
       if (s.checkpoint) { run.respawn = { x: s.checkpoint.x, y: s.checkpoint.y, z: s.checkpoint.z }; run.respawnIdx = s.idx; }
       if (s.type === 'finish') won = true;
     }
     minLava = Math.min(minLava, b.pos.y - c.lavaY);
-    if (b.pos.y < c.lavaY) {
+    if (b.pos.y < c.lavaY || (TIMES && b.pos.y < -12)) {
       run.deaths++;
-      c.restoreCollapsed(); b.spawnAt(run.respawn); c.lavaY = Math.min(c.lavaY, run.respawn.y - 6); run.lavaWait = 1.5;
+      if (process.env.SIM_DEBUG) { const nx = c.solids[Math.min(L.platforms.length - 1, run.lastGroundIdx + 1)]; const cu = c.solids[run.lastGroundIdx]; console.log(`   death L${n} t=${t.toFixed(1)} on=${run.lastGroundIdx}:${cu.p.slider ? 'slider' : cu.p.elevator ? 'elev' : cu.type} -> ${nx.p.slider ? 'slider' : nx.p.elevator ? 'elev' : nx.type}${nx.p.spin ? '/' + (nx.p.spin.bars || 1) : ''} state=${cu.state}`); }
+      c.restoreCollapsed(); b.spawnAt(run.respawn); c.lavaY = Math.min(c.lavaY, run.respawn.y - 6); run.lavaWait = TIMES ? 1e9 : 1.5;
       run.curIdx = run.respawnIdx; run.lastGroundIdx = run.respawnIdx;
       if (run.deaths > 6) break;
     }
   }
   const ok = won && run.deaths < 3; // 3 lives per run
   if (!ok) allOk = false;
-  console.log(`L${n} ${L.name.padEnd(16)} ${won ? 'WIN ' : 'FAIL'} t=${t.toFixed(1)}s par=${L.par} deaths=${run.deaths} reached=${run.lastGroundIdx}/${L.platforms.length - 1} minLavaGap=${minLava.toFixed(1)}m coins=${L.coins.length} gems=${L.gems.length}`);
+  times.push(+t.toFixed(1));
+  const pr = mod.pressure ? mod.pressure(n) : 0;
+  if (pr <= prevPressure) curveOk = false;
+  prevPressure = pr;
+  const ch = L.chapter ? `C${L.chapter} ` : '';
+  console.log(`${ch}L${String(n).padEnd(2)} ${L.name.padEnd(16)} ${won ? 'WIN ' : 'FAIL'} t=${t.toFixed(1)}s par=${L.par} lava=${(L.lavaTime || 0).toFixed(1)}s pressure=${pr.toFixed(2)} deaths=${run.deaths} reached=${run.lastGroundIdx}/${L.platforms.length - 1} minLavaGap=${TIMES ? '-' : minLava.toFixed(1) + 'm'} coins=${L.coins.length} gems=${L.gems.length}`);
 }
+if (TIMES) console.log('AUTO_TIMES = ' + JSON.stringify(times));
+console.log(curveOk ? 'DIFFICULTY CURVE OK (lava pressure rises every level)' : 'DIFFICULTY CURVE NOT MONOTONIC');
+if (!curveOk) allOk = false;
 console.log(allOk ? 'ALL LEVELS OK' : 'SOME LEVELS FAILED');
 process.exit(allOk ? 0 : 1);

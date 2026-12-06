@@ -20,7 +20,8 @@ export class Course {
       this.solids.push(s);
       if (p.type === 'checkpoint') s.checkpoint = { solid: s, active: false, x: p.x, y: p.y + p.h / 2, z: p.z };
       if (p.type === 'spinner') {
-        this.spinners.push({ solid: s, len: p.spin.len, speed: p.spin.speed, angle: p.spin.phase, y0: 0.25, y1: 0.95, ht: 0.32 });
+        const bars = p.spin.bars || 1;
+        for (let b = 0; b < bars; b++) this.spinners.push({ solid: s, len: p.spin.len, speed: p.spin.speed, angle: p.spin.phase + b * Math.PI / 2, y0: 0.25, y1: 0.95, ht: 0.32, bar: b });
       }
       if (p.type === 'pusher') {
         const top = p.y + p.h / 2;
@@ -47,7 +48,15 @@ export class Course {
         s.x = s.cx + Math.sin(t * s.speed + s.phase) * s.amp;
       } else if (p.type === 'moving') {
         const off = Math.sin(t * p.move.speed + p.move.phase) * p.move.amp;
-        if (p.move.axis === 'x') s.x = p.x + off; else s.y = p.y + off;
+        if (p.move.axis === 'x') s.x = p.x + off; else if (p.move.axis === 'z') s.z = p.z + off; else s.y = p.y + off;
+      } else if (p.type === 'sink') {
+        if (s.state === 'sinking') {
+          s.timer += dt;
+          s.vy = -Math.min(p.sinkSpeed, s.timer * p.sinkSpeed * 2.5); // eases in, then sinks steadily
+          s.y += s.vy * dt;
+          s.shakeX = Math.sin(t * 23) * 0.02; s.shakeZ = Math.cos(t * 19) * 0.02;
+          if (s.y + s.hy < this.lavaY - 1.5) { s.active = false; s.state = 'gone'; }
+        }
       } else if (p.type === 'collapse') {
         if (s.state === 'shaking') {
           s.timer -= dt;
@@ -69,13 +78,14 @@ export class Course {
 
   triggerCollapse(s) {
     if (s.state !== 'idle') return false;
+    if (s.p.type === 'sink') { s.state = 'sinking'; s.timer = 0; return true; }
     s.state = 'shaking'; s.timer = s.p.delay;
     return true;
   }
 
   restoreCollapsed() {
     for (const s of this.solids) {
-      if (s.p && s.p.type === 'collapse' && s.state !== 'idle') {
+      if (s.p && (s.p.type === 'collapse' || s.p.type === 'sink') && s.state !== 'idle') {
         s.state = 'idle'; s.active = true; s.y = s.p.y; s.vy = 0; s.rx = 0; s.rz = 0; s.shakeX = s.shakeZ = 0;
       }
     }
