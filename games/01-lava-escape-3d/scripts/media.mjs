@@ -17,6 +17,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`--${k}=
 const DSF = Number(arg('dsf', 2));
 const [W, H] = arg('size', '844x390').split('x').map(Number);
 const only = arg('only', '');
+const GFX = arg('gfx', 'high');
 fs.mkdirSync(out, { recursive: true });
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.glb': 'model/gltf-binary' };
@@ -98,7 +99,7 @@ async function stepUntil(page, fn, max = 900, chunk = 3) {
 const settle = (page, ms) => page.evaluate((ms) => new Promise((r) => { const t0 = performance.now(); const f = () => (performance.now() - t0 < ms ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }), ms);
 const tap = (page, sel) => page.evaluate((sel) => document.querySelector(sel).click(), sel);
 
-const FULL = { unlocked: 10, best: { 1: 14.2, 2: 17.9, 3: 21.5 }, bestCoins: { 1: 35, 2: 24, 3: 20 }, stars: { 1: 3, 2: 2, 3: 3 }, totalCoins: 412, tutorialDone: true, introSeen: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1 }, settings: { graphics: 'high', music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 } };
+const FULL = { unlocked: 10, best: { 1: 14.2, 2: 17.9, 3: 21.5 }, bestCoins: { 1: 35, 2: 24, 3: 20 }, stars: { 1: 3, 2: 2, 3: 3 }, totalCoins: 412, tutorialDone: true, introSeen: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1 }, settings: { graphics: GFX, music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 } };
 
 async function stills() {
   const want = (n) => !only || only.split(',').includes(n);

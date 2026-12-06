@@ -571,8 +571,8 @@ export class World {
     const bu = new ParticleSystem('bubbles', hi ? 80 : 30, s);
     bu.particleTexture = T.dot; bu.emitter = new Vector3(0, 0, 0);
     bu.minEmitBox = new Vector3(-22, 0, -6); bu.maxEmitBox = new Vector3(22, 0, 40);
-    bu.color1 = new Color4(1, 0.85, 0.4, 0.9); bu.color2 = new Color4(1, 0.5, 0.1, 0.8); bu.colorDead = new Color4(1, 0.2, 0, 0);
-    bu.minSize = 0.4; bu.maxSize = 1.1; bu.minLifeTime = 0.25; bu.maxLifeTime = 0.6;
+    bu.color1 = new Color4(0.9, 0.6, 0.25, 0.6); bu.color2 = new Color4(0.8, 0.3, 0.05, 0.5); bu.colorDead = new Color4(1, 0.2, 0, 0);
+    bu.minSize = 0.3; bu.maxSize = 0.8; bu.minLifeTime = 0.25; bu.maxLifeTime = 0.6;
     bu.emitRate = hi ? 26 : 10; bu.blendMode = ParticleSystem.BLENDMODE_ADD;
     bu.direction1 = new Vector3(0, 1, 0); bu.direction2 = new Vector3(0, 2, 0); bu.minEmitPower = 0.3; bu.maxEmitPower = 1;
     bu.addSizeGradient(0, 0.3); bu.addSizeGradient(0.5, 1); bu.addSizeGradient(1, 1.4);

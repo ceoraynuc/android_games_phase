@@ -45,6 +45,7 @@ const shot = async (name) => { await page.screenshot({ path: path.join(outDir, n
 const state = () => page.evaluate(() => window.__game ? window.__game.debugState() : null);
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p) => ({ x: p.x, y: p.y, id: p.id, radiusX: 6, radiusY: 6, force: 1 })) });
 const tapSel = async (sel) => { await page.locator(sel).first().tap(); };
+const skipIntro = async () => { await page.waitForTimeout(600); if (await page.locator('[data-testid=skip]').count()) { await tapSel('[data-testid=skip]'); L('intro skipped'); } };
 const waitState = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { const s = await state(); if (s && fn(s)) return s; await page.waitForTimeout(100); } return state(); };
 
 let result = { ok: false };
@@ -170,7 +171,7 @@ try {
   if (s.state !== 'victory') {
     // could not finish by autoplay: place the player on the finish island to capture the real victory flow
     victoryHow = 'teleport';
-    if (s.state === 'fail' || s.state === 'paused') { await page.evaluate(() => window.__game.start(1)); await waitState((st) => st.state === 'playing', 8000); }
+    if (s.state === 'fail' || s.state === 'paused') { await page.evaluate(() => window.__game.start(1)); await skipIntro(); await waitState((st) => st.state === 'playing', 15000); }
     await page.evaluate(() => { const g = window.__game; const f = g.world.solids[g.level.platforms.length - 1]; g.player.spawn({ x: f.x, y: f.y + f.hy + 0.5, z: f.z }); });
     s = await waitState((st) => st.state === 'victory', 5000);
   }
@@ -183,7 +184,8 @@ try {
   // failure screen: next level, let the lava catch the player 3 times
   const hasNext = await page.locator('[data-testid=next]').count();
   if (hasNext) await tapSel('[data-testid=next]'); else await page.evaluate(() => window.__game.start(1));
-  await waitState((st) => st.state === 'playing', 8000);
+  await skipIntro();
+  await waitState((st) => st.state === 'playing', 15000);
   for (let k = 0; k < 3; k++) {
     await page.evaluate(() => { const g = window.__game; g.run.lavaWait = 0; g.world.lavaY = g.player.pos.y + 0.5; });
     await waitState((st) => st.state === 'dying' || st.state === 'fail', 4000);

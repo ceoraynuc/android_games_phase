@@ -125,6 +125,7 @@ export class Player extends Body {
   }
   celebrate() { if (this.ready) this._oneShot('Dance', { loop: true, speed: 1 }); this.setFace(null); }
   wave() { if (this.ready) this._oneShot('Wave', { speed: 1 }); }
+  sulk() { if (this.ready) this._oneShot('No', { loop: true, speed: 0.8 }); this.setFace('Sad'); }
   die() { if (this.ready) this._oneShot('Death', { speed: 1.4 }); this.setFace('Sad'); }
 
   sync(dt, world) {
@@ -170,7 +171,7 @@ export class Player extends Body {
     const G = this.groups;
     let target = 'Idle';
     let runSpeed = 1;
-    if (this.dead || this.pose === 'Death' || this.pose === 'Dance' || this.pose === 'Wave') target = null;
+    if (this.dead || ['Death', 'Dance', 'Wave', 'No'].includes(this.pose)) target = null;
     else if (this.grounded) {
       if (hs > 4) { target = 'Running'; runSpeed = Math.max(0.8, hs / 7); }
       else if (hs > 0.6) { target = 'Walking'; runSpeed = Math.max(0.9, hs / 2.2); }

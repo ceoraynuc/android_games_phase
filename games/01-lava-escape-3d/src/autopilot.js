@@ -15,7 +15,8 @@ export function autoInput(course, body, run, camYaw) {
   const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
   const gap = Math.max(0, (tgt.z - tgt.hz) - (cur.z + cur.hz));
   let jump = false, wait = false;
-  if (body.grounded && body.ground) {
+  const canJump = body.grounded || (body.coyote > 0 && body.vel.y <= 0); // coyote time, like a player
+  if (canJump) {
     const look = 0.45 + Math.hypot(body.vel.x, body.vel.z) * 0.05;
     const ax = p.x + dx * look, az = p.z + dz * look;
     const onCur = Math.abs(ax - cur.x) < cur.hx && Math.abs(az - cur.z) < cur.hz;

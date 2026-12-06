@@ -104,7 +104,7 @@ export class Game {
       coin: mk('fxCoin', 120, T.star, C('#fff3a0'), C('#ffb020'), [0.2, 0.5], [0.25, 0.55], [2, 5], -6),
       gem: mk('fxGem', 120, T.star, C('#c8fbff'), C('#4fa8ff'), [0.25, 0.6], [0.4, 0.8], [2, 6], -4),
       dust: mk('fxDust', 120, T.smoke, C('#fff4e0', 0.7), C('#e8c8b0', 0.4), [0.35, 0.8], [0.35, 0.7], [1.2, 3], 0.5, ParticleSystem.BLENDMODE_STANDARD),
-      splash: mk('fxSplash', 220, T.dot, C('#ffe08a'), C('#ff4a10'), [0.25, 0.7], [0.5, 1.1], [5, 10], -20),
+      splash: mk('fxSplash', 120, T.dot, C('#ffb347', 0.9), C('#e8380a', 0.8), [0.15, 0.4], [0.5, 1.0], [5, 10], -20),
       smoke: mk('fxSmoke', 80, T.smoke, C('#5a4060', 0.7), C('#2a1a30', 0.5), [0.8, 1.8], [0.8, 1.6], [1, 3], 2.5, ParticleSystem.BLENDMODE_STANDARD),
       cp: mk('fxCp', 160, T.star, C('#d0fff0'), C('#ffd75e'), [0.25, 0.55], [0.6, 1.2], [4, 8], -3),
       conf1: mk('fxConf1', 150, T.square, C('#ff5fa2'), C('#ffc93c'), [0.15, 0.3], [1.5, 2.6], [7, 13], -8, ParticleSystem.BLENDMODE_STANDARD),
@@ -569,7 +569,7 @@ export class Game {
     this.player.die();
     this.audio.sizzle();
     const at = v3(this.player.pos.x, this.world.lavaY + 0.2, this.player.pos.z);
-    this.burst('splash', at, 110); this.burst('smoke', at, 24);
+    this.burst('splash', at, 55); this.burst('smoke', at, 18);
     this.ui.flash('red');
     this.trauma = 0.8;
     this.slowmo(0.35, 0.45);
@@ -650,20 +650,27 @@ export class Game {
     this.ui.hideHud();
     const res = { level: this.levelNum, name: this.level.name, time: this.run.time, coins: this.run.coins, progress: this._progress() };
     this.lastResult = res;
+    // put the (singed) hero back on the last safe island, shaking his head, for the result scene
+    const sd = this.world.solids[this.run.respawnIdx] || this.world.solids[0];
+    this.player.spawn({ x: sd.x, y: sd.y + sd.hy, z: sd.z });
+    this.player.setVisible(true);
+    this.player.sulk();
+    this.world.lavaY = Math.min(this.world.lavaY, sd.y + sd.hy - 2.5);
+    this.burst('smoke', v3(sd.x, sd.y + sd.hy + 1.2, sd.z), 14);
+    this._winYaw = undefined;
     this.ui.failure(res, { retry: () => this.start(this.levelNum), menu: () => this.showMenu() });
   }
 
   _endFrame(dt) {
     this.endT += dt;
     this.world.update(dt, this.player);
-    if (this.state === 'fail') this.world.lavaY += dt * 0.3;
     this.player.sync(dt, this.world);
-    if (this.state === 'victory') {
+    if (this.state === 'victory' || this.state === 'fail') {
       if (this.endT > 0.4 && this.endT < 2.4 && Math.floor(this.endT * 3) !== Math.floor((this.endT - dt) * 3)) {
         const p = this.player.pos;
         this.burst(Math.random() < 0.5 ? 'conf1' : 'conf2', v3(p.x + (Math.random() - 0.5) * 4, p.y + 4, p.z + (Math.random() - 0.5) * 4), 50);
       }
-      if (this.endT > 1.2) {
+      if (this.endT > (this.state === 'fail' ? 0 : 1.2)) {
         // hero framed on the right third while the result card sits on the left
         this._winYaw = (this._winYaw ?? this.camYaw + Math.PI) + dt * 0.12;
         const yaw = this._winYaw, p = this.player.pos;
@@ -714,7 +721,7 @@ export class Game {
       target.y + sp * this.camDist + 0.5,
       target.z - Math.cos(this.camYaw) * cp * this.camDist,
     );
-    desired.y = Math.max(desired.y, this.world.lavaY + 1.4);
+    desired.y = Math.max(desired.y, this.world.lavaY + (this.state === 'dying' ? 3.2 : 1.4));
     const k = 1 - Math.exp(-follow * dt);
     this.camPos.x += (desired.x - this.camPos.x) * k;
     this.camPos.y += (desired.y - this.camPos.y) * k;
