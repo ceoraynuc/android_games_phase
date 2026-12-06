@@ -35,6 +35,36 @@ enough. Every build and remake must meet everything below.
   and list them in the game's `CREDITS.md`. Otherwise build high-quality procedural models in code.
   Never use Roblox, Nintendo or other trademarked assets, names or logos.
 
+## Menu and UI bar (Rayyan, Dec 6: "menu font is not good, colour choices are not good, placement is not good")
+Reference frames Rayyan sent: `docs/reference/cheese-escape-*.jpg`. He rates that game **2/10** and wants **10/10**.
+Use it only as a minimum. Don't copy it (it's someone else's game, and its mouse-and-cat idea is too close to a famous cartoon).
+- **What to take from the reference (it does these well):**
+  - the main menu sits over the live 3D scene, with the camera slowly drifting;
+  - a big chunky display title on a tilted card, top-left;
+  - one huge primary PLAY button and small round icon buttons under it;
+  - a short intro cutscene with subtitles and a SKIP button;
+  - objectives on a sticky-note card;
+  - a room/area name banner when you enter a new area;
+  - a one-line hint bar at the bottom;
+  - round action buttons with icon + label (JUMP, RUN, SNEAK);
+  - a chunky result card ("CAUGHT!" / big number / "NEW BEST!" ribbon / PLAY AGAIN + HOME).
+- **What's wrong with it (do better):**
+  - the "NEW BEST!" ribbon covers the subtitle text, so check that nothing overlaps;
+  - the HUD is cramped and tiny on phones;
+  - the colours are muddy and low-contrast;
+  - too many small buttons crowd the corners;
+  - the lighting is flat;
+  - the result card is plain.
+- **Fonts:** bundle one chunky rounded display font for titles/numbers and one clean rounded font for body (OFL fonts such as Lilita One, Luckiest Guy, Baloo 2, Fredoka, Nunito). Titles get a thick dark outline + drop shadow + slight gradient fill. Never use browser default fonts.
+- **Colour:** one palette per game, defined as CSS variables. Use 1 primary action colour (PLAY), 1 secondary and 1 danger. Buttons have a light top highlight, a darker 4–6 px bottom "lip" and press-down animation. Text contrast must be at least 4.5:1. No muddy browns or greys on UI.
+- **Placement (landscape 844×390 and up):**
+  - Main menu: title top-left, PLAY bottom-right or centre-right (thumb reach), secondary icons (settings, levels, shop/skins, sound) in one tidy row, the character idling or posing in the 3D scene behind.
+  - HUD: top-left is progress/objective, top-centre is timer or score, top-right is pause. Bottom corners hold the joystick and action buttons only.
+  - Respect safe areas. Use a 16 px minimum margin and 56 px minimum touch targets.
+- **Motion:** every panel animates in (scale pop + fade, 200–300 ms, ease-out-back); numbers count up; stars stamp in one by one with a sound; buttons squish on tap.
+- **Required screens:** splash/logo, main menu, level select (map or cards with stars and locks), settings, pause, results (win and lose, with stars, coins and best time), and a short tutorial overlay on first play.
+- **Check:** take menu/HUD/result screenshots at 844×390 and 1280×576 and look at them. Put each next to the reference. If yours isn't clearly better, it's not done.
+
 ## Feel ("juice") bar
 - Camera: smooth follow with look-ahead, a small shake on landing hard, damage, explosions, and a
   short slow-mo or zoom on big moments (checkpoint, victory).
