@@ -53,6 +53,7 @@ export class Studio {
   }
 
   build(setId, quality, arenaRadius) {
+    if (this.host) { const hm = this.host.mat; this.host.root.dispose(false, false); hm.diffuseTexture?.dispose(); hm.dispose(); this.host = null; }
     if (this.root) this.root.dispose(false, true);
     const s = this.scene, th = THEMES[setId];
     this.setId = setId; this.theme = th; this.quality = quality;

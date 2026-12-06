@@ -55,7 +55,7 @@ export class BeanView {
     B.dirty = true;
   }
 
-  dispose() { this.setBlob(null); if (BeanView.blob) BeanView.blob.used[this.blobIdx] = false; this.blobIdx = -1; this.root.dispose(false, true); if (this.marker) { this.marker.dispose(); this.halo.dispose(); } }
+  dispose() { this.setBlob(null); if (BeanView.blob) BeanView.blob.used[this.blobIdx] = false; this.blobIdx = -1; const mat = this.parts.mat; this.root.dispose(false, false); mat.diffuseTexture?.dispose(); mat.dispose(); if (this.marker) { this.marker.dispose(false, true); this.halo.dispose(false, true); } }
 
   // b: sim bean; arena for shadows; dt render dt; t time; extra: { celebrate, sad, pose }
   update(b, arena, dt, t, extra = {}) {

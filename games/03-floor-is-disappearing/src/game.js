@@ -364,6 +364,11 @@ export class Game {
       m.beans.forEach((b, i) => {
         const bv = this.beanViews[i]; if (!bv) return;
         if (this.state === 'wardrobe') { bv.setVisible(false); return; }
+        if (b.isPlayer && !b.alive && this.state === 'result') {
+          // the eliminated player sits dazed in the ball pit
+          const fake = { x: b.x, y: Math.max(b.y, PIT_Y - 0.55), z: b.z, vx: 0, vy: b.y > PIT_Y ? b.vy : 0, vz: 0, onGround: b.y <= PIT_Y - 0.5, alive: b.y > PIT_Y, yaw: b.yaw, panic: 1 };
+          bv.setVisible(true); bv.update(fake, null, dt, this.t, { sad: b.y <= PIT_Y, hideMarker: true }); return;
+        }
         if (!b.alive && b.y < PIT_Y - 1 && !(this.podiumBeans && this.podiumBeans.includes(b))) { bv.setVisible(false); return; }
         if (this.podiumBeans && this.podiumBeans.includes(b)) { this._podiumPose(b, bv); return; }
         bv.setVisible(true);
@@ -440,9 +445,9 @@ export class Game {
     } else if (this.state === 'wardrobe') {
       target = v3(0.9, 1.65, -7.2); dist = 5.4; pitch = 0.12; this.camYaw = 0;
     } else if (this.state === 'result' && this._podium) {
-      target = v3(0, 2.3, 0); dist = 8.6; pitch = 0.16; this.camYaw = lerp(this.camYaw, Math.sin(this.t * 0.3) * 0.25, dt * 2);
+      target = v3(0, 1.0, 0); dist = 9.6; pitch = 0.12; this.camYaw = lerp(this.camYaw, Math.sin(this.t * 0.3) * 0.25, dt * 2);
     } else if (this.state === 'result' && m) {
-      target = v3(m.player.x, Math.max(m.player.y, PIT_Y + 1.5), m.player.z); dist = 8; pitch = 0.6;
+      target = v3(m.player.x, Math.max(m.player.y, PIT_Y + 0.4), m.player.z); dist = 7.5; pitch = 0.55;
     } else {
       // menus: a slow crane orbit around the floor
       this.camYaw += dt * 0.07;

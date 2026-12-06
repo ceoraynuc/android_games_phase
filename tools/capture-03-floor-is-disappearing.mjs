@@ -79,7 +79,7 @@ try {
   // episode 1 from the guide
   await tapSel('[data-testid=levels]'); await page.waitForTimeout(800);
   await tapSel('[data-testid=level-1]');
-  await page.waitForSelector('[data-testid=skip]', { timeout: 60000 }).catch(() => {});
+  await page.waitForSelector('[data-testid=skip]', { timeout: 120000 }).catch(() => {});
   await page.waitForTimeout(1500);
   if (await has('[data-testid=skip]')) { await shot('04a-intro'); await tapSel('[data-testid=skip]'); L('intro skipped'); }
   await page.waitForTimeout(600);
@@ -93,7 +93,7 @@ try {
   await page.waitForTimeout(300);
   const yaw1 = await page.evaluate(() => window.__game.camYaw);
   L('camera swipe yaw change', (yaw1 - yaw0).toFixed(3));
-  let s = await waitState((st) => st.phase === 'live', 30000);
+  let s = await waitState((st) => st.phase === 'live' && st.state === 'playing', 90000);
   L('phase after countdown', s.phase);
   await shot('04c-go');
 
@@ -165,7 +165,7 @@ try {
 
   // 3) fail screen: episode 2, the floor under the player (and around it) drops
   if (await has('[data-testid=next]')) await tapSel('[data-testid=next]'); else await page.evaluate(() => window.__game.start(2));
-  await page.waitForSelector('[data-testid=skip]', { timeout: 60000 }).catch(() => {});
+  await page.waitForSelector('[data-testid=skip]', { timeout: 120000 }).catch(() => {});
   if (await has('[data-testid=skip]')) await tapSel('[data-testid=skip]');
   await waitState((st) => st.phase === 'live', 30000);
   await page.evaluate(() => { const m = window.__game.match, b = m.player; for (const t of m.arena.tiles) if (Math.hypot(t.x - b.x, t.z - b.z) < 3.2) { t.state = 'gone'; t.goneT = 0; } });
