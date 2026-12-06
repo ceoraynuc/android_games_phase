@@ -14,15 +14,15 @@ This file holds the full spec for all 10 games. Each nightly build reads it and 
 | Packaging   | Capacitor                              |
 | Rendering   | WebGL                                  |
 | Orientation | Landscape                              |
-| Graphics    | Roblox-inspired blocky 3D (original designs, no copied Roblox assets, names or logos) |
-| Models      | Procedural low-poly models             |
+| Graphics    | Polished stylised 3D that meets [QUALITY_BAR.md](QUALITY_BAR.md) (original designs; no Roblox or other trademarked assets, names or logos) |
+| Models      | High-quality procedural models or bundled CC0 models (credited in CREDITS.md) |
 | Physics     | Babylon.js physics or custom collision |
 | Controls    | Touchscreen controls                   |
 | Saving      | LocalStorage                           |
 | Audio       | Sound effects and background music     |
 | Internet    | Not required (everything bundled offline, no CDN at runtime) |
 | Multiplayer | Not required                           |
-| UI          | Mobile-first responsive interface      |
+| UI          | Mobile-first, meets the Menu and UI bar in QUALITY_BAR.md |
 
 ## Android APK development requirements (apply to every game)
 
