@@ -1,12 +1,12 @@
 {
-  "ok": false,
-  "touchOk": false,
+  "ok": true,
+  "touchOk": true,
   "victoryHow": "played",
   "victoryRes": {
     "level": 1,
     "name": "Ember Steps",
-    "time": 13.327995000000056,
-    "best": 13.33,
+    "time": 13.668695000000065,
+    "best": 13.67,
     "newBest": true,
     "par": 20,
     "coins": 25,
@@ -18,8 +18,8 @@
     "hasNext": true
   },
   "marks": {
-    "playStart": 68.451,
-    "playEnd": 141.418
+    "playStart": 70.347,
+    "playEnd": 144.709
   },
   "camSwipe": true,
   "unlocked": 2,

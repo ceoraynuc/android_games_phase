@@ -58,18 +58,18 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[32mnunito-latin-ext-800-normal-CDcxIxx8.woff       [39m[1m[2m   21.42 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mhero-BhJ5TM2m.glb                               [39m[1m[2m  463.99 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[35mindex-BxL762wJ.css                              [39m[1m[2m   38.86 kB[22m[1m[22m[2m │ gzip:     8.49 kB[22m
-[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-BQ3iHjIq.js                    [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
-[2mdist/[22m[2massets/[22m[36mflowGraphGLTFDataProvider-DnTNG6W_.js           [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
-[2mdist/[22m[2massets/[22m[36mflowGraphCodeExecutionBlock-j6lTlW1J.js         [39m[1m[2m    0.47 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
-[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-CbnCWC62.js                    [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.38 kB[22m
-[2mdist/[22m[2massets/[22m[36menvTextureLoader-Dn38i9ON.js                    [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.36 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-3FgA0-Pk.js                                 [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-qRtd-ae7.js                                 [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.45 kB[22m
+[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-B9u3Yo8V.js                    [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mflowGraphGLTFDataProvider-C4dBfrVw.js           [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mflowGraphCodeExecutionBlock-NElei1er.js         [39m[1m[2m    0.47 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-CHUV_iXr.js                    [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.38 kB[22m
+[2mdist/[22m[2massets/[22m[36menvTextureLoader-twho2mO4.js                    [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.37 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-B4BKblbm.js                                 [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-kdt2Iss1.js                                 [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
 [2mdist/[22m[2massets/[22m[36mmesh.vertexData.functions-BYooUupK.js           [39m[1m[2m    0.92 kB[22m[1m[22m[2m │ gzip:     0.49 kB[22m
-[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-Qv67H6bc.js                  [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mddsTextureLoader-Eslm-hyg.js                    [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
-[2mdist/[22m[2massets/[22m[36mktxTextureLoader-hVg7UO3P.js                    [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
-[2mdist/[22m[2massets/[22m[36miesTextureLoader-C7KDuyc2.js                    [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mexrTextureLoader-CRL13vcR.js                    [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-BHdbXEss.js                               [39m[1m[2m5,518.42 kB[22m[1m[22m[2m │ gzip: 1,239.98 kB[22m
-[32m✓ built in 8.96s[39m
+[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-tIHthhse.js                  [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
+[2mdist/[22m[2massets/[22m[36mddsTextureLoader-DPMKpZD8.js                    [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
+[2mdist/[22m[2massets/[22m[36mktxTextureLoader-Db7cF18G.js                    [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
+[2mdist/[22m[2massets/[22m[36miesTextureLoader-eOqoOkLy.js                    [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mexrTextureLoader-DrI0Qpux.js                    [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-C7hTR8mJ.js                               [39m[1m[2m5,518.48 kB[22m[1m[22m[2m │ gzip: 1,240.00 kB[22m
+[32m✓ built in 9.27s[39m
