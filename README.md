@@ -51,7 +51,7 @@ More screenshots (level select, intro, four more gameplay shots, pause, lava spl
 
 **What was tested**
 - Node level simulation (`node tools/sim-levels.mjs games/01-lava-escape-3d`): the test autopilot finishes all 10 levels (L1 11.7 s … L10 37.8 s).
-- Headless Chromium at 844×390 with touch emulation (`tools/capture.mjs`), locally and on GitHub Actions: every menu works, real touch moves/jumps/turns the camera, the touch-driven autopilot **completes level 1** (13.9–14.6 s, 25/25 coins, 2/2 gems, 3 stars), pause → settings → Low graphics → resume works, 3 lava hits give the fail screen, the save shows level 2 unlocked. **No console errors.**
+- Headless Chromium at 844×390 with touch emulation (`tools/capture.mjs`), locally and on GitHub Actions: every menu works, real touch moves/jumps/turns the camera, the touch-driven autopilot **completes level 1** (final CI run [47627520779](https://github.com/ceoraynuc/android_games_phase/actions/runs/47627520779): 13.5 s, no lives lost, 25/25 coins, 2/2 gems, 3 stars; results on the `ci-results` branch), pause → settings → Low graphics → resume works, 3 lava hits give the fail screen, the save shows level 2 unlocked. **No console errors.**
 - Screens checked at 844×390 and 1280×576, on High and Low graphics.
 - APK: `./gradlew assembleDebug` succeeded in CI.
 
