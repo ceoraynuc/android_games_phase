@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "errors": [
+    "exception: Cannot read properties of null (reading 'x')"
+  ]
+}

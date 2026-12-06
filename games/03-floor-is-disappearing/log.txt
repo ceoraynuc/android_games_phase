@@ -1,0 +1,14 @@
+shot 01-main-menu 8.7s
+shot 02-episode-guide 17.8s
+shot 02b-episode-guide-hex 31.4s
+shot 03-wardrobe 47.9s
+shot 03b-settings 59.8s
+shot 03c-rules 69.0s
+screens ok, wardrobe shows a buy button: true
+camera swipe yaw change 0.175
+phase after countdown countdown
+shot 04c-go 185.1s
+real-touch joystick moved the bean by 0.00 m
+TEST EXCEPTION TypeError: Cannot read properties of null (reading 'x')
+    at file:///home/runner/work/android_games_phase/android_games_phase/tools/capture-03-floor-is-disappearing.mjs:112:45
+shot 99-exception 199.8s
