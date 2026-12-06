@@ -4,6 +4,14 @@ Rayyan's verdict on the first Lava Escape 3D build (Dec 6): **"disgusting"**. It
 like a tech demo. Each game must look and feel like a polished top-chart mobile game. Working is not
 enough. Every build and remake must meet everything below.
 
+## Work method (Rayyan, Dec 6): plan → execute → test → re-plan → repeat
+Every run works in loops, not one long attempt:
+1. **Plan:** write a short plan in the game's `PLAN.md` before coding. Include the goal for this loop, the art direction, the screens and features, the risks, and how you will test each item.
+2. **Execute:** build only what the plan says.
+3. **Test:** build, run the headless test and CI, take screenshots and the video, and look at them next to `docs/reference/` and this quality bar. Note every bug or ugly spot.
+4. **Re-plan:** add the issues to `PLAN.md` as the next loop's plan (biggest first), then execute and test again.
+5. Repeat until the tests pass and the screenshots clearly meet this bar, or time runs out. Keep a short loop log in `PLAN.md` (loop number, what changed, test result) and summarise it in the README build log.
+
 ## What was wrong with the first build (do not repeat)
 - Flat look: one flat orange noise texture for the lava, plain green boxes for platforms, very little depth.
 - Bloom blown out: coins became shapeless yellow blobs. Glow must stay subtle and keep shapes readable.
