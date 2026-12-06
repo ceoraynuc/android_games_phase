@@ -1,31 +1,32 @@
-shot 01-main-menu 11.3s
-shot 02-episode-guide 23.7s
-shot 02b-episode-guide-hex 34.6s
-shot 03-wardrobe 52.9s
-shot 03b-settings 65.2s
-shot 03c-rules 77.9s
+shot 01-main-menu 11.7s
+shot 02-episode-guide 21.2s
+shot 02b-episode-guide-hex 39.8s
+shot 03-wardrobe 58.7s
+shot 03b-settings 73.3s
+shot 03c-rules 85.0s
 screens ok, wardrobe shows a buy button: true
-shot 04a-intro 95.0s
+shot 04a-intro 102.3s
 intro skipped
-shot 04b-tutorial 106.0s
+shot 04b-tutorial 111.3s
 tutorial closed
 camera swipe yaw change -0.528
 phase after countdown live
-shot 04c-go 129.9s
-real-touch joystick moved the bean by 5.42 m
-real-touch jump raised the bean by 0.77 m
-play 144.4s live round 0 t 4.2 rivals 3 coins 1 pos 4.7 0.9 -0.6
-shot 06-pause 168.5s
+shot 04c-go 136.3s
+real-touch joystick moved the bean by 6.42 m
+real-touch jump raised the bean by 1.57 m
+play 150.2s live round 0 t 4.4 rivals 3 coins 0 pos 6.1 0.2 -0.6
+shot 06-pause 173.3s
 paused, switched to LOW graphics, resumed -> playing low
-shot 05-gameplay-1 182.6s
-play 182.8s live round 0 t 8.4 rivals 2 coins 1 pos 6.1 0.0 -3.2
-play 183.1s live round 0 t 12.4 rivals 2 coins 2 pos 3.9 0.0 -6.2
-shot 05-gameplay-2 213.9s
-play 214.1s live round 0 t 16.4 rivals 2 coins 3 pos -2.7 0.0 -2.2
-end of run result won time 20.6 coins 5
-shot 07-victory 248.8s
-result {"win":true,"ep":1,"time":20.633333333333443,"coins":5,"rating":2,"place":1}
-shot 08-fail 265.1s
+shot 05-gameplay-1 188.8s
+play 188.9s live round 0 t 8.4 rivals 3 coins 2 pos 4.2 0.0 -1.9
+play 189.3s live round 0 t 12.5 rivals 3 coins 4 pos 4.2 0.0 4.0
+shot 05-gameplay-2 219.0s
+play 219.2s live round 0 t 16.5 rivals 2 coins 4 pos -0.0 0.0 -5.3
+play 222.5s live round 0 t 20.7 rivals 1 coins 5 pos -4.1 0.0 -1.7
+end of run result won time 21.4 coins 5
+shot 07-victory 264.0s
+result {"win":true,"ep":1,"time":21.35000000000007,"coins":5,"rating":2,"place":1}
+shot 08-fail 280.6s
 fail screen true
-save {"unlocked":2,"best":{"1":20.6},"applause":{"1":2},"coins":17}
-shot 09-menu-after 269.1s
+save {"unlocked":2,"best":{"1":21.4},"applause":{"1":2},"coins":17}
+shot 09-menu-after 284.4s
