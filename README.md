@@ -10,7 +10,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 |---|------|--------|----------|--------|-----|
 | 1 | Lava Escape 3D | ✅ v3 Dec 6: story mode, 30 levels | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
 | 2 | Ball Run 3D | ✅ built Dec 6: 15 levels, 8 balls | Dec 6, 2026 | [`games/02-ball-run-3d/`](games/02-ball-run-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) |
-| 3 | Floor Is Disappearing | ⏳ Planned (Dec 8) | — | `games/03-floor-is-disappearing/` | — |
+| 3 | Floor Is Disappearing | ✅ built Dec 7: 12 episodes, 3 sets, 8 costumes | Dec 7, 2026 | [`games/03-floor-is-disappearing/`](games/03-floor-is-disappearing/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/03-floor-is-disappearing) |
 | 4 | Mini Golf World | ⏳ Planned (Dec 9) | — | `games/04-mini-golf-world/` | — |
 | 5 | Tower Climber | ⏳ Planned (Dec 10) | — | `games/05-tower-climber/` | — |
 | 6 | Treasure Island | ⏳ Planned (Dec 11) | — | `games/06-treasure-island/` | — |
@@ -24,6 +24,37 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 ## Build log
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
+
+### Dec 7, 2026 (night) — Game 3: Floor Is Disappearing ✅ (built a day early)
+
+**APK:** [Release `03-floor-is-disappearing`](https://github.com/ceoraynuc/android_games_phase/releases/tag/03-floor-is-disappearing) → `03-floor-is-disappearing.apk` (debug APK built by GitHub Actions). App ID `com.ceoraynuc.games.floordisappearing`.
+
+**Art direction — its own identity ("Saturday-night party show", Roblox-inspired/party tier):** a TV game-show studio with a ball pit under the floor, squishy bean contestants in costumes, inflatable striped pillars, stands full of bobbing bean fans, sweeping light cones, an LED wall that counts who is left, and the host Benny Buzz. Every screen is broadcast graphics: LIVE bug, contestant strip, studio clock, host lower-thirds, a rubber **buzzer** as the Play button, **audience tickets** as the level select, a **"commercial break"** pause card, an **applause meter** instead of stars and a **3D podium** results screen. Fonts Titan One + Baloo 2, palette studio pink / show yellow / toy blue / grass / cream / TV navy. Nothing reused from Games 1–2 except the tech (Vite, Capacitor, save, touch plumbing, CI). Design doc: [`ART_DIRECTION.md`](games/03-floor-is-disappearing/ART_DIRECTION.md).
+
+| Menu | Episode guide | Wardrobe |
+|---|---|---|
+| ![menu](games/03-floor-is-disappearing/media/01-main-menu.png) | ![guide](games/03-floor-is-disappearing/media/02-episode-guide.png) | ![wardrobe](games/03-floor-is-disappearing/media/03-wardrobe.png) |
+| ![studio a](games/03-floor-is-disappearing/media/05-gameplay-studio-a.png) | ![noodle](games/03-floor-is-disappearing/media/07-gameplay-noodle-sweep.png) | ![rooftop](games/03-floor-is-disappearing/media/09-gameplay-rooftop.png) |
+| ![round over](games/03-floor-is-disappearing/media/11-round-over.png) | ![victory](games/03-floor-is-disappearing/media/15-victory.png) | ![replay](games/03-floor-is-disappearing/media/16-fail-replay.png) |
+
+Video: [`media/gameplay.mp4`](games/03-floor-is-disappearing/media/gameplay.mp4) · game README: [README](games/03-floor-is-disappearing/README.md) · loop log: [PLAN.md](games/03-floor-is-disappearing/PLAN.md) · diversity: [contact sheet](docs/diversity/contact-sheet.jpg), [REVIEW.md](docs/diversity/REVIEW.md).
+
+**What's in it**
+- **12 episodes in 3 sets** (Studio A squares, Studio B hexagons, Rooftop special), 4–12 contestants, 1–3 rounds with elimination quotas. A new idea every episode or two: flashing tiles, tiles that crack when you stand still, a shrinking floor, bounce tiles, hexagons, a spinning pool-noodle sweeper, a second floor below, wind gusts, then mixes.
+- **AI contestants** that plan routes over the tiles (walking + running jumps), bump each other, showboat to the crowd and panic as the floor runs out. Sudden death pulls the floor from anyone standing still.
+- **Feel:** coyote time, jump buffer, variable jump, bumps with stagger, camera shake, slow-motion eliminations and a slow-mo replay when you fall, confetti cannons, crowd cheers/"oooh", haptics, a show band that gets faster in sudden death.
+- **Wardrobe:** 8 original costumes bought with coins (two also need applause). **Applause meter:** Clap = win, Cheer = coin goal, Standing ovation = big coin goal.
+- **Screens:** test-card splash, menu, episode guide, wardrobe, settings (Low/Medium/High, music, sound, vibration, camera speed, button size/opacity), rules, first-play tutorial, intro crane shot, countdown, pause, win and lose results. Android: landscape, fullscreen, back button, auto-pause.
+- **Performance:** starts on **Medium** (1× CSS pixels, never 2×), thin-instanced tiles/pit/crowd, merged faces; drops to Low once if a phone stays under 30 FPS.
+
+**How to play:** drag on the left to move, swipe on the right to look, yellow button to jump. Step off pink flashing tiles, keep moving, bump rivals, be the last bean standing.
+
+**What was tested**
+- `npm run sim` (real game logic, autopilot acting at browser pace): wins episode 1 in 12/12 seeds; every episode is winnable (Noodle Sweep is the hardest, 7/12).
+- Headless touch test (`tools/capture-03-floor-is-disappearing.mjs`, part of *Test games*): every screen; real touch moved the bean 6.3 m, jumped 1.57 m and turned the camera; the autopilot driving the on-screen pad and JUMP **won episode 1** (CI: 22.8 s, Cheer); pause → settings → Low → resume; fail screen; save shows episode 2 unlocked; **no console errors**. CI: *Build APKs* and *Test games* green.
+- Screens checked at 844×390 (stills at 2×). Diversity test: Game 3 passes (see REVIEW.md).
+
+**Known issues:** not played on a real phone yet (FPS unknown; CI uses software rendering); the video is silent (sound is synthesized live in the game); the Rooftop set can look a bit washed out from the high camera; Games 1 and 2 still look alike — their redesigns are scheduled today.
 
 ### Dec 6, 2026 (night) — Game 2: Ball Run 3D ✅ (built a day early)
 

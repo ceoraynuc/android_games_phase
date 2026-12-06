@@ -30,7 +30,8 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(res);
 });
-await new Promise((r) => server.listen(4634, r));
+const PORT = Number(arg('port', 4634));
+await new Promise((r) => server.listen(PORT, r));
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 
 const APPL = { 1: 3, 2: 2, 3: 3, 4: 2, 5: 3, 6: 1, 7: 2, 8: 3 };
@@ -50,7 +51,7 @@ async function open(saveData, { dsf = DSF, quality = 'high', seed } = {}) {
     const st = window.setTimeout;
     window.setTimeout = (fn, ms, ...a) => st(fn, (ms || 0) / window.__tscale, ...a);
   }, [saveData, seed]);
-  await page.goto('http://localhost:4634/index.html');
+  await page.goto(`http://localhost:${PORT}/index.html`);
   await page.waitForSelector('[data-testid=play]', { timeout: 120000 });
   await page.waitForTimeout(1800);
   const cdp = await ctx.newCDPSession(page);
@@ -94,7 +95,7 @@ async function driver(page, on) {
 
 const st = (page) => page.evaluate(() => window.__game.debugState());
 const step = (page, n) => page.evaluate((n) => window.__step(n), n);
-async function shot(page, name) { await page.screenshot({ path: path.join(out, name + '.png') }); console.log('still', name); }
+async function shot(page, name) { await page.screenshot({ path: path.join(out, name + '.png'), timeout: 180000 }); console.log('still', name); }
 async function untilLive(page, maxFrames = 400) { for (let i = 0; i < maxFrames; i += 10) { await step(page, 10); const s = await st(page); if (s.phase === 'live' && s.state === 'playing') return true; } return false; }
 async function enterEpisode(S, n, { skipIntro = true } = {}) {
   await S.page.evaluate((n) => window.__game.start(n), n);
@@ -169,9 +170,9 @@ async function stills() {
     await enterEpisode(S, 5); await driver(S.page, true); await untilLive(S.page);
     await step(S.page, 150);
     await driver(S.page, false);
-    await S.page.evaluate(() => { const m = window.__game.match, b = m.player; for (const t of m.arena.tiles) if (Math.hypot(t.x - b.x, t.z - b.z) < 2.6) { t.state = 'warn'; t.cause = 'flash'; t.warnT = 0; t.warnDur = 0.5; } });
-    for (let i = 0; i < 40; i++) { await step(S.page, 2); const s = await st(S.page); if (s.state === 'result') break; }
-    await step(S.page, 14); await shot(S.page, '16-fail-replay');
+    await S.page.evaluate(() => { const g = window.__game, m = g.match, b = m.player; g.controls.reset(); for (const t of m.arena.tiles) if (Math.hypot(t.x - b.x, t.z - b.z) < 2.6) { t.state = 'warn'; t.cause = 'flash'; t.warnT = 0.6; t.warnDur = 0.7; } });
+    for (let i = 0; i < 60; i++) { await step(S.page, 2); const s = await st(S.page); if (s.state === 'result') break; }
+    await step(S.page, 10); await shot(S.page, '16-fail-replay');
     await step(S.page, 90); await shot(S.page, '17-fail');
     await S.ctx.close();
   }

@@ -23,8 +23,8 @@ export const THEMES = {
     tiles: ['#4C8DFF', '#FFF7E8', '#FF6FB5'], fog: null,
   },
   sky: {
-    clear: '#FFD9B0', hemiSky: '#FFF4E6', hemiGround: '#F3A47E', hemi: 0.78, key: '#FFE2B8', keyI: 1.15, rim: '#FF9CCB', rimI: 0.5,
-    wallTop: null, wallBottom: null, stands: '#FFF7E8', standsTrim: '#FF6FB5', cone: '#FFF4D0', pillarA: '#6BD36B', pillarB: '#FFF7E8',
+    clear: '#FFD9B0', hemiSky: '#FFF4E6', hemiGround: '#B97A8E', hemi: 0.66, key: '#FFD9A8', keyI: 1.1, rim: '#FF9CCB', rimI: 0.55,
+    wallTop: null, wallBottom: null, stands: '#5B6FD8', standsTrim: '#FFD43B', cone: '#FFF4D0', pillarA: '#6BD36B', pillarB: '#FFF7E8',
     tiles: ['#FFF7E8', '#FFD43B', '#A6E8C8', '#FFF7E8', '#FF9CCB', '#FFD43B', '#A6E8C8'], fog: '#FFD9B0',
   },
 };
@@ -62,7 +62,7 @@ export class Studio {
     this.hemi.diffuse = C3(th.hemiSky); this.hemi.groundColor = C3(th.hemiGround); this.hemi.intensity = th.hemi; this.hemi.specular = new Color3(0.15, 0.15, 0.15);
     this.key.diffuse = C3(th.key); this.key.intensity = th.keyI; this.key.specular = new Color3(0.9, 0.9, 0.9);
     this.rimL.diffuse = C3(th.rim); this.rimL.intensity = th.rimI;
-    if (th.fog) { s.fogMode = 2; s.fogDensity = 0.004; s.fogColor = C3(th.fog); } else s.fogMode = 0;
+    if (th.fog) { s.fogMode = 2; s.fogDensity = 0.0018; s.fogColor = C3(th.fog); } else s.fogMode = 0;
     const R = Math.max(14, arenaRadius + 3.5);
     this.R = R;
     const add = (m) => { m.parent = root; return m; };
@@ -296,7 +296,7 @@ export class Studio {
     }
     // rooftop deck below the pit
     const deck = MeshBuilder.CreateCylinder('deck', { diameter: (this.R + 12) * 2, height: 2, tessellation: 48 }, s);
-    deck.parent = root; deck.position.y = PIT_Y - 2; deck.material = plastic(s, 'deckM', '#E9D9C8', { rim: 0.05 });
+    deck.parent = root; deck.position.y = PIT_Y - 2; deck.material = plastic(s, 'deckM', '#7A5C86', { rim: 0.05 });
     // wind pennants on the pillars are handled by the game (they follow the wind)
   }
 

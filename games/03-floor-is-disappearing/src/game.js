@@ -625,7 +625,7 @@ export class Game {
     const p = b._podium; if (!p) return;
     this._podiumT = (this._podiumT || 0) + 1 / 60;
     bv.setVisible(true);
-    const fake = { x: p.x, y: p.y + (p.rank === 0 ? Math.abs(Math.sin(this.t * 4)) * 0.35 : 0), z: p.z, vx: 0, vy: 0, vz: 0, onGround: true, alive: true, yaw: Math.PI, landV: 0 };
+    const fake = { x: p.x, y: p.y + (p.rank === 0 ? Math.abs(Math.sin(this.t * 4)) * 0.16 : 0), z: p.z, vx: 0, vy: 0, vz: 0, onGround: true, alive: true, yaw: Math.PI, landV: 0 };
     bv.update(fake, null, 1 / 60, this.t, { celebrate: p.rank === 0, faceYaw: Math.PI, hideMarker: true });
     if (p.rank > 0) { bv.parts.arms[0].rotation.x = -0.4 + Math.sin(this.t * 6 + p.rank) * 0.3; bv.parts.arms[1].rotation.x = 0.2; }
   }

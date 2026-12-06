@@ -38,3 +38,27 @@ frozen materials, Medium default.
   contestants showboat (wave to the crowd) and panic as the floor runs out or the round drags on.
   Result (`npm run sim`, 8 seeds): Ep 1 7/8 (12 seeds: 11/12), Ep 2 7/8, two-floor episodes 6–8/8,
   hardest (Shrink Ray, Noodle Sweep, Grand Finale) 2–3/8 for the bot.
+- **Loop 1b (sim, browser-paced):** the browser autopilot acts once per rendered frame, so the sim
+  got `AI_EVERY=2.5`. At that pace Ep 1 dropped to 15/24: rounds dragged on until the floor was gone
+  and the last bean standing was luck. Fix: sudden death pulls the floor from anyone standing still,
+  clumsy contestants notice warnings later and showboat more as panic rises, Ep 1 became a single
+  last-bean round with 3 rivals, the noodle became a nudge near its hub (it used to carry beans off
+  the floor), coin goals re-based on the sim. Result (12 seeds, browser pace): Ep 1 12/12 (24/24
+  on the full-rate sim), Ep 2–5, 7, 8 12/12, Noodle Sweep 7/12 (the spike), others 9–11/12.
+- **Loop 2 (3D + UI):** studio, beans, tiles, UI and audio built; first screenshots reviewed.
+  Problems found and fixed: stands were solid discs (now lathed steps), the CSS reset beat the
+  sticker buttons (moved to `:where()`), the LED wall was mirrored, the first draw-call count was
+  125 for 4 beans (faces/hats merged into vertex-coloured meshes, single-mesh coins, one instanced
+  blob shadow: 71), the intro showed an empty set (new materials were not compiled yet; the intro
+  now waits for `executeWhenReady`), disposing a contestant also disposed the shared hat/face
+  materials, the win screen was overwritten by a "lost" event when the podium replaced the floor,
+  setTimeout-based flow broke with a stepped clock (now game-clock timers), no sweeper model
+  (inflatable pool noodle + hub added), Studio B looked like Studio A (navy stands, blue walls),
+  pillars blocked the camera (they fade when in the way), the player was hard to find (yellow halo
+  + marker), countdown overlapped the round card.
+- **Loop 2 test:** headless test locally `ok:true` — real touch moved the bean 6.3 m, jumped 1.57 m,
+  swipe turned the camera; the touch-driven autopilot won episode 1 (27.5 s, 4 coins, Cheer);
+  pause → Low → resume; fail screen; save shows episode 2 unlocked; no console errors.
+- **Performance:** Medium at 844×390: ~70 draw calls with 4 contestants (tiles 1–2, pit 1, crowd 1,
+  blob shadows 1), ~110 with 12. CI/software rendering is ~3–4 FPS so FPS on phones is not measured
+  here; Medium starts at 1× CSS pixels (never 2×) and drops to Low once if a phone stays under 30 FPS.
