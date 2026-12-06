@@ -16,6 +16,7 @@ for (const ep of EPISODES) {
   const losses = [];
   for (let s = 1; s <= seeds; s++) {
     const m = new Match(ep.n, { seed: s * 7919 + ep.n, autopilot: true });
+    m.aiEvery = Number(process.env.AI_EVERY || 1);
     let steps = 0, roundStart = 0, lastRound = 0;
     while (!m.result && steps < 60 * 400) {
       m.step(DT); steps++;

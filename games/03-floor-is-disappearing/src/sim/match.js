@@ -11,7 +11,7 @@ export const P = {
   maxSpeed: 6.2, accel: 48, airAccel: 22, stopDecel: 36,
   jumpV: 9.2, gravity: 25, fallMul: 1.25, cutMul: 0.5,
   coyote: 0.1, buffer: 0.13, bounceV: 14,
-  armY: 0.45, armR: 0.35, hubR: 0.85,
+  armY: 0.36, armR: 0.28, hubR: 0.85,
 };
 const NO_INPUT = { x: 0, z: 0, jump: false, jumpHeld: false };
 export const PRESS = 0.5;       // seconds of standing before a tile cracks
@@ -113,7 +113,12 @@ export class Match {
     this.time += dt; this.roundT += dt;
     { let n = 0; for (const t of this.arena.tiles) if (t.state === 'solid') n++;
       this.panic = Math.max(0, Math.min(1, Math.max(1 - n / (this.arena.tiles.length * 0.6), (this.roundT - 10) / 18))); }
-    for (const b of this.beans) if (b.alive && (!b.isPlayer || this.autopilot)) this._ai(b, dt);
+    for (const b of this.beans) {
+      if (!b.alive || (b.isPlayer && !this.autopilot)) continue;
+      // aiEvery: the test autopilot in the browser only acts once per rendered frame
+      if (b.isPlayer && this.aiEvery > 1) { this._aiAcc = (this._aiAcc || 0) + 1; if (this._aiAcc < this.aiEvery) continue; this._aiAcc -= this.aiEvery; this._ai(b, dt * this.aiEvery); continue; }
+      this._ai(b, dt);
+    }
     this._director(dt);
     this._windStep(dt);
     if (this.sweep) this.sweep.a = angWrap(this.sweep.a + this.sweep.w * dt);
@@ -196,6 +201,7 @@ export class Match {
   _physics(dt, frozenInput) {
     const A = this.arena;
     for (const b of this.beans) {
+      if (this.result === 'won' && b.isPlayer) continue; // the winner is on the podium now
       if (!b.alive) { if (b.y > A.lowestY() - 30) { b.vy -= P.gravity * dt; b.y += b.vy * dt; b.x += b.vx * dt; b.z += b.vz * dt; } continue; }
       if (b.stagger > 0) b.stagger -= dt;
       const inp = (frozenInput && b.onGround) || b.stagger > 0 ? NO_INPUT : b.input;
@@ -313,15 +319,18 @@ export class Match {
         const nx = -sa * dir, nz = ca * dir;
         const dp = lim - perp * dir;                  // how far to move along the push direction
         b.x += nx * dp; b.z += nz * dp;
-        const kick = Math.abs(sideVel) * 0.9 + 2.4;
+        // near the hub the arm is slow and just nudges; out at the tips it bats you away
+        const as = Math.abs(sideVel);
+        const kick = as * 0.75 + 0.8;
         b.vx = nx * kick; b.vz = nz * kick;
-        if (b.onGround) { b.vy = 3.4; b.onGround = false; b.tile = null; }
+        if (b.onGround && as > 4) { b.vy = 2.2; b.onGround = false; b.tile = null; }
         if (b.bumpT <= 0) { b.bumpT = 0.5; this.events.push({ type: 'swept', bean: b }); }
       }
     }
   }
 
   _eliminate(b) {
+    if (this.result) { if (!b.isPlayer || this.result === 'lost') b.alive = false; return; } // the show is over
     b.alive = false;
     b.place = this.alive.length + 1;
     b.elimT = this.time;
@@ -381,10 +390,10 @@ export class Match {
       if (ai.distracted > 0) {
         ai.distracted -= dt;
         const t = b.tile;
-        const panic = !b.onGround || (t && t.state === 'warn' && t.warnDur - t.warnT < 0.2 + sk * 0.5);
+        const panic = !b.onGround || (t && t.state === 'warn' && t.warnDur - t.warnT < 0.06 + sk * 0.5);
         if (!panic) { b.input.x = b.input.z = 0; b.input.jumpHeld = false; b.waving = true; return; }
         ai.distracted = 0; ai.think = 0;
-      } else if (b.onGround && rng() < (1 - sk) * dt * 0.35) ai.distracted = 0.8 + rng() * 1.4;
+      } else if (b.onGround && rng() < (1 - sk) * dt * (0.3 + this.panic * 0.9)) ai.distracted = 0.8 + rng() * 1.4;
       b.waving = false;
     }
     const curWarn = b.onGround && b.tile && b.tile.state === 'warn';
@@ -452,7 +461,7 @@ export class Match {
         if (rel > Math.PI / 2) rel -= Math.PI; if (rel < -Math.PI / 2) rel += Math.PI;
         const tHit = rel / this.sweep.w;
         const want = pro ? 0.17 : 0.18 + ai.sweepJitter;
-        if (tHit > 0 && tHit < want + 0.03 && tHit > want - 0.06) jump = true;
+        if (tHit > 0 && tHit < want + (pro ? 0.05 : 0.03) && tHit > want - (pro ? 0.09 : 0.06)) jump = true;
       }
     }
     if (!pro && b.onGround && panic > 0.2 && rng() < panic * dt * 0.5) jump = true; // panic hop
