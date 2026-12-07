@@ -37,7 +37,7 @@ _Each night's build adds an entry here: what was built, what works, what's left,
 | ![lily pond](games/04-mini-golf-world/media/07-gameplay-lily-pond.png) | ![crystal arms](games/04-mini-golf-world/media/09-gameplay-crystal-arms.png) | ![island](games/04-mini-golf-world/media/10-gameplay-island-green.png) |
 | ![victory](games/04-mini-golf-world/media/15-victory.png) | ![fail](games/04-mini-golf-world/media/16-fail.png) | ![tournament](games/04-mini-golf-world/media/17-tournament.png) |
 
-Video: [`media/gameplay.mp4`](games/04-mini-golf-world/media/gameplay.mp4) · game README (holes table): [README](games/04-mini-golf-world/README.md) · loop log: [PLAN.md](games/04-mini-golf-world/PLAN.md) · diversity: [contact sheet](docs/diversity/contact-sheet.jpg), [REVIEW.md](docs/diversity/REVIEW.md).
+Video (58 s, autopilot putting through the touch layer with human-like misses): [`media/gameplay.mp4`](games/04-mini-golf-world/media/gameplay.mp4) · game README (holes table): [README](games/04-mini-golf-world/README.md) · loop log: [PLAN.md](games/04-mini-golf-world/PLAN.md) · diversity: [contact sheet](docs/diversity/contact-sheet.jpg), [REVIEW.md](docs/diversity/REVIEW.md).
 
 **What's in it**
 - **18 hand-designed holes in 2 courses of 9** (spec: nine holes, course selection, scorecard, final tournament results), a new idea every hole: bank shots, slopes up to raised greens, springy mushroom bumpers, a tree mill, a one-plank bridge, ledges, rolling logs, crystal glass, fairy rings that push the ball, bog moss, a sinking stone gate, crystal arms, an island green, stairs of ledges. Finishing Course I opens Course II.
