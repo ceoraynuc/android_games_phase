@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "touchOk": true,
+  "pauseOk": true,
+  "won": true,
+  "runRes": {
+    "win": true,
+    "strokes": 2,
+    "par": 2,
+    "clover": 2,
+    "hole": "hollow-1"
+  },
+  "failOk": true,
+  "unlocked": [
+    3,
+    0
+  ],
+  "errors": []
+}
