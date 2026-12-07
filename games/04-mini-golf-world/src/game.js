@@ -86,7 +86,15 @@ export class Game {
     this.camYaw = this.aimYaw; this.camPitch = 0.42;
     this.pip.pos.set(this.ball.x + 0.5, this.ball.y + 0.8, this.ball.z);
     if (menu) { this.state = 'menu'; return; }
-    this.startIntro();
+    // build first, fly second: new shaders compile while the title card is up
+    this.state = 'loading'; this.introT = 0; this._skipIntro = false;
+    this.ui.showIntro(this.def, COURSES[this.ci]);
+    const token = (this._loadToken = (this._loadToken || 0) + 1);
+    this.scene.executeWhenReady(() => {
+      if (this.state !== 'loading' || token !== this._loadToken) return;
+      this.startIntro();
+      if (this._skipIntro) { this._skipIntro = false; this.endIntro(); }
+    });
   }
 
   computeNext() {
@@ -130,10 +138,11 @@ export class Game {
 
   startIntro() {
     this.state = 'intro'; this.introT = 0; this.timeScale = 1;
-    this.ui.showIntro(this.def, COURSES[this.ci]);
+    if (!this.ui.layer.querySelector('.intro-card')) this.ui.showIntro(this.def, COURSES[this.ci]);
     this.audio.setMusic(1);
   }
   endIntro() {
+    if (this.state === 'loading') { this._skipIntro = true; return; }
     if (this.state !== 'intro') return;
     this.ui.showHud(this.def, COURSES[this.ci], this.save.settings);
     if (!this.save.data.tutorialDone && this.ci === 0 && this.hi === 0) {
@@ -282,7 +291,7 @@ export class Game {
       case 'paused': this.resume(); return true;
       case 'pauseSettings': this.ui.on.back(); return true;
       case 'aim': case 'roll': case 'splash': case 'wait': case 'tutorial': this.pause(); return true;
-      case 'intro': this.endIntro(); return true;
+      case 'intro': case 'loading': this.endIntro(); return true;
       default: this.showMenu(); return true;
     }
   }
@@ -424,15 +433,15 @@ export class Game {
       yaw = this.clock * 0.07 + 0.6; pitch = 0.4; dist = this.fit * 0.8 + 2.5;
       const right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
       tgt = this.center.add(right.scale(-this.fit * 0.32)); tgt.y = 0.2;
-    } else if (this.state === 'intro') {
-      this.introT += dt;
+    } else if (this.state === 'intro' || this.state === 'loading') {
+      if (this.state === 'intro') this.introT += dt;
       const T = 3.6, f = smooth(Math.min(1, this.introT / T));
       const aY = this.aimYaw;
       const A = { t: this.center.clone(), yaw: aY + 0.9, pitch: 0.82, dist: this.fit * 0.7 + 2 };
       const B = { t: new Vector3(b.x, b.y + 0.15, b.z).add(new Vector3(Math.sin(aY), 0, Math.cos(aY)).scale(0.8)), yaw: aY, pitch: 0.42, dist: ZOOMS[1] };
       tgt = Vector3.Lerp(A.t, B.t, f); yaw = A.yaw + (B.yaw - A.yaw) * f; pitch = A.pitch + (B.pitch - A.pitch) * f; dist = A.dist + (B.dist - A.dist) * f;
       this.camYaw = yaw;
-      if (this.introT > T + 0.6) this.endIntro();
+      if (this.state === 'intro' && this.introT > T + 0.6) this.endIntro();
     } else if (this.survey && (this.state === 'aim' || this.state === 'roll')) {
       tgt = this.center.clone(); yaw = this.camYaw; pitch = 1.12; dist = this.fit * 0.85 + 2.2;
     } else if (this.state === 'sunk' || (this.state === 'result' && this.resultHoled)) {
@@ -452,7 +461,7 @@ export class Game {
     }
     const eye = tgt.add(new Vector3(-Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, -Math.cos(yaw) * Math.cos(pitch) * dist));
     const ground = C.surface(eye.x, eye.z); if (isFinite(ground)) eye.y = Math.max(eye.y, ground + 0.35);
-    const k = this.state === 'intro' || this.state === 'menu' ? 1 : 1 - Math.exp(-dt * (this.state === 'roll' ? 6 : 6));
+    const k = this.state === 'intro' || this.state === 'loading' || this.state === 'menu' ? 1 : 1 - Math.exp(-dt * (this.state === 'roll' ? 6 : 6));
     this.camEye.addInPlace(eye.subtract(this.camEye).scale(k));
     this.camTarget.addInPlace(tgt.subtract(this.camTarget).scale(k));
     this.cam.position.copyFrom(this.camEye);

@@ -2,6 +2,25 @@
 
 Contact sheet: [`contact-sheet.jpg`](contact-sheet.jpg) (built by `python3 docs/diversity/make_sheet.py`).
 
+## Dec 8, 2026 — after Game 4 (Mini Golf World)
+
+Rows: 1 Lava Escape 3D (v3), 2 Ball Run 3D (Dec 6 build), 3 Floor Is Disappearing, 4 Mini Golf World.
+
+| Question | Answer |
+|---|---|
+| Can I tell which game this is without the title? | **Game 4: yes.** Vellum book pages with ink, a honey ribbon bookmark, a luggage-tag HUD with tally marks, a forest clearing at golden hour or crystal ruins by moonlight. Nothing in it looks like rows 1–3. |
+| Different world? | Yes: enchanted forest / moonlit lake ruins seen from a low putting camera, vs lava islands, sky tracks and a TV studio. |
+| Different characters/objects? | Yes: a pearl golf ball, Pip the sprite caddie, toadstools, a tree mill, crystal arms, a frog. No shared model. |
+| Different UI and menus? | Yes: no icon-button row, no pills, no stars, no buzzer. Contents page with dot leaders, course book with ink maps of each hole, circled choices in settings, a leather pause cover, scorecard result page, pressed-clover rating. Fraunces + Quicksand (no other game uses them). |
+| Different atmosphere? | Yes: calm and warm (harp, flute, birdsong) or hushed (celesta, crickets, chimes). The only game whose palette is soft and low-contrast. |
+| Separate store products? | Game 4 vs 1–3: yes. Rows 1 and 2 still read as one kit (see Dec 7). |
+
+**Verdict:** Game 4 passes; it is not a recolour of any other game.
+Weak spots to watch in Game 4: from a distance the Course I fairway is a plain bright green
+(its detail only shows up close), and the Turning Tree shot is mostly tree trunk.
+Rows 1 and 2: the Dec 7 redesign runs for Lava Escape and Ball Run left no commits in the repo, so
+they still look alike; they need redesigning before the Dec 15 full test.
+
 ## Dec 7, 2026 — after Game 3 (Floor Is Disappearing)
 
 Rows: 1 Lava Escape 3D (v3), 2 Ball Run 3D (Dec 6 build), 3 Floor Is Disappearing.

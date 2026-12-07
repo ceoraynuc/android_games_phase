@@ -3,7 +3,7 @@
 // Course II "Crystal Mere": moonlight, violet horizon, stars, a still lake.
 import {
   Color3, Color4, Vector3, Mesh, MeshBuilder, StandardMaterial, ShaderMaterial, Effect, HemisphericLight,
-  DirectionalLight, ShadowGenerator, DefaultRenderingPipeline, VolumetricLightScatteringPostProcess,
+  DirectionalLight, ShadowGenerator, DefaultRenderingPipeline,
   GlowLayer, VertexData, ImageProcessingConfiguration, TransformNode,
 } from '@babylonjs/core';
 import { meadowTex } from './textures.js';
@@ -204,16 +204,6 @@ export class Environment {
       p.depthOfFieldEnabled = true; p.depthOfFieldBlurLevel = 0; p.depthOfField.fStop = 7; p.depthOfField.focalLength = 38; p.depthOfField.focusDistance = 4000;
       p.imageProcessingEnabled = false;
       this.pipeline = p;
-      if (!this.T.night) {
-        const sunMesh = MeshBuilder.CreateSphere('sunDisc', { diameter: 14, segments: 8 }, scene);
-        const sd = new Vector3(...this.T.sunDir).normalize();
-        sunMesh.position = sd.scale(-150); sunMesh.isPickable = false;
-        const smat = new StandardMaterial('sunDiscM', scene); smat.emissiveColor = c3('#fff0c0'); smat.disableLighting = true; smat.fogEnabled = false; sunMesh.material = smat;
-        sunMesh.applyFog = false;
-        const gr = new VolumetricLightScatteringPostProcess('godrays', 0.5, cam, sunMesh, 60, 1, scene.getEngine(), false, scene);
-        gr.exposure = 0.07; gr.decay = 0.95; gr.weight = 0.4; gr.density = 0.8;
-        this.godrays = gr; this.sunMesh = sunMesh;
-      }
       const gl = new GlowLayer('glow', scene, { mainTextureRatio: 0.35, blurKernelSize: 24 });
       gl.intensity = this.T.night ? 0.42 : 0.22;
       for (const m of this.glowMeshes || []) gl.addIncludedOnlyMesh(m);

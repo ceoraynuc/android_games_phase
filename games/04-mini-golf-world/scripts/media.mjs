@@ -60,11 +60,12 @@ async function enter(page, ci, hi) {
   await page.evaluate(([c, h]) => window.__game.start(c, h), [ci, hi]);
   await step(page, 2);
   await page.evaluate(() => window.__game.endIntro());
-  await step(page, 45);
+  for (let i = 0; i < 300; i++) { await page.waitForTimeout(60); await step(page, 1); if ((await st(page)).state === 'aim') break; }
+  await step(page, 40);
 }
 // autopilot driver through pointer events; hold=true keeps the drag (for an aiming still)
-async function driver(page, on, { hold = false } = {}) {
-  await page.evaluate(([on, hold]) => {
+async function driver(page, on, { hold = false, human = false } = {}) {
+  await page.evaluate(([on, hold, human]) => {
     const g = window.__game, cv = g.engine.getRenderingCanvas();
     if (window.__driver) { g.scene.onBeforeRenderObservable.remove(window.__driver); window.__driver = null; }
     if (!on) return;
@@ -73,7 +74,11 @@ async function driver(page, on, { hold = false } = {}) {
     window.__driver = g.scene.onBeforeRenderObservable.add(() => {
       if (g.state !== 'aim') { if (down) { ev('pointerup', 0, 0); down = false; } plan = null; return; }
       const R = cv.getBoundingClientRect();
-      if (!plan) { plan = g.autoPlan(); held = 0; plan.at = Math.max(plan.at, g.holeTime + 0.6); }
+      if (!plan) {
+        plan = g.autoPlan(); held = 0; plan.at = Math.max(plan.at, g.holeTime + 0.6);
+        // human-like first putts: a little off line and pace (seeded per hole), later putts steady
+        if (human && g.strokes === 0 && plan.expect !== 'cup' ? false : human && g.strokes < 1) { const k = (g.ci * 9 + g.hi) * 0.77; plan.yaw += Math.sin(k * 3.1) * 0.06; plan.power *= 1 + Math.cos(k * 2.3) * 0.1; }
+      }
       const x0 = R.left + R.width / 2, y0 = R.top + R.height * 0.55;
       if (!down) { ev('pointerdown', x0, y0); down = true; plan.yaw0 = g.camYaw; }
       held = Math.min(1, held + 0.08);
@@ -81,7 +86,7 @@ async function driver(page, on, { hold = false } = {}) {
       ev('pointermove', x0 - Math.sin(a) * Lp, y0 + Math.cos(a) * Lp);
       if (!hold && held >= 1 && g.holeTime >= plan.at - 1e-6) { ev('pointerup', x0 - Math.sin(a) * Lp, y0 + Math.cos(a) * Lp); down = false; plan = null; }
     });
-  }, [on, hold]);
+  }, [on, hold, human]);
 }
 async function untilState(page, fn, max = 900, chunk = 6) { for (let i = 0; i < max; i += chunk) { await step(page, chunk); const s = await st(page); if (fn(s)) return s; } return st(page); }
 
@@ -95,7 +100,7 @@ async function stills() {
   if (want('book2')) { await p.evaluate(() => { const g = window.__game; g.ui.on.bookCourse('1'); g.ui.on.pick('2'); }); await step(p, 20); await p.waitForTimeout(600); await shot(p, '02b-course-book-mere'); }
   if (want('settings')) { await p.evaluate(() => window.__game.ui.on.settings()); await step(p, 10); await p.waitForTimeout(500); await shot(p, '03-settings'); }
   if (want('howto')) { await p.evaluate(() => window.__game.ui.on.howto()); await step(p, 10); await p.waitForTimeout(500); await shot(p, '03b-how-to-putt'); }
-  if (want('intro')) { await p.evaluate(() => window.__game.start(0, 4)); await step(p, 50); await p.waitForTimeout(900); await shot(p, '04-intro'); }
+  if (want('intro')) { await p.evaluate(() => window.__game.start(0, 4)); for (let i = 0; i < 300; i++) { await p.waitForTimeout(60); await step(p, 1); if ((await st(p)).state === 'intro') break; } await step(p, 40); await p.waitForTimeout(900); await shot(p, '04-intro'); }
   const plays = [
     ['aim', 0, 2, '05-gameplay-aiming-toadstool-steps', 'aim'],
     ['mill', 0, 4, '06-gameplay-turning-tree', 'roll'],
@@ -156,9 +161,11 @@ async function video() {
   const holes = [[0, 2], [0, 4], [0, 5], [1, 4], [1, 5]];
   for (const [ci, hi] of holes) {
     await p.evaluate(([c, h]) => window.__game.start(c, h), [ci, hi]);
+    for (let i = 0; i < 300; i++) { await p.waitForTimeout(60); if ((await st(p)).state === 'intro') break; }
     await grab(75); // intro flyover
     await p.evaluate(() => window.__game.endIntro());
-    await driver(p, true);
+    for (let i = 0; i < 100; i++) { if ((await st(p)).state === 'aim') break; await p.waitForTimeout(50); await step(p, 1); }
+    await driver(p, true, { human: true });
     for (let i = 0; i < 900; i++) { await grab(1); const s = await st(p); if (s.state === 'result') break; if (n > 1750) break; }
     await driver(p, false);
     await grab(55); // result page

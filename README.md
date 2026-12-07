@@ -11,7 +11,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 | 1 | Lava Escape 3D | ✅ v3 Dec 6: story mode, 30 levels | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
 | 2 | Ball Run 3D | ✅ built Dec 6: 15 levels, 8 balls | Dec 6, 2026 | [`games/02-ball-run-3d/`](games/02-ball-run-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) |
 | 3 | Floor Is Disappearing | ✅ built Dec 7: 12 episodes, 3 sets, 8 costumes | Dec 7, 2026 | [`games/03-floor-is-disappearing/`](games/03-floor-is-disappearing/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/03-floor-is-disappearing) |
-| 4 | Mini Golf World | 🚧 in progress Dec 8 | Dec 8, 2026 | [`games/04-mini-golf-world/`](games/04-mini-golf-world/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) |
+| 4 | Mini Golf World | ✅ built Dec 8: 18 holes in 2 courses | Dec 8, 2026 | [`games/04-mini-golf-world/`](games/04-mini-golf-world/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) |
 | 5 | Tower Climber | ⏳ Planned (Dec 10) | — | `games/05-tower-climber/` | — |
 | 6 | Treasure Island | ⏳ Planned (Dec 11) | — | `games/06-treasure-island/` | — |
 | 7 | Crazy Parking 3D | ⏳ Planned (Dec 12) | — | `games/07-crazy-parking-3d/` | — |
@@ -24,6 +24,37 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 ## Build log
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
+
+### Dec 8, 2026 (night) — Game 4: Mini Golf World ✅ (built a day early)
+
+**APK:** [Release `04-mini-golf-world`](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) → `04-mini-golf-world.apk` (debug APK, 6.6 MB, built by GitHub Actions). App ID `com.ceoraynuc.games.minigolfworld`.
+
+**Art direction — its own identity ("The Hollow Storybook", stylised fantasy):** you putt on the pages of an old book. Course I, *Mushroom Hollow*, is a forest clearing at golden hour (velvet fairways, lathed wooden rails, giant toadstools, a tree whose branches turn like a mill, a lily pond with a frog). Course II, *Crystal Mere*, is moonlit fairy ruins on a still lake (moonstone kerbs, glowing violet crystals, fast crystal-glass lanes, bog moss, a stone gate, crystal arms). Pip, a firefly-sized sprite caddie, flies beside the ball. The UI is the book itself: vellum pages with ink, a **contents page** as the menu, a **honey ribbon bookmark** as the Play button, a **course book** (ink map of each hole + scorecard rows) as level select, a **luggage-tag HUD** with strokes as **tally marks**, a **power vial**, ink-stamp buttons, a **leather book cover** as pause, a **scorecard page** that turns in as the result, **pressed clover leaves** as the 3-step rating and a **tournament card** after hole 9. Fonts Fraunces + Quicksand; palette moss, fairy violet, petal, moonstone, honey. Harp/flute/birdsong by day, celesta/crickets/chimes by night. Nothing shared with Games 1–3 except the tech. Design doc: [`ART_DIRECTION.md`](games/04-mini-golf-world/ART_DIRECTION.md).
+
+| Menu | Course book | Aiming |
+|---|---|---|
+| ![menu](games/04-mini-golf-world/media/01-main-menu.png) | ![book](games/04-mini-golf-world/media/02-course-book.png) | ![aim](games/04-mini-golf-world/media/05-gameplay-aiming-toadstool-steps.png) |
+| ![lily pond](games/04-mini-golf-world/media/07-gameplay-lily-pond.png) | ![crystal arms](games/04-mini-golf-world/media/09-gameplay-crystal-arms.png) | ![island](games/04-mini-golf-world/media/10-gameplay-island-green.png) |
+| ![victory](games/04-mini-golf-world/media/15-victory.png) | ![fail](games/04-mini-golf-world/media/16-fail.png) | ![tournament](games/04-mini-golf-world/media/17-tournament.png) |
+
+Video: [`media/gameplay.mp4`](games/04-mini-golf-world/media/gameplay.mp4) · game README (holes table): [README](games/04-mini-golf-world/README.md) · loop log: [PLAN.md](games/04-mini-golf-world/PLAN.md) · diversity: [contact sheet](docs/diversity/contact-sheet.jpg), [REVIEW.md](docs/diversity/REVIEW.md).
+
+**What's in it**
+- **18 hand-designed holes in 2 courses of 9** (spec: nine holes, course selection, scorecard, final tournament results), a new idea every hole: bank shots, slopes up to raised greens, springy mushroom bumpers, a tree mill, a one-plank bridge, ledges, rolling logs, crystal glass, fairy rings that push the ball, bog moss, a sinking stone gate, crystal arms, an island green, stairs of ledges. Finishing Course I opens Course II.
+- **Putting physics** (240 Hz fixed step): rolling friction per surface, slopes, drops off ledges, rails, moving obstacles, cup capture with lip-outs, water = +1 stroke and the ball comes back; at par + 4 "the ink runs dry".
+- **Controls:** drag back anywhere low on the screen and let go (dotted aim line + power vial); drag the top band or two fingers to turn, pinch or the lens to zoom, the eye for a view of the whole hole.
+- **Feel:** intro flyover with a title card, camera that follows the roll, slow-motion sink with petals and sparkles, the flag lifts as the ball comes near, bumpers squash, the frog hops when you splash, wall taps, haptics, music that grows a drum when you are over par.
+- **Screens:** splash, contents menu, course book, settings (Low/Medium/High, music, sounds, vibration, aim dots, camera speed, button size and ink), how to putt, first-play tutorial from Pip, intro, HUD, pause, win/lose pages, tournament card. Android: landscape, fullscreen, back button, auto-pause.
+- **Performance:** starts on **Medium** (CSS pixels, never 2×); ~49 active meshes per frame (scenery thin-instanced); Low = lower resolution, no shadows/post; drops one level once if a phone stays under 28 FPS.
+
+**How to play:** pull back from the ball like a slingshot and let go; get the ball in the cup in as few strokes as you can. One clover leaf for holing out, two for par, three for under par.
+
+**What was tested**
+- `npm run sim`: the autopilot (real physics) holes every one of the 18 holes; with human-like aim/strength error (6 seeds) every hole is still holed, par-3 holes average 1.2–3.2 strokes and the course finales are the hardest.
+- Headless touch test (`tools/capture-04-mini-golf-world.mjs`, part of *Test games*): every screen; a real touch swipe turned the camera, a real drag-back putt moved the ball 3.7 m; pause → settings → Low → resume; the autopilot **holed out hole 1** through pointer drags (2 strokes, par, 2 leaves); "ink ran dry" fail page; save shows the next holes open; **no console errors**. CI: *Build APKs* and *Test games* green.
+- Screens checked at 844×390 on Low, Medium and High. Diversity test: Game 4 passes (see REVIEW.md).
+
+**Known issues:** not played on a real phone yet (FPS unknown; CI uses software rendering); the video is silent (all sound is synthesised live in the game); Games 1 and 2 still look alike (their Dec 7 redesign runs left no commits).
 
 ### Dec 7, 2026 (night) — Game 3: Floor Is Disappearing ✅ (built a day early)
 

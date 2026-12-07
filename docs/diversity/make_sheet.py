@@ -17,6 +17,7 @@ ROWS = [
     ('01-lava-escape-3d', 'Lava Escape 3D', ['01-main-menu.png', '03-gameplay-ember-steps.png', '06-gameplay-ch3-sinking-stones.png', '04-gameplay-ch2-twin-blades.png', '10-victory.png']),
     ('02-ball-run-3d', 'Ball Run 3D', ['01-main-menu.png', '05-gameplay-boost.png', '07-gameplay-sweeper.png', '09-gameplay-moving-platforms.png', '14-victory.png']),
     ('03-floor-is-disappearing', 'Floor Is Disappearing', ['01-main-menu.png', '05-gameplay-studio-a.png', '07-gameplay-noodle-sweep.png', '06-gameplay-crack.png', '15-victory.png']),
+    ('04-mini-golf-world', 'Mini Golf World', ['01-main-menu.png', '06-gameplay-turning-tree.png', '09-gameplay-crystal-arms.png', '05-gameplay-aiming-toadstool-steps.png', '15-victory.png']),
 ]
 CW, CH = 422, 195          # cell size (844x390 at half scale)
 LABEL = 150

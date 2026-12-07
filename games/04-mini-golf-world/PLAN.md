@@ -41,3 +41,32 @@ clock), performance (thin instances, merged static course, frozen materials, Med
   pull. With human-like error (±2.5°, ±6 %, 6 seeds): par-2/3 holes average 1.2–2.3, Crystal Arms
   3.2, Old Mill 5.0 with 5 water drops → its pond cut to one column → 3.3. Every hole holed by every
   seed.
+- **Loop 2 (3D + UI, first look):** fairway, cup surround, ponds and plank sides were invisible
+  (triangle winding) → fixed. Course I read as "pool-table felt at midday" → warmer low sun,
+  honey haze, yellow-green velvet turf, calmer meadow. Course II read as "daytime lavender"
+  (the lake reflected a bright sky) → darker navy lake, moonlit silver-blue turf, violet
+  crystals. Tall crystals stood in front of the tee camera → no tall props within 3.6 m of the
+  tee. Pip hovered on the aim line → moved beside the ball toward the hole.
+- **Loop 2 test:** headless test `ok:true` (camera swipe −0.48 rad, real drag-back putt moved
+  the ball 3.7 m, autopilot holed hole 1 through pointer drags in 2 strokes, fail page, save
+  shows hole 3 open). Playwright could not tap the swaying ribbon ("not stable") → the sway
+  moved to an inner cloth layer.
+- **Loop 3 (review of all 19 screens):** course book hid hole 9 (rows 36 px + footer) → 35 px
+  rows, totals moved to the chapter line; settings ran off the page → two columns; the ball
+  popped back onto the rim on the results page → stays in the cup; Pip was cropped on the
+  results camera → hovers beside the cup; clover leaves were thrown off by the press animation
+  (`transform-box` moved the rotation origin) → each leaf in its own rotated group; tutorial
+  button stretched full width; faceted canopies → rounder storybook blobs. Roll camera pulled
+  back so the ball stays in frame; the eye (survey) view fades the mill canopy.
+- **Loop 4 (High quality):** bloom + glow blew crystals and runes out to white and god rays
+  washed the intro → bloom threshold 0.8–0.9 / weight 0.16–0.28, glow 0.22–0.42, softer DOF,
+  god rays removed (cost on phones, little gain). The intro still showed a pale screen after a
+  course change: new shaders were compiling while the camera flew → the hole is built behind the
+  title card and the flyover starts only when `executeWhenReady` fires (skip still works).
+- **Loop 4 test:** headless `ok:true` again (now also pause → settings → Low → resume),
+  CI *Build APKs* + *Test games* green on the first push (APK 6.6 MB).
+- **Performance (measured headless, software GL):** ~49 active meshes per frame on every
+  quality (scenery, rail posts and aim dots are thin instances; one merged mesh per surface
+  type). Medium = CSS pixels, 1024 PCF shadows; Low = 1/1.4 resolution, no shadows, no post;
+  High = ≤1.5× pixels, 2048 shadows, FXAA, bloom, soft DOF, glow. Starts on Medium and drops a
+  level once if the first 5 s of aiming run under 28 FPS. Real-phone FPS not measured yet.
