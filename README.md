@@ -11,7 +11,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 | 1 | Lava Escape 3D | ✅ v3 Dec 6: story mode, 30 levels | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
 | 2 | Ball Run 3D | ✅ built Dec 6: 15 levels, 8 balls | Dec 6, 2026 | [`games/02-ball-run-3d/`](games/02-ball-run-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) |
 | 3 | Floor Is Disappearing | ✅ built Dec 7: 12 episodes, 3 sets, 8 costumes | Dec 7, 2026 | [`games/03-floor-is-disappearing/`](games/03-floor-is-disappearing/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/03-floor-is-disappearing) |
-| 4 | Mini Golf World | ⏳ Planned (Dec 9) | — | `games/04-mini-golf-world/` | — |
+| 4 | Mini Golf World | 🚧 in progress Dec 8 | Dec 8, 2026 | [`games/04-mini-golf-world/`](games/04-mini-golf-world/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) |
 | 5 | Tower Climber | ⏳ Planned (Dec 10) | — | `games/05-tower-climber/` | — |
 | 6 | Treasure Island | ⏳ Planned (Dec 11) | — | `games/06-treasure-island/` | — |
 | 7 | Crazy Parking 3D | ⏳ Planned (Dec 12) | — | `games/07-crazy-parking-3d/` | — |

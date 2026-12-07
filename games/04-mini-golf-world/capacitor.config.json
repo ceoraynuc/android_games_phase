@@ -1,0 +1,16 @@
+{
+  "appId": "com.ceoraynuc.games.minigolfworld",
+  "appName": "Mini Golf World",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#1d2a1f",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#1d2a1f",
+      "showSpinner": false
+    }
+  }
+}
