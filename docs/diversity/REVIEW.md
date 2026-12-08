@@ -2,6 +2,26 @@
 
 Contact sheet: [`contact-sheet.jpg`](contact-sheet.jpg) (built by `python3 docs/diversity/make_sheet.py`).
 
+## Dec 9, 2026 — after Game 5 (Tower Climber)
+
+Rows: 1 Lava Escape 3D v4, 2 Ball Run 3D v2, 3 Floor Is Disappearing, 4 Mini Golf World, **5 Tower Climber**.
+
+| Question | Answer |
+|---|---|
+| Can I tell which game this is without the title? | **Game 5: yes.** The only game in full daylight with the clouds *below* you; a round grey castle tower seen side-on with the climb spiralling around it; royal-blue swallowtail banners on gilded rods, heater-shield buttons and red wax seals. |
+| Different world? | Yes: the outside of one tower above a green valley and a cloud sea. Game 1 is dark volcanic ruins, 2 a neon night city, 3 a toy TV studio, 4 a storybook forest clearing. |
+| Different characters/objects? | Yes: Wren, a blocky chibi squire with a kettle helmet, plume and cloth cape (built in code, no CC0 body); curved stone ledges on corbels, oak bridges on iron brackets, scaffolds, ladders, bronze gear lifts, armoury beams, gold crowns, the Sun Cup. |
+| Different UI and menus? | Yes: a hanging cloth banner menu (not a stele, list plate, bubble sticker or book page), a tower-elevation level select, tabards on a wardrobe rail, a ribbon + shields + vertical tower-rail HUD, a buckler joystick, a shield Jump, a pennant Sprint, a banner result with stamped wax seals and a torn banner on failure. Cinzel Decorative + Alegreya Sans (no other game uses them). |
+| Different atmosphere? | Yes: bright, airy and windy (lute, frame drum, horn calls, wind that grows with height). |
+| Separate store products? | Yes, all five. |
+
+**Closest pairs checked:** Game 1 (stone + a Cinzel family): Game 5 is daylight blue/red/gold cloth,
+not dark carved stone with bronze; the display face is the swash *Decorative* cut; no hexagons.
+Game 4 (fantasy + serif): Game 5 has no paper, ink or forest; its UI is cloth and metal.
+**Verdict:** Game 5 passes. Honest weak spots: in gameplay the grey tower wall fills a big part of
+the frame (the sky shows mostly at the sides); Wren is small on screen at the default camera
+distance; the stills are at High (Medium, the default, uses a blob shadow and no bloom).
+
 ## Dec 8, 2026 — Lava Escape 3D v4 "Cinematic volcanic" (Game 1 redesign)
 
 Rows: 1 Lava Escape 3D **v4**, 2 Ball Run 3D v2, 3 Floor Is Disappearing, 4 Mini Golf World.

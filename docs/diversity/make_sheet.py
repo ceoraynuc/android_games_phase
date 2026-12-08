@@ -18,6 +18,7 @@ ROWS = [
     ('02-ball-run-3d', 'Ball Run 3D', ['01-main-menu.png', '05-gameplay-boost.png', '07-gameplay-sweeper.png', '09-gameplay-moving-platforms.png', '14-victory.png']),
     ('03-floor-is-disappearing', 'Floor Is Disappearing', ['01-main-menu.png', '05-gameplay-studio-a.png', '07-gameplay-noodle-sweep.png', '06-gameplay-crack.png', '15-victory.png']),
     ('04-mini-golf-world', 'Mini Golf World', ['01-main-menu.png', '06-gameplay-turning-tree.png', '09-gameplay-crystal-arms.png', '05-gameplay-aiming-toadstool-steps.png', '15-victory.png']),
+    ('05-tower-climber', 'Tower Climber', ['01-main-menu.png', '06-gameplay-ladder.png', '08-gameplay-gear-lift.png', '10-gameplay-cloud-bridge.png', '14-victory.png']),
 ]
 CW, CH = 422, 195          # cell size (844x390 at half scale)
 LABEL = 150

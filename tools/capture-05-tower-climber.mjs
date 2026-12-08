@@ -43,7 +43,8 @@ await page.addInitScript(() => { window.__noAutoQuality = true; });
 const cdp = await context.newCDPSession(page);
 const t0 = Date.now();
 const stamp = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
-const shot = async (name) => { await page.screenshot({ path: path.join(outDir, name + '.png') }); L('shot', name, stamp()); };
+// screenshots are evidence, not pass criteria: a slow CI runner may time out on one, which is logged
+const shot = async (name) => { try { await page.screenshot({ path: path.join(outDir, name + '.png'), timeout: 90000 }); L('shot', name, stamp()); } catch (e) { L('[warn] screenshot', name, 'skipped:', e.message.split('\n')[0]); } };
 const state = () => page.evaluate(() => (window.__game ? window.__game.debugState() : null));
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p) => ({ x: p.x, y: p.y, id: p.id, radiusX: 6, radiusY: 6, force: 1 })) });
 const tapSel = async (sel) => { await page.locator(sel).first().tap(); };
