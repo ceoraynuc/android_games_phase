@@ -29,7 +29,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const page = await browser.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 await page.goto('http://localhost:4611/index.html');
-await page.waitForFunction(() => window.__game && window.__game.state === 'menu', null, { timeout: 120000 });
+await page.waitForFunction(() => window.__game && window.__game.state === 'menu' && !document.querySelector('.splash'), null, { timeout: 120000 });
 const rows = [];
 for (const q of quals) {
   for (const n of levels) {
@@ -42,24 +42,28 @@ for (const q of quals) {
       g._start ? g._start(n) : g.start(n);
       g.autoplay = true;
       const wait = (ms) => new Promise((res) => setTimeout(res, ms));
-      for (let i = 0; i < 200 && g.state !== 'playing'; i++) await wait(100);
+      for (let i = 0; i < 300 && g.state !== 'playing'; i++) { await wait(100); const sk = document.querySelector('[data-testid=skip]'); if (sk && g.state === 'intro') sk.click(); }
       await wait(1500);
       const eng = g.engine, sc = g.scene;
-      let frames = 0, dc = 0, dcMax = 0, am = 0, t0 = performance.now(), dts = [];
-      let prev = eng._drawCalls ? eng._drawCalls.current : 0;
-      const obs = sc.onAfterRenderObservable.add(() => {
-        frames++;
-        const cur = eng._drawCalls ? eng._drawCalls.current : 0;
-        const d = cur >= prev ? cur - prev : cur; prev = cur;
-        dc += d; dcMax = Math.max(dcMax, d); am += sc.getActiveMeshes().length; dts.push(eng.getDeltaTime());
-      });
-      await wait(6000);
-      sc.onAfterRenderObservable.remove(obs);
-      const el = performance.now() - t0;
+      await wait(1500);
+      // deterministic timing: stop the live loop, render 12 frames one by one and force each to finish
+      // with a 1-pixel GPU readback (software GL; compare runs on the same machine only)
+      eng.stopRenderLoop();
+      const gl = eng._gl, px = new Uint8Array(4);
+      const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const dcNow = () => (g.instr ? g.instr.drawCallsCounter.current : (eng._drawCalls ? eng._drawCalls.current : 0));
+      for (let i = 0; i < 3; i++) sc.render(); sync();
+      const dts = []; let dc = 0, dcMax = 0, am = 0; const frames = 12;
+      for (let i = 0; i < frames; i++) {
+        const t0 = performance.now(); sc.render(); sync(); dts.push(performance.now() - t0);
+        const d = dcNow(); dc += d; dcMax = Math.max(dcMax, d); am += sc.getActiveMeshes().length;
+      }
+      eng.runRenderLoop(() => sc.render());
       g.autoplay = false;
       dts.sort((a, b) => a - b);
+      const el = dts.reduce((a, b) => a + b, 0);
       return {
-        q, level: n, frames, fps: +(frames / (el / 1000)).toFixed(1),
+        q, level: n, frames, fps: +(frames / (el / 1000)).toFixed(1), // = 1000 / mean frame ms
         drawCalls: +(dc / Math.max(1, frames)).toFixed(0), drawCallsMax: dcMax, activeMeshes: +(am / Math.max(1, frames)).toFixed(0),
         meshes: sc.meshes.length, materials: sc.materials.length, textures: sc.textures.length,
         frameMsMedian: +(dts[Math.floor(dts.length / 2)] || 0).toFixed(1),

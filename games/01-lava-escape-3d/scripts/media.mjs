@@ -46,6 +46,7 @@ async function open(saveData, dsf = DSF) {
   }, saveData);
   await page.goto('http://localhost:4620/index.html');
   await page.waitForSelector('[data-testid=play]', { timeout: 90000 });
+  await page.waitForFunction(() => !document.querySelector('.splash'), null, { timeout: 90000 });
   await settle(page, 1200);
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Animation.enable');

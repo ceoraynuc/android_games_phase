@@ -27,7 +27,7 @@ function fatal(msg) {
 
 let engine;
 try {
-  engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true, powerPreference: 'high-performance' }, true);
+  engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: false, powerPreference: 'high-performance' }, true);
   engine.enableOfflineSupport = false;
 } catch (e) {
   fatal('This device does not support WebGL, which the game needs.');

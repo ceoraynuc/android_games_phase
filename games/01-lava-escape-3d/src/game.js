@@ -21,9 +21,9 @@ export const QUALITY_LEVELS = ['auto', 'low', 'medium', 'high'];
 
 // per tier: max device-pixel-ratio, max render width, shadow map, post-processing, particles
 const TIER = {
-  low: { dpr: 1.0, maxW: 960, shadow: 0, post: false, particles: 0.5 },
-  medium: { dpr: 1.25, maxW: 1280, shadow: 512, post: false, particles: 1 },
-  high: { dpr: 1.6, maxW: 1700, shadow: 1024, post: true, particles: 1 },
+  low: { dpr: 0.85, maxW: 900, shadow: 0, post: 'fxaa', particles: 0.5 },
+  medium: { dpr: 1.25, maxW: 1280, shadow: 512, post: 'fxaa', particles: 1 },
+  high: { dpr: 1.6, maxW: 1700, shadow: 1024, post: 'full', particles: 1 },
 };
 
 export class Game {
@@ -81,8 +81,9 @@ export class Game {
     if (this.shadowGen) { this.shadowGen.dispose(); this.shadowGen = null; }
     if (!size) { this.sun.shadowEnabled = false; return; }
     const sg = new ShadowGenerator(size, this.sun);
-    sg.usePercentageCloserFiltering = true;
-    sg.filteringQuality = size >= 1024 ? ShadowGenerator.QUALITY_MEDIUM : ShadowGenerator.QUALITY_LOW;
+    // High: hardware PCF; Medium: 4-tap Poisson (measured ~5x cheaper than PCF when rendering straight
+    // to the multisampled canvas without the post pipeline, see PLAN.md loop 2)
+    if (size >= 1024) { sg.usePercentageCloserFiltering = true; sg.filteringQuality = ShadowGenerator.QUALITY_MEDIUM; } else sg.usePoissonSampling = true;
     sg.bias = 0.002; sg.normalBias = 0.025; sg.setDarkness(0.35);
     sg.getShadowMap().refreshRate = 1;
     for (const m of casters) sg.addShadowCaster(m, false);
@@ -92,12 +93,13 @@ export class Game {
     if (this.story) this.story.addCasters(sg);
   }
 
-  _makePipeline() {
-    if (this.pipe) return;
+  // the canvas is created without MSAA (main.js); Medium smooths edges with one FXAA pass, High adds bloom
+  _makePipeline(kind) {
+    if (this.pipe) { this.pipe.bloomEnabled = kind === 'full'; return; }
     const p = new DefaultRenderingPipeline('pipe', true, this.scene, [this.camera]);
     p.samples = 1;
     p.fxaaEnabled = true;
-    p.bloomEnabled = true; p.bloomThreshold = 0.82; p.bloomWeight = 0.55; p.bloomKernel = 48; p.bloomScale = 0.5;
+    p.bloomEnabled = kind === 'full'; p.bloomThreshold = 0.82; p.bloomWeight = 0.55; p.bloomKernel = 48; p.bloomScale = 0.5;
     p.imageProcessingEnabled = true;
     const ip = p.imageProcessing;
     ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
@@ -181,7 +183,7 @@ export class Game {
     // the engine renders at cssW * dpr / level
     this.engine.setHardwareScalingLevel(Math.max(0.5, (cssW * dpr) / Math.max(320, wantW)));
     this._makeShadows(t.shadow);
-    if (t.post) this._makePipeline();
+    if (t.post) this._makePipeline(t.post);
     else if (this.pipe) { this.pipe.dispose(); this.pipe = null; }
     if (this.world) this.world.setQuality(name);
     this.controls.setLayout(this.save.settings.ctlSize ?? 1, this.save.settings.ctlAlpha ?? 0.8);
@@ -814,16 +816,18 @@ export class Game {
     this.world.update(dt, this.player);
     this.player.sync(dt, this.world);
     if (this.endT > (this.state === 'fail' ? 0 : 1.0)) {
-      // slow orbit: Zain on the left third, the result stele on the right
-      this._winYaw = (this._winYaw ?? this.camYaw + Math.PI * 0.85) + dt * 0.1;
+      // slow orbit from the side: Zain on the left third (the result stele covers the right half),
+      // the lit shrine and the lava behind him
+      this._winYaw = (this._winYaw ?? 1.15) + dt * 0.06;
       const yaw = this._winYaw, p = this.player.pos;
-      this.player.facing = yaw;
-      const rx = -Math.cos(yaw), rz = Math.sin(yaw);
-      const d = 4.8;
-      const want = v3(p.x + Math.sin(yaw) * d, p.y + 1.5, p.z + Math.cos(yaw) * d);
+      const ox = Math.sin(yaw), oz = Math.cos(yaw); // camera offset direction from Zain
+      const fx = -ox, fz = -oz, rx = fz, rz = -fx; // camera forward and screen-right
+      this.player.facing = Math.atan2(ox, oz) - 0.35;
+      const d = 5.0;
+      const want = v3(p.x + ox * d + rx * 0.4, p.y + 1.75, p.z + oz * d + rz * 0.4);
       const k = 1 - Math.exp(-2.5 * dt);
       this.camPos.x += (want.x - this.camPos.x) * k; this.camPos.y += (want.y - this.camPos.y) * k; this.camPos.z += (want.z - this.camPos.z) * k;
-      const tg = v3(p.x + rx * 1.6, p.y + 1.15, p.z + rz * 1.6);
+      const tg = v3(p.x + rx * 1.35, p.y + 1.05, p.z + rz * 1.35);
       this.camTarget.x += (tg.x - this.camTarget.x) * k; this.camTarget.y += (tg.y - this.camTarget.y) * k; this.camTarget.z += (tg.z - this.camTarget.z) * k;
       this.camera.position.copyFrom(this.camPos); this.camera.setTarget(this.camTarget);
       this.camera.fov += (0.78 - this.camera.fov) * k;
