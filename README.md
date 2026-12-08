@@ -12,7 +12,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 | 2 | Ball Run 3D | ✅ v2 Dec 8: cyberpunk redesign "Night Trials", 15 levels, 8 balls | Dec 6, 2026 | [`games/02-ball-run-3d/`](games/02-ball-run-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) |
 | 3 | Floor Is Disappearing | ✅ built Dec 7: 12 episodes, 3 sets, 8 costumes | Dec 7, 2026 | [`games/03-floor-is-disappearing/`](games/03-floor-is-disappearing/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/03-floor-is-disappearing) |
 | 4 | Mini Golf World | ✅ built Dec 8: 18 holes in 2 courses | Dec 8, 2026 | [`games/04-mini-golf-world/`](games/04-mini-golf-world/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) |
-| 5 | Tower Climber | 🚧 Dec 9: building (10 floors) | Dec 9, 2026 | [`games/05-tower-climber/`](games/05-tower-climber/) | — |
+| 5 | Tower Climber | ✅ built Dec 9 (a day early): 10 floors, 5 tabards | Dec 9, 2026 | [`games/05-tower-climber/`](games/05-tower-climber/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/05-tower-climber) |
 | 6 | Treasure Island | ⏳ Planned (Dec 11) | — | `games/06-treasure-island/` | — |
 | 7 | Crazy Parking 3D | ⏳ Planned (Dec 12) | — | `games/07-crazy-parking-3d/` | — |
 | 8 | Zombie Survival Arena | ⏳ Planned (Dec 13) | — | `games/08-zombie-survival-arena/` | — |
@@ -24,6 +24,26 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 ## Build log
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
+
+### Dec 9, 2026 — Game 5: Tower Climber ✅ (built a day early)
+
+**APK:** [Release `05-tower-climber`](https://github.com/ceoraynuc/android_games_phase/releases/tag/05-tower-climber) → `05-tower-climber.apk` (debug APK, 5.6 MB, built by GitHub Actions). App ID `com.ceoraynuc.games.towerclimber`.
+
+**Art direction — its own identity ("The Skyward Keep", stylised medieval fantasy):** Wren, a blocky chibi squire with a plumed kettle helmet and a cloth cape, climbs the *outside* of one giant round castle tower in clear daylight: ten floors, each one lap of the tower, from a green valley up through a cloud sea to the Sun Cup on the battlements. Ledges are real curved stone slabs on corbels (granite low down, sandstone in the gallery, marble with gilt edges above the clouds), oak bridges on iron brackets, scaffolds and ladders, armoury beams, bronze gear lifts and wall shuttles, banners that snap in the wind. The UI is heraldry: a royal-blue **swallowtail banner on a gilded rod** as the menu, a **red wax seal** as the one main button, a **tower elevation** as level select, tabards on a **wardrobe rail**, a ribbon + shield-lives + vertical tower-rail HUD, an **iron buckler** joystick, a **shield** Jump and a **pennant** Sprint, results on a banner with **wax seals stamped in** (a torn grey banner on failure). Fonts Cinzel Decorative + Alegreya Sans; palette castle stone, royal blue, banner red, gold, sky. Lute, frame drum, horn calls and wind. Nothing shared with Games 1–4 except the tech. Design doc: [`ART_DIRECTION.md`](games/05-tower-climber/ART_DIRECTION.md).
+
+| Menu | Floors | Wardrobe |
+|---|---|---|
+| ![menu](games/05-tower-climber/media/01-main-menu.png) | ![floors](games/05-tower-climber/media/02-floors.png) | ![wardrobe](games/05-tower-climber/media/03-wardrobe.png) |
+| ![ladder](games/05-tower-climber/media/06-gameplay-ladder.png) | ![lift](games/05-tower-climber/media/08-gameplay-gear-lift.png) | ![clouds](games/05-tower-climber/media/10-gameplay-cloud-bridge.png) |
+| ![sun cup](games/05-tower-climber/media/13-sun-cup.png) | ![victory](games/05-tower-climber/media/14-victory.png) | ![fail](games/05-tower-climber/media/15-fail.png) |
+
+Video (57 s): [`media/gameplay.mp4`](games/05-tower-climber/media/gameplay.mp4) · loop log: [PLAN.md](games/05-tower-climber/PLAN.md) · how to play: [game README](games/05-tower-climber/README.md).
+
+- **How to play:** drag on the left to run around the tower (push up to step to the wall and climb ladders), tap the shield to jump (hold for higher), toggle the winged boot to sprint, swipe on the right to swing the camera. Touch pennants to save your place; falls cost one of three shields. Seals: one for the climb, one for par, one for no falls. Crowns buy tabards.
+- **Floors:** gate steps → narrow bridges → ladders → rotating beams → crumbling slabs → gear lifts and shuttles → wind gusts → mix → above the clouds → the Crown and the Sun Cup.
+- **Tech:** physics in "unwrapped" tower space (shared Game 1 body/autopilot tech) with every mesh bent around the tower in code. Graphics Auto (starts Medium, drops to Low by itself) / Low / Medium / High, never 2×; Medium measured at 72–93 draw calls on busy floors (blob shadow, static meshes merged per material).
+- **Tested:** `npm run sim` climbs all 10 floors (0 falls); headless test ok:true locally and in CI (joystick drag, camera swipe and jump by real touch, pause → Low → resume, floor 1 climbed by the autopilot through the on-screen controls in 13–16 s with all 18 crowns, the fail banner after three falls, save unlocks floor 2, no console errors); CI *Build APKs* and *Test games* green. Diversity sheet and review updated ([docs/diversity/REVIEW.md](docs/diversity/REVIEW.md)).
+- **Known issues:** not tried on a real phone (FPS unknown); the grey tower wall fills much of the gameplay frame and Wren is small on screen; the floor gate interior is a plain warm void; stills are at High; the video is silent.
 
 ### Dec 8, 2026 — Game 1: Lava Escape 3D v4 "Cinematic volcanic" ✅ (full redesign)
 

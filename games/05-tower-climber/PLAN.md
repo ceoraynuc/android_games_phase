@@ -34,3 +34,19 @@ Risks: software rendering in CI is slow (step the game clock); curved slabs in a
 (solved by doing physics in unwrapped tower space and bending only the meshes).
 
 ## Loop log
+| Loop | What changed | Test result |
+|---|---|---|
+| 1 | Pure sim (tower space, 10 floors, ladders, beams, crumble, lifts, shuttles, wind), bent-slab world, Wren, heraldic UI, audio, CI test | `npm run sim` 10/10 after fixes (wind gusts now share one rhythm per floor; beam shove softened, beam slabs widened; no crumbling slab right before a moving one). Headless test ok:true. Screens reviewed: ground read beige, menu banner overflowed, camera far, intro flew through the tower. |
+| 2 | Ground normals + sun 2.1 → 1.55 (flat surfaces were blowing out to beige), cool fill light for the shaded half of the tower, themed ledge stone (granite / sandstone / marble) with a coping lip (gilt on floors 9–10), cylindrical intro swoop, closer play camera, menu + wardrobe framing, plume merge fix, ivy removed (looked like caterpillars), blob shadow on every tier and the shadow map only on High, static floor meshes merged per material, squire parts baked into vertex colours | Draw calls on floor 8 (Medium, incl. post): 150–175 → 72–93 (measured floors 6 and 8). CI: APK built; headless test timed out on a live-render screenshot on the runner, so the test now stays on the stepped clock and screenshots are logged, not fatal. |
+| 3 | Proof stills (844×390 @2x, High), 57 s gameplay video, diversity row 5; CI screenshots made non-fatal | CI: Build APKs and Test games both green. Contact sheet: Game 5 recognisable without its title (see docs/diversity/REVIEW.md). |
+
+## Performance (Medium is the default via Auto)
+- Medium: CSS-pixel resolution (never 2×), FXAA + tone mapping + vignette, no shadow map (blob shadow), 72–93 draw calls per frame on a busy floor (measured).
+- Low: 1/1.35 resolution, no post, fewer trees/clouds. High: up to 1.5× resolution, 1024–2048 shadow map, light bloom (threshold 0.86) on gold.
+- Auto drops a tier by itself when the measured FPS stays under 32 for 3 s.
+- Swiftshader (software, CI) frame time on Medium: 2–8 ms per frame in the instrumented runs (floors 6 and 8).
+
+## Next (if there is time / Dec 15 audit)
+- Wren is small on screen; try a slightly closer camera with more look-ahead.
+- The gate interior is a flat warm void; a portcullis or torch-lit room would read better.
+- Real-phone FPS check (not possible from the cloud).
