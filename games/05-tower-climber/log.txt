@@ -1,26 +1,31 @@
-shot 01-main-menu 10.7s
-shot 02-floors 17.0s
-shot 03-wardrobe 24.2s
-shot 03b-settings 32.1s
+shot 01-main-menu 8.8s
+shot 02-floors 13.5s
+shot 03-wardrobe 19.9s
+shot 03b-settings 25.9s
 screens ok
-shot 04a-intro 39.2s
-shot 04b-tutorial 45.7s
+shot 04a-intro 32.1s
+shot 04b-tutorial 36.9s
 state after tutorial play
-joystick drag moved z by 3.25
+joystick drag moved z by 2.66
 camera swipe yaw change 0.528
-jump rose by 0.86
-touch checks true falls so far 0
-shot 06-pause 71.0s
+jump rose by 0.00
+touch checks false falls so far 0
+shot 06-pause 57.4s
 paused, switched to LOW graphics, resumed -> play low
-play 82.3s play t 3.0 idx 0 pos 1.77 0.90 3.04 coins 1 falls 0
-shot 05-gameplay-1 84.4s
-play 84.8s play t 5.2 idx 2 pos 1.70 1.64 16.47 coins 5 falls 0
-shot 05-gameplay-2 104.0s
-play 104.2s play t 7.4 idx 5 pos 1.65 4.10 30.00 coins 9 falls 0
-shot 05-gameplay-3 126.2s
-play 126.3s play t 9.6 idx 7 pos 2.19 5.32 43.62 coins 12 falls 0
-play 126.6s play t 11.8 idx 10 pos 1.70 5.30 57.22 coins 15 falls 0
-end of climb result time 13.4 falls 0 coins 18
+play 67.4s play t 2.7 idx 0 pos 1.78 0.00 2.36 coins 0 falls 0
+shot 05-gameplay-1 69.0s
+play 69.4s play t 4.9 idx 2 pos 1.71 2.40 15.80 coins 4 falls 0
+shot 05-gameplay-2 85.7s
+play 86.0s play t 7.1 idx 5 pos 1.61 3.23 29.35 coins 9 falls 0
+shot 05-gameplay-3 103.3s
+play 103.4s play t 9.3 idx 7 pos 2.12 5.53 42.96 coins 12 falls 0
+play 103.6s play t 11.5 idx 10 pos 1.70 5.30 56.56 coins 15 falls 0
+end of climb result time 13.3 falls 0 coins 18
+shot 07-victory 150.0s
+result {"win":true,"floor":1,"time":13.274466666666646,"par":22,"falls":0,"coins":18,"total":18,"seals":3,"newBest":true,"last":false,"purse":18}
+after fall 1 play
+after fall 2 play
+after fall 3 result
 TEST EXCEPTION page.screenshot: Timeout 30000ms exceeded.
 Call log:
   - taking page screenshot
@@ -28,5 +33,5 @@ Call log:
   - fonts loaded
 
     at shot (/home/runner/work/android_games_phase/android_games_phase/tools/capture-05-tower-climber.mjs:46:43)
-    at /home/runner/work/android_games_phase/android_games_phase/tools/capture-05-tower-climber.mjs:161:9
-shot 99-exception 184.3s
+    at /home/runner/work/android_games_phase/android_games_phase/tools/capture-05-tower-climber.mjs:178:9
+shot 99-exception 197.1s

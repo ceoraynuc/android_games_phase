@@ -37,16 +37,16 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[32malegreya-sans-latin-400-italic-rmlAbObI.woff2      [39m[1m[2m   24.38 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32malegreya-sans-latin-500-italic-Cy9hpxES.woff2      [39m[1m[2m   24.72 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[35mindex-DrO-JkHF.css                                 [39m[1m[2m   26.35 kB[22m[1m[22m[2m │ gzip:     6.82 kB[22m
-[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-cCTJr__l.js                       [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
-[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-CkrM_wz4.js                       [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.39 kB[22m
-[2mdist/[22m[2massets/[22m[36menvTextureLoader-BPWRnR_G.js                       [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.36 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-BBKBClMF.js                                    [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-BsQ_JlMh.js                                    [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.45 kB[22m
+[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-owAZx0-3.js                       [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-CLcAnlnK.js                       [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.39 kB[22m
+[2mdist/[22m[2massets/[22m[36menvTextureLoader-dNEErUKe.js                       [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.36 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-BIUI0KBZ.js                                    [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-D0FbmNeD.js                                    [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
 [2mdist/[22m[2massets/[22m[36mmesh.vertexData.functions-BYooUupK.js              [39m[1m[2m    0.92 kB[22m[1m[22m[2m │ gzip:     0.49 kB[22m
-[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-D7hxVd8W.js                     [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mddsTextureLoader-BVkpH9-g.js                       [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
-[2mdist/[22m[2massets/[22m[36mktxTextureLoader-BILcJlNd.js                       [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
-[2mdist/[22m[2massets/[22m[36miesTextureLoader-CWcva-L-.js                       [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mexrTextureLoader-CUosdbSl.js                       [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-Bp10Vklk.js                                  [39m[1m[2m5,215.18 kB[22m[1m[22m[2m │ gzip: 1,168.74 kB[22m
-[32m✓ built in 8.73s[39m
+[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-XorIwC7y.js                     [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
+[2mdist/[22m[2massets/[22m[36mddsTextureLoader-CU9NugRM.js                       [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
+[2mdist/[22m[2massets/[22m[36mktxTextureLoader-b9c56Zem.js                       [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
+[2mdist/[22m[2massets/[22m[36miesTextureLoader-BTeI8FD5.js                       [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mexrTextureLoader-hcUAX07s.js                       [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-BxGuRWU_.js                                  [39m[1m[2m5,216.02 kB[22m[1m[22m[2m │ gzip: 1,169.03 kB[22m
+[32m✓ built in 7.44s[39m
