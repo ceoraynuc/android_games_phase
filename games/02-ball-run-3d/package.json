@@ -2,7 +2,7 @@
   "name": "ball-run-3d",
   "private": true,
   "version": "1.0.0",
-  "description": "Ball Run 3D - roll a shiny ball across neon sky tracks: ramps, boosts, jumps and sweepers. Babylon.js + Capacitor Android game.",
+  "description": "Ball Run 3D: Night Trials - time-trial a chrome ball over rain-soaked mag-lev tracks in a night megacity. Babylon.js + Capacitor Android game.",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

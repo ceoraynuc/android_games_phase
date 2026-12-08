@@ -1,70 +1,73 @@
-# Ball Run 3D
+# Ball Run 3D: Night Trials (v2)
 
-Roll a glossy ball across neon tracks floating above a sea of pink clouds. Boost, jump gaps, launch
-off ramps, dodge swinging arms and sliding blocks, ride moving platforms, and reach the finish
-before the clock runs out. 15 hand-designed levels, 8 unlockable balls, three stars per level.
+Time-trial a chrome ball over rain-soaked mag-lev test tracks between the towers of a night
+megacity. Boost, jump gaps, launch off ramps, dodge red machines, ride mag-lev sleds and beat the
+par time. 15 hand-designed tracks, 8 ball skins, a 3-bar rating per track.
 
 **APK:** [Release `02-ball-run-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) → `02-ball-run-3d.apk` (debug APK built by GitHub Actions). App ID `com.ceoraynuc.games.ballrun`.
 
-## Art direction — "Neon Sky Arcade"
+## v2 (Dec 8, 2026): cyberpunk redesign
 
-A dusk synthwave skyway: a striped sunset sun, glowing mountain ridges, a ringed planet, floating
-neon rings and toy cubes, and a cloud sea far below. Tracks are glossy toy slabs (bevelled tops, a
-tapered hull underneath, hover pods with light beams) with glowing edge strips. Only the neon
-strips, gems and hazard lights glow, so shapes stay readable. Fonts: **Luckiest Guy** (titles,
-numbers) + **Fredoka** (body). Its own look, nothing like Lava Escape's warm volcano.
+Rayyan rejected v1 because it shared Lava Escape's UI kit (chunky rounded font, purple panels,
+icon-button row, green PLAY pill, pill HUD chips, card grid, stars result card). v2 replaces the
+whole visual layer; game logic, levels, physics, saves (same save key) and controls are unchanged.
+Full design doc: [ART_DIRECTION.md](ART_DIRECTION.md). Old v1 media: [`media/v1/`](media/v1/).
 
-| Token | Hex | Use |
-|---|---|---|
-| Midnight | `#1B1446` | track tops, panels, outlines |
-| Neon Cyan | `#22E4FF` | track edges, gems, secondary buttons |
-| Hot Magenta | `#FF3DA8` | hazards, bounce pads, accents |
-| Lime Pop | `#B6FF3B` | PLAY, boost pads, checkpoints |
-| Sunset Amber | `#FFB23F` | stars, ramps, sun |
-| Cloud White | `#F4F1FF` | text, highlights |
-
-Five sky moods (three levels each): Sunset Synth, Aurora Night, Candy Dawn, Frost Peak, Cosmic Rift.
+- **Look:** realistic futuristic cyberpunk. Night sky with light pollution and underlit clouds,
+  towers with lit windows, holo signs, red roof beacons, the city grid far below, mag-lev pylons,
+  rain, wet asphalt track with cyan (left) and red (right) edge lights.
+- **Palette:** night `#07090F`, wet asphalt `#1C2230`, cyan holo `#29E1FF`, signal red `#FF2E4C`,
+  sodium amber `#FFAA33`, chrome `#C9D3DE`. Fonts: **Chakra Petch** + **Barlow Condensed** (bundled).
+- **UI:** race-broadcast overlay with skewed plates. Vertical menu list, track list with a
+  mini-map of each real track, garage list, timing-tower HUD (time, live delta vs par pace, time
+  left, shards), km/h readout, five-light start gantry, split banners with the delta, timing-board
+  results with a 3-bar rating (no stars), a DNF screen with the map of where you stopped.
+- **Quality:** Low / **Medium (default)** / High. Medium renders at 1× CSS pixels with glow and
+  rain; High adds shadows and post effects at up to 1.5×. Never 2×. Old saves on High move to
+  Medium once.
+- Five districts (three tracks each): Harbour Loop, Neon Market, Overpass 9, Arcology, Spire Summit.
 
 ## How to play
 
 - **Roll:** drag anywhere on the left half (floating joystick). Or turn on **Tilt steering** in Settings.
-- **Jump:** the big lime **JUMP** button. Tap for a hop, hold for a higher jump. Jumps still work a
+- **Jump:** the hexagonal **JUMP** plate. Tap for a hop, hold for a higher jump. Jumps still work a
   moment after leaving an edge, and a press just before landing is remembered.
 - **Look:** swipe on the right half; the camera eases back behind the ball.
 - **Pause:** ❚❚ (or the Android back button). The game pauses itself when the app goes to the background.
-- Green arrow pads **boost** you, pink pads **bounce** you up to higher tracks, purple tiles
-  **crumble**, pale-blue tracks are **ice**. Lime arches are **checkpoints** (falling puts you back
-  there, the clock keeps running).
-- **Stars:** ★ finish · ★★ beat the par time · ★★★ par time + 80% of the gems. Gems also buy balls.
+- Cyan arrow pads **boost** you, red launch pads throw you up to higher decks, cracked panels
+  **drop away**, glass coolant lanes are **slippery**. Cyan gantries are **splits** (checkpoints:
+  going off track puts you back there, the clock keeps running).
+- **Rating (3 bars):** 1 finish · 2 beat the par time · 3 par time + 80% of the shards. Shards
+  also buy balls in the garage.
 
 ## Levels (a new idea every level or two)
 
-| # | Level | New idea | Par (★★) | Time limit |
+| # | Level | New idea | Par (2 bars) | Time limit |
 |---|---|---|---|---|
 | 1 | First Roll | Roll + boost, a ramp jump in the first seconds | 0:19 | 0:44 |
 | 2 | Hop Skip | Jump gaps that keep growing | 0:21 | 0:46 |
-| 3 | Sky Ramps | Kicker ramps, climbs and big drops | 0:22 | 0:46 |
+| 3 | Skyway Ramps | Kicker ramps, climbs and big drops | 0:22 | 0:46 |
 | 4 | Tightrope | Narrow bridges, down to 1.5 m wide | 0:25 | 0:51 |
 | 5 | Boost Lane | Boost pads for 10–13 m gaps | 0:16 | 0:36 |
 | 6 | Sweepers | Hinged arms swinging across the track | 0:23 | 0:46 |
-| 7 | Drifters | Moving platforms over the void | 0:24 | 0:47 |
-| 8 | Bounce Pads | Jump pads up to higher tracks | 0:22 | 0:42 |
+| 7 | Drifters | Mag-lev sleds over the void | 0:24 | 0:47 |
+| 8 | Launch Deck | Launch pads up to higher decks | 0:22 | 0:42 |
 | 9 | Zigzag | Tight S-bends on narrow track | 0:25 | 0:47 |
-| 10 | Sliders | Blocks sliding across the track | 0:25 | 0:44 |
-| 11 | Frostbite | Slippery ice: steer early | 0:28 | 0:48 |
-| 12 | Crumble Road | Tiles that fall away | 0:23 | 0:40 |
-| 13 | Chaos Garden | Arms, movers, sliders and crumbles mixed | 0:30 | 0:48 |
+| 10 | Crushers | Crushers sliding across the track | 0:25 | 0:44 |
+| 11 | Coolant Run | Slippery glass lanes: steer early | 0:28 | 0:48 |
+| 12 | Crumble Road | Cracked panels that drop away | 0:23 | 0:40 |
+| 13 | Interchange | Arms, movers, sliders and crumbles mixed | 0:30 | 0:48 |
 | 14 | Gauntlet | Narrow and fast, everything | 0:25 | 0:41 |
-| 15 | Neon Finale | The long victory lap | 0:30 | 0:46 |
+| 15 | Spire Finale | The long final climb | 0:30 | 0:46 |
 
 The time limit gets tighter level by level (2.6× the test autopilot's time + 8 s on level 1, down to
 1.6× + 8 s on level 15). Times come from `npm run sim`.
 
-## Balls (shop)
+## Balls (garage)
 
-Comet (free) · Bubblegum 40 💎 · Lime Zap 80 · Lucky 8 120 · Melon 160 · Chrome 220 + 15★ ·
-Galaxy 300 + 25★ · Gold Rush 400 + 35★. Each has its own code-drawn pattern, PBR material
-(chrome and gold are metallic, galaxy glows) and trail colour.
+Chrome (free) · Carbon 40 shards · Signal 80 · Black Ice 120 · Sodium 160 · Titanium 220 + rating 15 ·
+Holo 300 + rating 25 · Champion 400 + rating 35. Each has its own code-drawn finish, PBR material
+and trail colour. (Same ids as v1, so balls bought in v1 stay owned.)
 
 ## Tech
 
@@ -85,26 +88,26 @@ npm run build && npx cap add android && npx cap sync android && python3 ../../to
 
 ## Screenshots and video
 
-All in [`media/`](media/) (844×390 at 2×): menu, level select, ball shop, intro flyover, eight gameplay
-shots (boost, ramp air, sweeper, bounce pad, moving platforms, ice, crumble, finale bridge), pause,
-victory, fail, plus [`gameplay.mp4`](media/gameplay.mp4) (level 1 start to finish, then highlights
-from levels 6, 8, 7, 13 and 15). Made with `node scripts/media.mjs media` (frame-stepped at 30 fps,
-ball driven through the on-screen joystick and JUMP button).
+All in [`media/`](media/) (844×390 at 2×): menu, track list, garage, start lights, intro
+lower-third, gameplay shots (boost, ramp air, sweeper, launch pad, mag-lev sleds, coolant lane,
+crumble, finale), HUD close-up, pause, results board, DNF, plus [`gameplay.mp4`](media/gameplay.mp4).
+Made with `node scripts/media.mjs media` (frame-stepped at 30 fps, ball driven through the
+on-screen joystick and JUMP button, graphics High). v1 media is kept in [`media/v1/`](media/v1/).
 
 ## What was tested
 
 - `npm run sim`: the test autopilot finishes all 15 levels with no falls, inside each time limit and par.
 - `node tools/capture-02-ball-run-3d.mjs games/02-ball-run-3d <out>` (runs in the *Test games* CI
-  workflow): every menu, the shop, settings and help; real touch moves, jumps and turns the camera;
-  the autopilot driving the on-screen controls completes level 1 (13.9 s, 0 falls, 2★); pause →
-  settings → Low graphics → resume; a time-out shows the fail screen; the save unlocks level 2;
-  no console errors.
+  workflow): every menu, the garage, setup and briefing; real touch moves, jumps and turns the
+  camera; the autopilot driving the on-screen controls completes level 1; pause → setup → Low
+  graphics → resume; a time-out shows the DNF screen; the save unlocks level 2; no console errors.
 - CI *Build APKs*: `./gradlew assembleDebug` succeeds; the APK is attached to the release.
 
 ## Known issues
 
-- Not played on a physical phone yet, so real FPS is unknown (CI uses software rendering). Use
-  Settings → Graphics → Low on older phones.
+- Not played on a physical phone yet, so real FPS is unknown (CI uses software rendering). Medium
+  is the default; use Setup → Graphics → Low on older phones.
 - Tilt steering is implemented with the phone's orientation sensor but has not been tried on a device.
-- The proof video is silent; music and sound only play in the game.
+- Sound is still v1's synth set (no rain ambience yet); the proof video is silent.
+- The Android launcher icon and splash image are still the v1 art.
 - Debug APK only (not signed for the Play Store).

@@ -100,15 +100,15 @@ export class Game {
       return ps;
     };
     this.fx = {
-      gem: mk('fxGem', 160, T.star, C4('#e8fbff'), C4('#29e1ff'), [0.2, 0.5], [0.3, 0.6], [2, 5], -5),
+      gem: mk('fxGem', 160, T.dot, C4('#e8fbff'), C4('#29e1ff'), [0.2, 0.5], [0.3, 0.6], [2, 5], -5),
       gem2: mk('fxGem2', 60, T.ring, C4('#e8fbff', 0.9), C4('#29e1ff', 0.6), [0.6, 1.1], [0.25, 0.35], [0.1, 0.3], 0),
       dust: mk('fxDust', 120, T.dot, C4('#b8c6d8', 0.4), C4('#5d6878', 0.2), [0.3, 0.7], [0.3, 0.6], [1.5, 3.5], 0.4, ParticleSystem.BLENDMODE_STANDARD),
       boost: mk('fxBoost', 160, T.streak, C4('#e8fbff'), C4('#29e1ff'), [0.12, 0.3], [0.25, 0.5], [6, 12], 0),
-      spark: mk('fxSpark', 120, T.star, C4('#fff2d0'), C4('#ffaa33'), [0.15, 0.4], [0.2, 0.5], [5, 10], -12),
-      cp: mk('fxCp', 200, T.star, C4('#e8fbff'), C4('#29e1ff'), [0.25, 0.6], [0.6, 1.2], [5, 9], -3),
+      spark: mk('fxSpark', 120, T.dot, C4('#fff2d0'), C4('#ffaa33'), [0.15, 0.4], [0.2, 0.5], [5, 10], -12),
+      cp: mk('fxCp', 200, T.dot, C4('#e8fbff'), C4('#29e1ff'), [0.25, 0.6], [0.6, 1.2], [5, 9], -3),
       conf1: mk('fxConf1', 200, T.streak, C4('#fff2d0'), C4('#ffaa33'), [0.15, 0.32], [1.6, 2.8], [8, 14], -8, ParticleSystem.BLENDMODE_STANDARD),
       conf2: mk('fxConf2', 200, T.streak, C4('#e8fbff'), C4('#29e1ff'), [0.15, 0.32], [1.6, 2.8], [8, 14], -8, ParticleSystem.BLENDMODE_STANDARD),
-      bounce: mk('fxBounce', 100, T.star, C4('#ffd0d6'), C4('#ff2e4c'), [0.25, 0.5], [0.3, 0.6], [4, 8], -6),
+      bounce: mk('fxBounce', 100, T.dot, C4('#ffd0d6'), C4('#ff2e4c'), [0.25, 0.5], [0.3, 0.6], [4, 8], -6),
       poof: mk('fxPoof', 80, T.dot, C4('#ffffff', 0.8), C4('#29e1ff', 0.4), [0.5, 1.2], [0.4, 0.8], [1, 3], 0),
     };
     this.fx.dust.direction1 = v3(-1, 0.1, -1); this.fx.dust.direction2 = v3(1, 0.5, 1);

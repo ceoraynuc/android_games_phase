@@ -42,6 +42,7 @@ const FULL = { unlocked: 12, best: BEST, bestGems: {}, stars: STARS, gems: 265, 
 async function open(saveData, dsf = DSF) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: dsf, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(180000);
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   page.on('console', (m) => { if (m.type() === 'error') console.log('[console.error]', m.text()); });
   await page.addInitScript((sd) => {
@@ -106,7 +107,7 @@ async function play(page, n, warpIdx = 0) {
     const g = window.__game;
     g._noIntro = true; g.start(n); g._noIntro = false;
     g.countT = 0.05;
-    if (w) { const q = g.level.path[w]; g._resetBall({ x: q.x, y: q.y + 0.6, z: q.z, h: q.h }); g.ball.v = { x: Math.sin(q.h) * 9, y: 0, z: Math.cos(q.h) * 9 }; }
+    if (w) { const q = g.level.path[w]; g._resetBall({ x: q.x, y: q.y + 0.6, z: q.z, h: q.h }); g.ball.v = { x: Math.sin(q.h) * 9, y: 0, z: Math.cos(q.h) * 9 }; g.run.time = g.level.par * w / (g.level.path.length - 1) * 0.97; }
   }, [n, warpIdx]);
   await driver(page, true);
   await stepUntil(page, (s) => s.state === 'playing', 60, 1);
@@ -117,11 +118,15 @@ async function stills() {
   const { page } = S;
   const shot = async (name) => { await page.screenshot({ path: path.join(out, name + '.png') }); console.log('still', name); };
   if (want('menu')) { await step(page, 75); await settle(page, 600); await shot('01-main-menu'); }
-  if (want('levels')) { await tap(page, '[data-testid=levels]'); await step(page, 6); await settle(page, 1300); await shot('02-level-select'); await tap(page, '[data-testid=back]'); await step(page, 3); }
+  if (want('levels')) { await tap(page, '[data-testid=levels]'); await step(page, 6); await settle(page, 1300); await shot('02-track-list'); await tap(page, '[data-testid=back]'); await step(page, 3); }
   if (want('shop')) {
     await tap(page, '[data-testid=shop]'); await step(page, 30); await settle(page, 400);
-    await tap(page, '[data-testid=skin-bubblegum]'); await step(page, 20); await settle(page, 900); await shot('03-ball-shop');
+    await tap(page, '[data-testid=skin-bubblegum]'); await step(page, 20); await settle(page, 900); await shot('03-garage');
     await tap(page, '[data-testid=back]'); await step(page, 3);
+  }
+  if (want('countdown')) {
+    await page.evaluate(() => { const g = window.__game; g._noIntro = true; g.start(5); g._noIntro = false; });
+    await step(page, 50); await settle(page, 300); await shot('04b-start-lights');
   }
   if (want('intro')) {
     await page.evaluate(() => { const g = window.__game; delete g.save.data.best[12]; g.start(12); });
@@ -183,6 +188,12 @@ async function video() {
   await setRate(S, rate);
   console.log('real s/frame', perFrame.toFixed(3), 'rate', rate.toFixed(3));
   await grab(50); // menu
+  await tap(page, '[data-testid=levels]'); await grab(36);
+  await tap(page, '[data-testid=level-7]'); await grab(30);
+  await tap(page, '[data-testid=back]'); await grab(6);
+  await tap(page, '[data-testid=shop]'); await grab(20);
+  await tap(page, '[data-testid=skin-lime]'); await grab(30);
+  await tap(page, '[data-testid=back]'); await grab(10);
   // level 1 from the countdown, full run, victory
   await page.evaluate(() => { const g = window.__game; g._noIntro = true; g.start(1); g._noIntro = false; });
   await driver(page, true);

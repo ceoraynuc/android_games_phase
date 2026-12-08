@@ -614,7 +614,7 @@ export class World {
           const p0 = R(mx - ux * sw / 2, mz - uz * sw / 2, cy - sh / 2), p1 = R(mx + ux * sw / 2, mz + uz * sw / 2, cy - sh / 2);
           const p2 = R(mx + ux * sw / 2, mz + uz * sw / 2, cy + sh / 2), p3 = R(mx - ux * sw / 2, mz - uz * sw / 2, cy + sh / 2);
           const nr = [nrm[0] * cs + nrm[1] * sn, 0, -nrm[0] * sn + nrm[1] * cs];
-          sign.quad(p0, p1, p2, p3, nr, [[cu + 0.5, cv], [cu, cv], [cu, cv + 0.25], [cu + 0.5, cv + 0.25]], [W, W, W, W]);
+          sign.quad(p0, p1, p2, p3, nr, [[cu, cv], [cu + 0.5, cv], [cu + 0.5, cv + 0.25], [cu, cv + 0.25]], [W, W, W, W]);
         }
         n++;
         if (n > 240) break;
@@ -624,7 +624,7 @@ export class World {
     this.signMesh = this._own(sign.mesh('signs', this.scene)); this.signMesh.material = S.signMat; this.signMesh.freezeWorldMatrix();
     this.bandMesh = this._own(band.mesh('roofBands', this.scene)); this.bandMesh.material = S.edge; this.bandMesh.freezeWorldMatrix();
     this.beacons = this._own(bea.mesh('beacons', this.scene)); this.beacons.material = S.beaconMat; this.beacons.freezeWorldMatrix();
-    for (const m of [this.signMesh, this.bandMesh, this.beacons]) if (m.getTotalVertices()) this.glowMeshes.push(m);
+    for (const m of [this.bandMesh, this.beacons]) if (m.getTotalVertices()) this.glowMeshes.push(m); // signs stay crisp (no glow smear)
     if (this.towers.getTotalVertices()) S.probe.renderList.push(this.towers);
     this.S.probe.cubeTexture.resetRefreshCounter();
   }

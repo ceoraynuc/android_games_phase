@@ -168,6 +168,7 @@ svg { width: 100%; height: 100%; fill: currentColor; display: block; }
 .sp-desc { font-size: 17px; color: var(--dim); margin-bottom: 8px; }
 .sp-msg { margin: 4px 0 0; min-height: 18px; font-size: 16px; color: var(--red); }
 .sp-msg.shake { animation: shake .3s 2; }
+.sp-msg:empty { display: none; }
 
 /* ---------- boards (setup, briefing, pause, results) ---------- */
 .board { position: absolute; --bar: var(--cyan); --bg: rgba(7, 9, 15, .9); }

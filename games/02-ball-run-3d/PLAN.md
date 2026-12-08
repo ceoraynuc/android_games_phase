@@ -55,3 +55,27 @@ screenshots compared with `docs/reference/` and the quality bar; CI Build APKs +
 - Play on a real phone: check FPS on High/Low and tilt steering.
 - Sweeper levels: the arm is thin from far away; a warning glow on its swing path would help.
 - Sound in the proof video (record Web Audio output).
+
+---
+
+## v2 plan (Dec 8, 2026): "Night Trials" cyberpunk redesign
+
+**Why:** Rayyan rejected Games 1 and 2 as "almost same… AI slop": v1 reused Lava Escape's UI kit
+(rounded display font, purple panels, five-icon row, green PLAY pill, pill chips, card grid,
+stars + Home/Replay/NEXT result card). The Dec 7 redesign run died before doing anything.
+
+**Missing:** an own identity per `/ART_DIRECTION.md` row 2 (realistic futuristic cyberpunk).
+
+**Steps and how each is tested:**
+1. `ART_DIRECTION.md` for this game (identity, palette, UI language, fonts, Game 1 comparison). Test: read against row 2.
+2. New UI layer from scratch (`src/ui.js`, `styles.css`): vertical skewed menu list, track list with mini-maps, garage list, timing-tower HUD with live delta and km/h, five-light start gantry, timing-board results with a 3-bar rating, DNF screen, pause board. Keep every `data-testid`. Test: headless test + screenshots of every screen.
+3. World restyle (`world.js`, `shaders.js`, `meshes.js`, `levels.js` moods, `game.js` lights/FX, `skins.js`, `ball.js`): night sky, towers, holo signs, beacons, city floor, pylons, wet asphalt, cyan/red edges, rain; Low/Medium/High with Medium default. Test: screenshots, CI FPS log.
+4. Build, `npm run sim`, headless test locally, then CI (Build APKs + Test games).
+5. Proof media (v1 media → `media/v1/`), contact sheet `docs/diversity/game1-vs-game2.jpg`, REVIEW.md.
+6. README (game + root), loop log.
+
+## v2 loop log
+| Loop | What changed | Test result |
+|---|---|---|
+| v2-1 | ART_DIRECTION.md; new UI (all screens); world restyle (towers, signs, beacons, city floor shader, pylons, wet asphalt, cyan/red edges, rain, night sky); chrome/carbon skins; 3 quality levels (Medium default, old High saves → Medium); Chakra Petch + Barlow Condensed bundled; headless test now taps the track row then Race | Build ✅; sim: 15/15 levels finish, 0 falls; local headless test ok:true (level 1 cleared 13.9 s, 0 falls, rating 2, 0 console errors) |
+| v2-2 | Screenshot review: buttons lost their padding (`#ui button` reset beat the class rules) → fixed; tall boards used the full 12° skew → 4° for boards; chrome ball rendered almost black at night → metal 0.6 + stronger environment; trail ribbon too heavy → capped; boost burst and chromatic aberration smeared the view → smaller; tower windows read as a pixel grid → fewer, smaller windows; level names/ideas re-themed (Skyway Ramps, Launch Deck, Crushers, Coolant Run, Interchange, Spire Finale); new launcher icon + splash (`scripts/make-icons.py`) | Rebuilt; local headless test ok:true; stills re-checked |

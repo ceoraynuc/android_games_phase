@@ -9,7 +9,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 | # | Game | Status | Built on | Folder | APK |
 |---|------|--------|----------|--------|-----|
 | 1 | Lava Escape 3D | ✅ v3 Dec 6: story mode, 30 levels | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
-| 2 | Ball Run 3D | ✅ built Dec 6: 15 levels, 8 balls | Dec 6, 2026 | [`games/02-ball-run-3d/`](games/02-ball-run-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) |
+| 2 | Ball Run 3D | ✅ v2 Dec 8: cyberpunk redesign "Night Trials", 15 levels, 8 balls | Dec 6, 2026 | [`games/02-ball-run-3d/`](games/02-ball-run-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) |
 | 3 | Floor Is Disappearing | ✅ built Dec 7: 12 episodes, 3 sets, 8 costumes | Dec 7, 2026 | [`games/03-floor-is-disappearing/`](games/03-floor-is-disappearing/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/03-floor-is-disappearing) |
 | 4 | Mini Golf World | ✅ built Dec 8: 18 holes in 2 courses | Dec 8, 2026 | [`games/04-mini-golf-world/`](games/04-mini-golf-world/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) |
 | 5 | Tower Climber | ⏳ Planned (Dec 10) | — | `games/05-tower-climber/` | — |
@@ -87,7 +87,7 @@ Video: [`media/gameplay.mp4`](games/03-floor-is-disappearing/media/gameplay.mp4)
 
 **Known issues:** not played on a real phone yet (FPS unknown; CI uses software rendering); the video is silent (sound is synthesized live in the game); the Rooftop set can look a bit washed out from the high camera; Games 1 and 2 still look alike — their redesigns are scheduled today.
 
-### Dec 6, 2026 (night) — Game 2: Ball Run 3D ✅ (built a day early)
+### Dec 6, 2026 (night) — Game 2: Ball Run 3D ✅ (built a day early; v1, replaced by v2 on Dec 8)
 
 **APK:** [Release `02-ball-run-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) → `02-ball-run-3d.apk` (debug APK, 6.4 MB, built by GitHub Actions). App ID `com.ceoraynuc.games.ballrun`.
 
@@ -95,11 +95,11 @@ Built to [QUALITY_BAR.md](QUALITY_BAR.md) from the start, on the same proven set
 
 | Menu | Level select | Ball shop |
 |---|---|---|
-| ![menu](games/02-ball-run-3d/media/01-main-menu.png) | ![levels](games/02-ball-run-3d/media/02-level-select.png) | ![shop](games/02-ball-run-3d/media/03-ball-shop.png) |
-| ![boost](games/02-ball-run-3d/media/05-gameplay-boost.png) | ![sweeper](games/02-ball-run-3d/media/07-gameplay-sweeper.png) | ![bounce](games/02-ball-run-3d/media/08-gameplay-bounce-pad.png) |
-| ![movers](games/02-ball-run-3d/media/09-gameplay-moving-platforms.png) | ![victory](games/02-ball-run-3d/media/14-victory.png) | ![fail](games/02-ball-run-3d/media/15-fail.png) |
+| ![menu](games/02-ball-run-3d/media/v1/01-main-menu.png) | ![levels](games/02-ball-run-3d/media/v1/02-level-select.png) | ![shop](games/02-ball-run-3d/media/v1/03-ball-shop.png) |
+| ![boost](games/02-ball-run-3d/media/v1/05-gameplay-boost.png) | ![sweeper](games/02-ball-run-3d/media/v1/07-gameplay-sweeper.png) | ![bounce](games/02-ball-run-3d/media/v1/08-gameplay-bounce-pad.png) |
+| ![movers](games/02-ball-run-3d/media/v1/09-gameplay-moving-platforms.png) | ![victory](games/02-ball-run-3d/media/v1/14-victory.png) | ![fail](games/02-ball-run-3d/media/v1/15-fail.png) |
 
-Video (47 s, frame-stepped, driven through the on-screen joystick and JUMP button): [`media/gameplay.mp4`](games/02-ball-run-3d/media/gameplay.mp4) · details, palette and the level table: [game README](games/02-ball-run-3d/README.md) · loop log: [PLAN.md](games/02-ball-run-3d/PLAN.md).
+Video (47 s, frame-stepped, driven through the on-screen joystick and JUMP button): [`media/gameplay.mp4`](games/02-ball-run-3d/media/v1/gameplay.mp4) · details, palette and the level table: [game README](games/02-ball-run-3d/README.md) · loop log: [PLAN.md](games/02-ball-run-3d/PLAN.md).
 
 **What's in it**
 - **15 hand-designed levels**, a new idea every level or two: boost pads, jump gaps, kicker ramps, narrow bridges, hinged sweeper arms, moving platforms, bounce pads, tight S-bends, sliding blocks, ice, crumbling tiles, then mixes. Level 1 hits a boost pad and a ramp jump in the first 5 seconds. Each level has a time limit that tightens level by level and a par time for stars (★ finish · ★★ par · ★★★ par + 80% gems).
