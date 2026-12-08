@@ -1,7 +1,9 @@
-import '@fontsource/luckiest-guy';
-import '@fontsource/fredoka/500.css';
-import '@fontsource/fredoka/600.css';
-import '@fontsource/fredoka/700.css';
+import '@fontsource/chakra-petch/latin-600.css';
+import '@fontsource/chakra-petch/latin-700.css';
+import '@fontsource/chakra-petch/latin-700-italic.css';
+import '@fontsource/barlow-condensed/latin-500.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
 import { Engine } from '@babylonjs/core';
 import { App } from '@capacitor/app';
 import { StatusBar } from '@capacitor/status-bar';
@@ -95,7 +97,7 @@ if (Capacitor.isNativePlatform()) {
 // Boot: fonts + scene, then the menu over the live 3D scene.
 (async () => {
   ui.progress(0.1);
-  try { await Promise.race([Promise.all([document.fonts.load('64px "Luckiest Guy"'), document.fonts.load('600 20px "Fredoka"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fonts optional */ }
+  try { await Promise.race([Promise.all([document.fonts.load('700 64px "Chakra Petch"'), document.fonts.load('italic 700 64px "Chakra Petch"'), document.fonts.load('600 20px "Barlow Condensed"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fonts optional */ }
   await game.boot((p) => ui.progress(p));
   game.showMenu();
   startLoop();

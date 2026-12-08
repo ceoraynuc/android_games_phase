@@ -87,12 +87,13 @@ export function slab(piece, out, sc, world = true, o = {}) {
   if (o.edge !== false && out.edge) {
     const e1 = rgb(sc.edge), e2 = rgb(sc.edge2 || sc.edge);
     for (const s of [-1, 1]) {
+      const ec = s < 0 ? e1 : e2; // left edge = edge colour, right edge = edge2 colour
       const x0 = s * (hx - b * 0.75), x1 = s * (hx + 0.012);
       // bevel strip (slightly raised)
-      out.edge.quad(T(x0, hy - b * 0.15 + 0.012, -hz), T(x1, hy - b + 0.012, -hz), T(x1, hy - b + 0.012, hz), T(x0, hy - b * 0.15 + 0.012, hz), N(s, 1, 0), [[0, 0], [1, 0], [1, 1], [0, 1]], [e1, e1, e1, e1]);
+      out.edge.quad(T(x0, hy - b * 0.15 + 0.012, -hz), T(x1, hy - b + 0.012, -hz), T(x1, hy - b + 0.012, hz), T(x0, hy - b * 0.15 + 0.012, hz), N(s, 1, 0), [[0, 0], [1, 0], [1, 1], [0, 1]], [ec, ec, ec, ec]);
       // side line
       const y0 = hy - b - 0.12, y1 = y0 - 0.07;
-      out.edge.quad(T(s * (hx + 0.012), y0, -hz), T(s * (hx + 0.012), y1, -hz), T(s * (hx + 0.012), y1, hz), T(s * (hx + 0.012), y0, hz), N(s, 0, 0), [[0, 0], [1, 0], [1, 1], [0, 1]], [e2, e2, e2, e2]);
+      out.edge.quad(T(s * (hx + 0.012), y0, -hz), T(s * (hx + 0.012), y1, -hz), T(s * (hx + 0.012), y1, hz), T(s * (hx + 0.012), y0, hz), N(s, 0, 0), [[0, 0], [1, 0], [1, 1], [0, 1]], [ec, ec, ec, ec]);
     }
   }
 }

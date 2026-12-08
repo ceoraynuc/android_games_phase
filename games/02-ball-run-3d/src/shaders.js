@@ -1,5 +1,5 @@
-// GLSL: the synthwave sky dome (gradient, striped sun, stars, aurora/nebula bands) and the
-// sea of clouds far below the tracks.
+// GLSL (v2 "Night Trials"): the night sky dome (horizon light pollution, low clouds lit from below,
+// a few stars) and the city floor far below the tracks (street grid, lit roofs, haze).
 import { Effect, ShaderMaterial, Color3, Vector3 } from '@babylonjs/core';
 
 const NOISE = `
@@ -21,77 +21,88 @@ Effect.ShadersStore.brSkyFragmentShader = `
 precision highp float;
 varying vec3 vDir;
 uniform float time;
-uniform vec3 cTop; uniform vec3 cMid; uniform vec3 cLow; uniform vec3 cSun; uniform vec3 cSun2; uniform vec3 cBand; uniform vec3 cBand2; uniform vec3 cFog;
-uniform vec3 sunDir; uniform float stars; uniform float band;
+uniform vec3 cTop; uniform vec3 cMid; uniform vec3 cLow; uniform vec3 cSun; uniform vec3 cSun2; uniform vec3 cCloud; uniform vec3 cFog;
+uniform float stars; uniform float band;
 ${NOISE}
 void main(){
   vec3 d = normalize(vDir);
   float y = d.y;
-  vec3 col = mix(cLow, cMid, smoothstep(-.02, .22, y));
-  col = mix(col, cTop, smoothstep(.18, .75, y));
-  col = mix(col, cFog, smoothstep(.02, -.2, y));
-  // big synthwave sun with horizontal cuts in its lower half
-  vec3 sd = normalize(sunDir);
-  float sa = acos(clamp(dot(d, sd), -1., 1.));
-  float R = .2;
-  float sv = (y - sd.y) / R;                    // -1 bottom .. 1 top of the disc
-  float disc = 1. - smoothstep(R - .004, R + .004, sa);
-  float cuts = step(.0, sv) + (1. - step(.0, sv)) * step(.5, fract(sv * 7. * (1. - sv*.5) + time*.15));
-  vec3 sunCol = mix(cSun2, cSun, smoothstep(-.9, .8, sv));
-  col = mix(col, sunCol * 1.15, disc * cuts);
-  col += cSun2 * exp(-sa * 6.) * .5 + cSun * exp(-sa * 22.) * .25;
-  // aurora / nebula ribbons
-  vec2 q = d.xz / (y + .35);
-  float n = fbm(q * 1.2 + vec2(time * .02, 0.));
-  float rib = smoothstep(.15, .0, abs(sin(q.x * .9 + n * 3. + time * .05) * .5 - (y - .35))) * smoothstep(.1, .35, y) * smoothstep(.95, .5, y);
-  col += mix(cBand, cBand2, n) * rib * band * (.6 + .4 * n);
-  // stars
-  vec2 sg = floor(d.xz / (y + .6) * 110.);
-  float st = step(.986, h21(sg)) * smoothstep(.25, .7, y) * stars;
-  col += vec3(1.) * st * (.45 + .55 * sin(time * 2.5 + h21(sg + 3.) * 30.));
+  float az = atan(d.x, d.z);
+  vec3 col = mix(cLow, cMid, smoothstep(-.02, .2, y));
+  col = mix(col, cTop, smoothstep(.16, .62, y));
+  // light pollution: warm haze over the whole horizon, colder pockets in some directions
+  float hy = max(y, 0.);
+  col += cSun * exp(-hy * 10.) * .32;
+  col += cSun2 * exp(-hy * 16.) * .14 * (.5 + .5 * sin(az * 3. + 1.3));
+  // low cloud deck, lit from below by the city
+  vec2 q = d.xz / (y + .12);
+  float n = fbm(q * .55 + vec2(time * .006, time * .002));
+  float cl = smoothstep(.42, .78, n) * smoothstep(.0, .1, y) * smoothstep(.75, .25, y);
+  vec3 cc = cCloud * (1.2 + 1.4 * exp(-hy * 6.)) + cSun * .08;
+  col = mix(col, cc, cl * band);
+  // a few stars through the gaps
+  vec2 sg = floor(d.xz / (y + .6) * 120.);
+  float st = step(.993, h21(sg)) * smoothstep(.35, .8, y) * stars * (1. - cl);
+  col += vec3(.8, .85, 1.) * st * (.5 + .5 * sin(time * 1.7 + h21(sg + 3.) * 30.));
+  col = mix(col, cFog, smoothstep(.0, -.15, y));
   gl_FragColor = vec4(col, 1.);
 }`;
 
-Effect.ShadersStore.brCloudVertexShader = `
+Effect.ShadersStore.brCityVertexShader = `
 precision highp float;
 attribute vec3 position;
 uniform mat4 world; uniform mat4 viewProjection;
 varying vec3 vW;
 void main(){ vec4 w = world * vec4(position,1.); vW = w.xyz; gl_Position = viewProjection * w; }`;
 
-Effect.ShadersStore.brCloudFragmentShader = `
+Effect.ShadersStore.brCityFragmentShader = `
 precision highp float;
 varying vec3 vW;
-uniform float time; uniform vec3 camPos; uniform vec3 cCloud; uniform vec3 cShade; uniform vec3 cFog; uniform vec3 cGlow; uniform float quality;
+uniform float time; uniform vec3 camPos; uniform vec3 cWin; uniform vec3 cGround; uniform vec3 cFog; uniform vec3 cLamp; uniform vec3 cAve; uniform float quality;
 ${NOISE}
 void main(){
-  vec2 p = vW.xz * .012 + vec2(time * .01, time * .004);
-  float n = quality > .5 ? fbm(p * 2.) : fbm3(p * 2.);
-  float n2 = fbm3(p * 5. - vec2(time * .02, 0.));
-  float puff = smoothstep(.35, .75, n * .75 + n2 * .35);
-  vec3 col = mix(cShade, cCloud, puff);
-  col += cGlow * pow(1. - puff, 3.) * .25;
-  float dist = length(vW.xz - camPos.xz);
-  col = mix(col, cFog, smoothstep(60., 420., dist));
-  float a = smoothstep(900., 500., dist);
-  gl_FragColor = vec4(col, a);
+  vec2 p = vW.xz;
+  vec2 cell = p / 26.; vec2 id = floor(cell); vec2 f = fract(cell);
+  float sx = smoothstep(.1, .07, f.x), sz = smoothstep(.1, .07, f.y);
+  float street = max(sx, sz);
+  float r = h21(id);
+  vec3 col = cGround * (.7 + r * .9);
+  // roofs: lit windows / skylights seen from above
+  vec2 wid = floor(p / 2.2);
+  vec2 wf = fract(p / 2.2);
+  float lit = step(.9 - r * .06, h21(wid + id * 7.31)) * (1. - street) * step(.25, wf.x) * step(.25, wf.y) * step(wf.x, .75) * step(wf.y, .75);
+  col += cWin * lit * (.35 + .4 * h21(wid + 2.));
+  // sodium street lights with a soft pool, cyan avenues every few blocks
+  float lamps = street * (.55 + .45 * step(.5, fract((p.x + p.y) * .18)));
+  col += cLamp * lamps * .55;
+  float ave = step(mod(id.x, 4.), .5) * sx + step(mod(id.y, 5.), .5) * sz;
+  col += cAve * ave * .45;
+  // traffic: moving light dots along the streets
+  if (quality > .5) {
+    float tr = step(.93, fract(p.y * .08 - time * .9 + r)) * sx + step(.93, fract(p.x * .08 + time * .7 + r)) * sz;
+    col += mix(vec3(1., .25, .3), vec3(1., .95, .85), step(.5, r)) * tr * .7;
+  }
+  float dist = length(p - camPos.xz);
+  // average out the fine pattern far away (no shimmer), then haze
+  col = mix(col, cGround * 1.6 + cLamp * .16, smoothstep(140., 420., dist));
+  col = mix(col, cFog, .18 + .7 * smoothstep(60., 700., dist));
+  gl_FragColor = vec4(col, 1.);
 }`;
 
 export function skyMaterial(scene) {
   const m = new ShaderMaterial('brSkyMat', scene, { vertex: 'brSky', fragment: 'brSky' }, {
     attributes: ['position'],
-    uniforms: ['worldViewProjection', 'time', 'cTop', 'cMid', 'cLow', 'cSun', 'cSun2', 'cBand', 'cBand2', 'cFog', 'sunDir', 'stars', 'band'],
+    uniforms: ['worldViewProjection', 'time', 'cTop', 'cMid', 'cLow', 'cSun', 'cSun2', 'cCloud', 'cFog', 'stars', 'band'],
   });
   m.backFaceCulling = false;
   m.disableDepthWrite = true;
   return m;
 }
 
-export function cloudMaterial(scene) {
-  const m = new ShaderMaterial('brCloudMat', scene, { vertex: 'brCloud', fragment: 'brCloud' }, {
+export function cityMaterial(scene) {
+  const m = new ShaderMaterial('brCityMat', scene, { vertex: 'brCity', fragment: 'brCity' }, {
     attributes: ['position'],
-    uniforms: ['world', 'viewProjection', 'time', 'camPos', 'cCloud', 'cShade', 'cFog', 'cGlow', 'quality'],
-    needAlphaBlending: true,
+    uniforms: ['world', 'viewProjection', 'time', 'camPos', 'cWin', 'cGround', 'cFog', 'cLamp', 'cAve', 'quality'],
   });
   m.setVector3('camPos', Vector3.Zero());
   m.setFloat('quality', 1);
@@ -100,11 +111,10 @@ export function cloudMaterial(scene) {
 
 export const C3 = (h) => Color3.FromHexString(h);
 
-export function applyMood(sky, cloud, M) {
+export function applyMood(sky, city, M) {
   sky.setColor3('cTop', C3(M.top)); sky.setColor3('cMid', C3(M.mid)); sky.setColor3('cLow', C3(M.low));
-  sky.setColor3('cSun', C3(M.sun)); sky.setColor3('cSun2', C3(M.sun2));
-  sky.setColor3('cBand', C3(M.edge)); sky.setColor3('cBand2', C3(M.edge2)); sky.setColor3('cFog', C3(M.fog));
-  sky.setFloat('stars', M.stars ?? 0.7); sky.setFloat('band', M.band ?? 0.35);
-  sky.setVector3('sunDir', new Vector3(...(M.sunDir || [0, 0.09, 1])));
-  cloud.setColor3('cCloud', C3(M.cloud)); cloud.setColor3('cShade', C3(M.ground)); cloud.setColor3('cFog', C3(M.fog)); cloud.setColor3('cGlow', C3(M.sun2));
+  sky.setColor3('cSun', C3(M.sun)); sky.setColor3('cSun2', C3(M.sun2)); sky.setColor3('cCloud', C3(M.cloud)); sky.setColor3('cFog', C3(M.fog));
+  sky.setFloat('stars', M.stars ?? 0.1); sky.setFloat('band', M.band ?? 0.5);
+  city.setColor3('cWin', C3(M.win)); city.setColor3('cGround', C3(M.ground)); city.setColor3('cFog', C3(M.fog));
+  city.setColor3('cLamp', C3('#ffaa33')); city.setColor3('cAve', C3(M.sun2));
 }

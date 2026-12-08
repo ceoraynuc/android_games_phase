@@ -1,12 +1,13 @@
-// Level visuals: neon sky tracks (merged per material), hover pods, hazards, pads, gems,
-// checkpoint and finish arches, plus the sky dome, cloud sea, ridges, planets and floating decor.
+// Level visuals (v2 "Night Trials"): wet-asphalt mag-lev tracks (merged per material), pylons,
+// hazards, pads, shards, timing gantries, plus the night sky, the city floor, towers with lit
+// windows, holo signs, roof beacons and rain.
 // Gameplay state lives in physics.js (Course); this file only draws it.
 import {
   MeshBuilder, StandardMaterial, Color3, Color4, Vector3, DynamicTexture, TransformNode, Mesh, Quaternion,
-  ReflectionProbe, RenderTargetTexture, FresnelParameters, Texture, GlowLayer,
+  ReflectionProbe, FresnelParameters, Texture, GlowLayer, ParticleSystem,
 } from '@babylonjs/core';
-import { Buf, slab, gemMesh, chamferBox, mountainRidge, hex } from './meshes.js';
-import { skyMaterial, cloudMaterial, applyMood } from './shaders.js';
+import { Buf, slab, gemMesh, chamferBox, hex } from './meshes.js';
+import { skyMaterial, cityMaterial, applyMood } from './shaders.js';
 import { MOODS } from './levels.js';
 import { hash, axes } from './math.js';
 
@@ -47,24 +48,37 @@ export function makeParticleTextures(scene) {
   return { dot, star, streak, square, ring };
 }
 
-// track-top textures (one per style), drawn once
-function drawTrack(c, w, h, base, line, accent) {
-  c.fillStyle = base; c.fillRect(0, 0, w, h);
-  // panel seams
-  c.strokeStyle = line; c.globalAlpha = 0.35; c.lineWidth = 2;
-  for (let y = 0; y <= h; y += h / 4) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
-  for (let x = w / 6; x < w; x += w / 6) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
-  c.globalAlpha = 1;
-  // subtle panel shading
-  for (let k = 0; k < 24; k++) { c.fillStyle = `rgba(255,255,255,${0.015 + hash(k) * 0.03})`; c.fillRect(Math.floor(hash(k + 3) * 6) * w / 6, Math.floor(hash(k + 9) * 4) * h / 4, w / 6, h / 4); }
-  // centre chevrons
-  c.fillStyle = accent; c.globalAlpha = 0.85;
-  for (let y = h / 8; y < h; y += h / 2) {
-    c.beginPath(); c.moveTo(w / 2 - 34, y + 18); c.lineTo(w / 2, y - 6); c.lineTo(w / 2 + 34, y + 18); c.lineTo(w / 2 + 34, y + 30); c.lineTo(w / 2, y + 6); c.lineTo(w / 2 - 34, y + 30); c.closePath(); c.fill();
+// ---------- track surface textures (v2: wet asphalt, steel, hazard paint) ----------
+function grain(c, w, h, n, a0, a1, seed = 0) {
+  for (let k = 0; k < n; k++) {
+    const v = hash(k * 1.7 + seed);
+    c.fillStyle = v > 0.5 ? `rgba(255,255,255,${a0 * v})` : `rgba(0,0,0,${a1 * (1 - v)})`;
+    c.fillRect(hash(k + 11.3 + seed) * w, hash(k * 2.3 + 5 + seed) * h, 2, 2);
   }
-  c.globalAlpha = 1;
-  // side lane lines
-  c.fillStyle = accent; c.globalAlpha = 0.5; c.fillRect(10, 0, 5, h); c.fillRect(w - 15, 0, 5, h); c.globalAlpha = 1;
+}
+function puddles(c, w, h, n, seed) {
+  for (let k = 0; k < n; k++) {
+    const x = hash(k + seed) * w, y = hash(k * 3.1 + seed) * h, r = 20 + hash(k * 5.7 + seed) * 50;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(70,90,120,0.38)'); g.addColorStop(1, 'rgba(70,90,120,0)');
+    c.fillStyle = g; c.save(); c.translate(x, y); c.scale(1.6, 0.7); c.translate(-x, -y); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore();
+  }
+}
+function asphalt(c, w, h, arrows) {
+  c.fillStyle = '#1c2230'; c.fillRect(0, 0, w, h);
+  grain(c, w, h, 2600, 0.12, 0.3);
+  puddles(c, w, h, 5, 3);
+  // expansion joint
+  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 0, w, 3);
+  // edge lines
+  c.fillStyle = 'rgba(214,222,232,0.75)'; c.fillRect(16, 0, 6, h); c.fillRect(w - 22, 0, 6, h);
+  // dashed amber centre line
+  c.fillStyle = '#ffaa33';
+  for (let y = 10; y < h; y += 128) c.fillRect(w / 2 - 3, y, 6, 64);
+  if (arrows) {
+    c.fillStyle = 'rgba(255,170,51,0.85)';
+    for (const y of [h * 0.3, h * 0.8]) { c.beginPath(); c.moveTo(w / 2 - 40, y + 26); c.lineTo(w / 2, y - 10); c.lineTo(w / 2 + 40, y + 26); c.lineTo(w / 2 + 24, y + 26); c.lineTo(w / 2, y + 6); c.lineTo(w / 2 - 24, y + 26); c.fill(); }
+  }
 }
 
 function shared(scene) {
@@ -73,163 +87,215 @@ function shared(scene) {
   S.ptex = makeParticleTextures(scene);
   const T = (name, draw, w = 256, h = 256) => canvasTex(name, w, h, scene, draw);
   S.tex = {
-    track: T('tTrack', (c, w, h) => drawTrack(c, w, h, '#2b2170', '#8f84ff', '#22e4ff')),
+    track: T('tTrack', (c, w, h) => asphalt(c, w, h, false)),
     rampUp: T('tRampUp', (c, w, h) => {
-      c.fillStyle = '#ff9d2e'; c.fillRect(0, 0, w, h);
-      c.fillStyle = '#ffd34f';
-      for (let y = -h; y < h * 2; y += 64) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y - 60); c.lineTo(w, y - 28); c.lineTo(0, y + 32); c.fill(); }
-      c.fillStyle = '#fff4d0'; c.globalAlpha = 0.9;
-      for (let y = 40; y < h; y += 128) { c.beginPath(); c.moveTo(w / 2 - 40, y + 30); c.lineTo(w / 2, y - 10); c.lineTo(w / 2 + 40, y + 30); c.lineTo(w / 2 + 22, y + 30); c.lineTo(w / 2, y + 8); c.lineTo(w / 2 - 22, y + 30); c.fill(); }
-      c.globalAlpha = 1;
+      c.fillStyle = '#16191f'; c.fillRect(0, 0, w, h);
+      grain(c, w, h, 1200, 0.1, 0.3, 7);
+      // hazard borders
+      for (const x0 of [0, w - 34]) { c.save(); c.beginPath(); c.rect(x0, 0, 34, h); c.clip(); for (let y = -40; y < h + 40; y += 32) { c.fillStyle = '#ffaa33'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + 34, y - 20); c.lineTo(x0 + 34, y - 4); c.lineTo(x0, y + 16); c.fill(); } c.restore(); }
+      c.fillStyle = '#ffaa33';
+      for (let y = 30; y < h; y += 128) { c.beginPath(); c.moveTo(w / 2 - 70, y + 60); c.lineTo(w / 2, y); c.lineTo(w / 2 + 70, y + 60); c.lineTo(w / 2 + 44, y + 60); c.lineTo(w / 2, y + 24); c.lineTo(w / 2 - 44, y + 60); c.fill(); }
     }),
-    rampDown: T('tRampDown', (c, w, h) => drawTrack(c, w, h, '#4a2a90', '#c49cff', '#ffb23f')),
+    rampDown: T('tRampDown', (c, w, h) => asphalt(c, w, h, true)),
     bridge: T('tBridge', (c, w, h) => {
-      c.fillStyle = '#1d5fa8'; c.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 32) { c.fillStyle = y % 64 ? '#2a78c8' : '#2269b5'; c.fillRect(0, y, w, 30); }
-      c.fillStyle = '#9ef3ff'; c.globalAlpha = 0.7; c.fillRect(w / 2 - 4, 0, 8, h); c.globalAlpha = 1;
-      c.fillStyle = 'rgba(255,255,255,0.12)'; for (let y = 0; y < h; y += 32) c.fillRect(0, y, w, 3);
+      c.fillStyle = '#2a313d'; c.fillRect(0, 0, w, h);
+      c.fillStyle = '#12161e';
+      for (let y = 6; y < h; y += 16) for (let x = 14; x < w - 14; x += 24) c.fillRect(x, y, 18, 8);
+      c.fillStyle = 'rgba(201,211,222,0.55)'; c.fillRect(0, 0, 8, h); c.fillRect(w - 8, 0, 8, h);
+      c.fillStyle = '#29e1ff'; c.fillRect(w / 2 - 3, 0, 6, h);
     }),
     ice: T('tIce', (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#bfefff'); g.addColorStop(1, '#8ed6ff');
+      const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#5fd2f0'); g.addColorStop(1, '#1f6f94');
       c.fillStyle = g; c.fillRect(0, 0, w, h);
-      c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 2;
-      for (let k = 0; k < 26; k++) { const x = hash(k) * w, y = hash(k + 5) * h, l = 20 + hash(k + 7) * 60, a = -0.6 + hash(k + 2) * 0.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
-      c.fillStyle = 'rgba(255,255,255,0.35)'; for (let k = 0; k < 40; k++) c.fillRect(hash(k + 30) * w, hash(k + 60) * h, 3, 3);
+      c.strokeStyle = 'rgba(230,250,255,0.55)'; c.lineWidth = 1.5;
+      for (let k = 0; k < 22; k++) { const x = hash(k) * w, y = hash(k + 5) * h, l = 30 + hash(k + 7) * 70; c.beginPath(); c.moveTo(x, y); c.lineTo(x + l * 0.2, y + l); c.stroke(); }
+      c.fillStyle = 'rgba(7,9,15,0.5)'; for (let y = 0; y < h; y += 64) c.fillRect(0, y, w, 2);
     }),
     mover: T('tMover', (c, w, h) => {
-      c.fillStyle = '#7fd61e'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#c8ff6a'; c.lineWidth = 5;
-      const r = 22;
-      for (let y = 0; y < h + r; y += r * 1.5) for (let x = 0; x < w + r; x += r * 1.73) {
-        const ox = (Math.round(y / (r * 1.5)) % 2) * r * 0.87;
-        c.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i / 6) * Math.PI * 2; c.lineTo(x + ox + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8); } c.closePath(); c.stroke();
-      }
+      c.fillStyle = '#2f3644'; c.fillRect(0, 0, w, h);
+      grain(c, w, h, 800, 0.1, 0.2, 9);
+      for (const y0 of [0, h - 26]) { c.save(); c.beginPath(); c.rect(0, y0, w, 26); c.clip(); for (let x = -30; x < w + 30; x += 30) { c.fillStyle = '#ffaa33'; c.beginPath(); c.moveTo(x, y0 + 26); c.lineTo(x + 16, y0 + 26); c.lineTo(x + 34, y0); c.lineTo(x + 18, y0); c.fill(); } c.restore(); }
+      c.strokeStyle = 'rgba(201,211,222,0.35)'; c.lineWidth = 3; c.strokeRect(12, 36, w - 24, h - 72);
+      c.fillStyle = '#29e1ff'; c.fillRect(w / 2 - 3, 40, 6, h - 80);
     }),
     crumble: T('tCrumble', (c, w, h) => {
-      c.fillStyle = '#7a3dbf'; c.fillRect(0, 0, w, h);
-      c.fillStyle = '#9a5ae0'; c.fillRect(8, 8, w - 16, h - 16);
-      c.strokeStyle = '#3a1670'; c.lineWidth = 5; c.lineCap = 'round';
+      c.fillStyle = '#3a3d44'; c.fillRect(0, 0, w, h);
+      grain(c, w, h, 1800, 0.12, 0.35, 13);
+      c.strokeStyle = '#121317'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
+      c.strokeStyle = '#1a0a0e'; c.lineWidth = 7; c.lineCap = 'round';
       const br = (x, y, a, l, d) => { if (d > 3) return; const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); br(x2, y2, a + 0.6, l * 0.7, d + 1); br(x2, y2, a - 0.5, l * 0.6, d + 1); };
-      br(w / 2, h / 2, 0.3, 40, 0); br(w / 2, h / 2, 2.6, 46, 0); br(w / 2, h / 2, 4.4, 36, 0);
+      br(w / 2, h / 2, 0.3, 44, 0); br(w / 2, h / 2, 2.6, 50, 0); br(w / 2, h / 2, 4.4, 40, 0);
     }),
-    finish: T('tFinish', (c, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 2 ? '#1b1446' : '#f4f1ff'; c.fillRect(x * w / 8, y * h / 8, w / 8, h / 8); } }),
+    finish: T('tFinish', (c, w, h) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 2 ? '#07090f' : '#e8eef4'; c.fillRect(x * w / 8, y * h / 8, w / 8, h / 8); } }),
   };
-  // per-style body colours (vertex colours) and top materials
+  // glowing red cracks (emissive layer of the crumble panels)
+  S.crackGlow = canvasTex('tCrackGlow', 256, 256, scene, (c, w, h) => {
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#ff2e4c'; c.lineWidth = 3; c.lineCap = 'round'; c.shadowColor = '#ff2e4c'; c.shadowBlur = 8;
+    const br = (x, y, a, l, d) => { if (d > 3) return; const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); br(x2, y2, a + 0.6, l * 0.7, d + 1); br(x2, y2, a - 0.5, l * 0.6, d + 1); };
+    br(w / 2, h / 2, 0.3, 44, 0); br(w / 2, h / 2, 2.6, 50, 0); br(w / 2, h / 2, 4.4, 40, 0);
+  });
+  // per-style body colours (vertex colours): dark steel hulls with chrome lips
   S.bodyCol = {
-    track: { side: '#3d2f99', keel: '#22195e', lip: '#7d6bff' },
-    rampUp: { side: '#e86a1e', keel: '#7a2a5e', lip: '#ffd34f' },
-    rampDown: { side: '#4a2a90', keel: '#22195e', lip: '#a77bff' },
-    bridge: { side: '#1d5fa8', keel: '#13306b', lip: '#9ef3ff' },
-    ice: { side: '#7cc6f0', keel: '#2a5a9a', lip: '#ffffff' },
-    mover: { side: '#4a9a10', keel: '#1d4a10', lip: '#d8ff8a' },
-    crumble: { side: '#5a2a9a', keel: '#2a1050', lip: '#b98aff' },
-    finish: { side: '#3d2f99', keel: '#22195e', lip: '#f4f1ff' },
+    track: { side: '#2a303c', keel: '#0e1118', lip: '#c9d3de' },
+    rampUp: { side: '#3a3326', keel: '#14110c', lip: '#ffaa33' },
+    rampDown: { side: '#2a303c', keel: '#0e1118', lip: '#c9d3de' },
+    bridge: { side: '#3a4252', keel: '#161a22', lip: '#e8eef4' },
+    ice: { side: '#24445a', keel: '#0e1a24', lip: '#bff3ff' },
+    mover: { side: '#2f3644', keel: '#10131a', lip: '#ffaa33' },
+    crumble: { side: '#34363c', keel: '#15161a', lip: '#ff2e4c' },
+    finish: { side: '#2a303c', keel: '#0e1118', lip: '#e8eef4' },
   };
   S.topMat = {};
   for (const k of Object.keys(S.tex)) {
     const m = new StandardMaterial('top_' + k, scene);
     m.diffuseTexture = S.tex[k];
-    m.specularColor = new Color3(0.35, 0.35, 0.45); m.specularPower = 48;
-    if (k === 'ice') { m.specularColor = new Color3(0.9, 0.95, 1); m.specularPower = 96; }
-    m.emissiveColor = new Color3(0.05, 0.04, 0.1);
+    m.specularColor = new Color3(0.75, 0.8, 0.9); m.specularPower = 90; // wet
+    if (k === 'ice') { m.specularColor = new Color3(1, 1, 1); m.specularPower = 128; m.emissiveColor = new Color3(0.05, 0.18, 0.24); }
+    else m.emissiveColor = new Color3(0.035, 0.04, 0.055);
+    if (k === 'crumble') m.emissiveTexture = S.crackGlow;
+    if (k === 'rampUp' || k === 'finish') m.emissiveColor = new Color3(0.1, 0.09, 0.08);
     S.topMat[k] = m;
   }
   const body = new StandardMaterial('bodyMat', scene);
-  body.specularColor = new Color3(0.2, 0.2, 0.3); body.specularPower = 32;
-  body.emissiveColor = new Color3(0.04, 0.03, 0.08);
+  body.specularColor = new Color3(0.5, 0.55, 0.6); body.specularPower = 48;
+  body.emissiveColor = new Color3(0.02, 0.025, 0.035);
   S.body = body;
   const edge = new StandardMaterial('edgeMat', scene);
   edge.disableLighting = true; edge.emissiveColor = new Color3(1, 1, 1);
-  S.edge = edge; // vertex colours carry the neon colour
-  // gems
+  S.edge = edge; // vertex colours carry the light colour
+  // shards (collectibles): cyan holo crystals
   S.gemMat = new StandardMaterial('gemMat', scene);
-  S.gemMat.diffuseColor = hex('#4fe8ff'); S.gemMat.emissiveColor = hex('#0f6c96');
+  S.gemMat.diffuseColor = hex('#29e1ff'); S.gemMat.emissiveColor = hex('#0b6a8a');
   S.gemMat.specularColor = new Color3(1, 1, 1); S.gemMat.specularPower = 128;
-  S.gemMat.emissiveFresnelParameters = new FresnelParameters({ leftColor: hex('#ff8fe0'), rightColor: hex('#0a4a80'), power: 1.6, bias: 0.1 });
+  S.gemMat.emissiveFresnelParameters = new FresnelParameters({ leftColor: hex('#e8fbff'), rightColor: hex('#05303f'), power: 1.6, bias: 0.1 });
   S.gem = gemMesh('gemProto', scene); S.gem.material = S.gemMat; S.gem.setEnabled(false);
   // pads
   S.boostTex = canvasTex('boostTex', 128, 256, scene, (c, w, h) => {
-    c.fillStyle = 'rgba(20,10,60,0.85)'; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(7,9,15,0.88)'; c.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 64) {
-      const g = c.createLinearGradient(0, y, 0, y + 64); g.addColorStop(0, '#b6ff3b'); g.addColorStop(1, '#22e4ff');
-      c.fillStyle = g; c.beginPath(); c.moveTo(14, y + 56); c.lineTo(w / 2, y + 12); c.lineTo(w - 14, y + 56); c.lineTo(w - 14, y + 38); c.lineTo(w / 2, y - 6); c.lineTo(14, y + 38); c.fill();
+      const g = c.createLinearGradient(0, y, 0, y + 64); g.addColorStop(0, '#e8fbff'); g.addColorStop(1, '#29e1ff');
+      c.fillStyle = g; c.beginPath(); c.moveTo(14, y + 56); c.lineTo(w / 2, y + 12); c.lineTo(w - 14, y + 56); c.lineTo(w - 14, y + 40); c.lineTo(w / 2, y - 4); c.lineTo(14, y + 40); c.fill();
     }
-    c.strokeStyle = '#b6ff3b'; c.lineWidth = 6; c.strokeRect(3, -10, w - 6, h + 20);
+    c.fillStyle = '#29e1ff'; c.fillRect(0, 0, 5, h); c.fillRect(w - 5, 0, 5, h);
   }, { alpha: true });
   S.boostMat = new StandardMaterial('boostMat', scene);
   S.boostMat.diffuseTexture = S.boostTex; S.boostMat.emissiveTexture = S.boostTex; S.boostMat.disableLighting = true;
   S.boostMat.useAlphaFromDiffuseTexture = true; S.boostMat.zOffset = -2;
   S.jumpTex = canvasTex('jumpTex', 256, 256, scene, (c) => {
     c.translate(128, 128);
-    for (let r = 120; r > 0; r -= 24) { c.fillStyle = (r / 24) % 2 ? '#ff3da8' : '#ffd0ea'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }
-    c.fillStyle = '#1b1446'; c.beginPath(); c.moveTo(-30, 20); c.lineTo(0, -34); c.lineTo(30, 20); c.lineTo(14, 20); c.lineTo(0, -6); c.lineTo(-14, 20); c.fill();
+    for (let r = 120; r > 0; r -= 24) { c.fillStyle = (r / 24) % 2 ? '#ff2e4c' : '#1c2230'; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }
+    c.fillStyle = '#f2f5f8'; c.beginPath(); c.moveTo(-30, 20); c.lineTo(0, -34); c.lineTo(30, 20); c.lineTo(14, 20); c.lineTo(0, -6); c.lineTo(-14, 20); c.fill();
   });
   S.jumpMat = new StandardMaterial('jumpMat', scene);
-  S.jumpMat.diffuseTexture = S.jumpTex; S.jumpMat.emissiveColor = new Color3(0.45, 0.2, 0.35); S.jumpMat.specularColor = new Color3(0.5, 0.5, 0.5);
-  // hazards
+  S.jumpMat.diffuseTexture = S.jumpTex; S.jumpMat.emissiveTexture = S.jumpTex; S.jumpMat.emissiveColor = new Color3(0.5, 0.5, 0.5); S.jumpMat.specularColor = new Color3(0.6, 0.6, 0.6);
+  // hazards: red/black industrial machines
   S.hazTex = canvasTex('hazTex', 256, 64, scene, (c) => {
-    c.fillStyle = '#ff3da8'; c.fillRect(0, 0, 256, 64);
-    c.fillStyle = '#fff0f8';
+    c.fillStyle = '#11151d'; c.fillRect(0, 0, 256, 64);
+    c.fillStyle = '#ff2e4c';
     for (let x = -64; x < 256; x += 48) { c.beginPath(); c.moveTo(x, 64); c.lineTo(x + 24, 64); c.lineTo(x + 88, 0); c.lineTo(x + 64, 0); c.fill(); }
   });
   S.hazMat = new StandardMaterial('hazMat', scene);
-  S.hazMat.diffuseTexture = S.hazTex; S.hazMat.specularColor = new Color3(0.6, 0.6, 0.6); S.hazMat.specularPower = 64;
-  S.hazMat.emissiveFresnelParameters = new FresnelParameters({ leftColor: hex('#ff5fb8'), rightColor: Color3.Black(), power: 2 });
-  S.poleMat = new StandardMaterial('poleMat', scene); S.poleMat.diffuseColor = hex('#2b2170'); S.poleMat.specularColor = new Color3(0.4, 0.4, 0.5);
-  S.capMat = new StandardMaterial('capMat', scene); S.capMat.diffuseColor = hex('#ffb23f'); S.capMat.emissiveColor = hex('#5a2a00'); S.capMat.specularColor = new Color3(0.6, 0.6, 0.6);
+  S.hazMat.diffuseTexture = S.hazTex; S.hazMat.emissiveTexture = S.hazTex; S.hazMat.emissiveColor = new Color3(0.35, 0.35, 0.35);
+  S.hazMat.specularColor = new Color3(0.7, 0.7, 0.7); S.hazMat.specularPower = 64;
+  S.poleMat = new StandardMaterial('poleMat', scene); S.poleMat.diffuseColor = hex('#2a303c'); S.poleMat.specularColor = new Color3(0.5, 0.5, 0.55);
+  S.capMat = new StandardMaterial('capMat', scene); S.capMat.diffuseColor = hex('#c9d3de'); S.capMat.emissiveColor = hex('#1c2230'); S.capMat.specularColor = new Color3(1, 1, 1); S.capMat.specularPower = 96;
   S.faceTex = canvasTex('faceTex', 256, 256, scene, (c) => {
-    c.fillStyle = '#ff3da8'; c.fillRect(0, 0, 256, 256);
-    c.fillStyle = '#1b1446'; c.fillRect(0, 196, 256, 60);
-    c.fillStyle = '#ffd34f'; for (let x = -40; x < 256; x += 40) { c.beginPath(); c.moveTo(x, 256); c.lineTo(x + 20, 256); c.lineTo(x + 50, 196); c.lineTo(x + 30, 196); c.fill(); }
-    // grumpy eyes
-    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(80, 100, 30, 34, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(176, 100, 30, 34, 0, 0, 7); c.fill();
-    c.fillStyle = '#1b1446'; c.beginPath(); c.arc(88, 108, 15, 0, 7); c.fill(); c.beginPath(); c.arc(168, 108, 15, 0, 7); c.fill();
-    c.lineWidth = 14; c.lineCap = 'round'; c.strokeStyle = '#1b1446';
-    c.beginPath(); c.moveTo(46, 52); c.lineTo(110, 72); c.stroke(); c.beginPath(); c.moveTo(210, 52); c.lineTo(146, 72); c.stroke();
-    c.beginPath(); c.moveTo(100, 160); c.quadraticCurveTo(128, 146, 156, 160); c.stroke();
+    c.fillStyle = '#1c2230'; c.fillRect(0, 0, 256, 256);
+    grain(c, 256, 256, 900, 0.1, 0.25, 21);
+    c.strokeStyle = '#0a0c12'; c.lineWidth = 6; c.strokeRect(10, 10, 236, 236);
+    c.fillStyle = '#ff2e4c'; c.shadowColor = '#ff2e4c'; c.shadowBlur = 14;
+    c.fillRect(40, 70, 176, 16); c.fillRect(40, 110, 176, 16);
+    c.shadowBlur = 0;
+    c.save(); c.beginPath(); c.rect(10, 180, 236, 56); c.clip();
+    for (let x = -60; x < 256; x += 40) { c.fillStyle = '#ffaa33'; c.beginPath(); c.moveTo(x, 236); c.lineTo(x + 20, 236); c.lineTo(x + 76, 180); c.lineTo(x + 56, 180); c.fill(); }
+    c.restore();
   });
-  S.faceMat = new StandardMaterial('faceMat', scene); S.faceMat.diffuseTexture = S.faceTex; S.faceMat.specularColor = new Color3(0.4, 0.4, 0.4); S.faceMat.emissiveColor = new Color3(0.12, 0.03, 0.08);
-  S.blockMat = new StandardMaterial('blockMat', scene); S.blockMat.specularColor = new Color3(0.5, 0.5, 0.5); S.blockMat.specularPower = 48; S.blockMat.emissiveColor = new Color3(0.06, 0.02, 0.06);
-  // arches
-  S.cpMat = new StandardMaterial('cpMat', scene); S.cpMat.diffuseColor = hex('#b6ff3b'); S.cpMat.emissiveColor = hex('#3a6a00'); S.cpMat.specularColor = new Color3(0.5, 0.5, 0.5);
-  S.cpOnMat = new StandardMaterial('cpOnMat', scene); S.cpOnMat.diffuseColor = hex('#b6ff3b'); S.cpOnMat.emissiveColor = hex('#9adf2b'); S.cpOnMat.disableLighting = true;
+  S.faceMat = new StandardMaterial('faceMat', scene); S.faceMat.diffuseTexture = S.faceTex; S.faceMat.emissiveTexture = S.faceTex; S.faceMat.emissiveColor = new Color3(0.4, 0.4, 0.4); S.faceMat.specularColor = new Color3(0.4, 0.4, 0.4);
+  S.blockMat = new StandardMaterial('blockMat', scene); S.blockMat.specularColor = new Color3(0.7, 0.7, 0.75); S.blockMat.specularPower = 64; S.blockMat.emissiveColor = new Color3(0.03, 0.03, 0.04);
+  // timing gantries
+  S.cpMat = new StandardMaterial('cpMat', scene); S.cpMat.diffuseColor = hex('#3a4252'); S.cpMat.emissiveColor = hex('#0b4a5c'); S.cpMat.specularColor = new Color3(0.8, 0.8, 0.8);
+  S.cpOnMat = new StandardMaterial('cpOnMat', scene); S.cpOnMat.emissiveColor = hex('#29e1ff'); S.cpOnMat.disableLighting = true;
   S.flagTex = canvasTex('flagTex', 256, 128, scene, (c, w, h) => {
-    c.fillStyle = '#1b1446'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#b6ff3b'; c.font = 'bold 64px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('✓', w / 2, h / 2 + 4);
+    c.fillStyle = '#07090f'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#29e1ff'; c.fillRect(0, h - 10, w, 10);
+    c.font = 'italic 700 64px "Chakra Petch", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#f2f5f8'; c.fillText('SPLIT', w / 2, h / 2 - 2);
   });
   S.finTex = canvasTex('finTex', 512, 128, scene, (c, w, h) => {
-    for (let y = 0; y < 2; y++) for (let x = 0; x < 16; x++) { c.fillStyle = (x + y) % 2 ? '#1b1446' : '#f4f1ff'; c.fillRect(x * 32, y * 16, 32, 16); c.fillStyle = (x + y) % 2 ? '#f4f1ff' : '#1b1446'; c.fillRect(x * 32, h - 32 + y * 16, 32, 16); }
-    c.fillStyle = '#ff3da8'; c.fillRect(0, 32, w, h - 64);
-    c.font = '900 62px "Luckiest Guy", "Arial Black", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineWidth = 10; c.strokeStyle = '#1b1446'; c.strokeText('FINISH', w / 2, h / 2 + 4); c.fillStyle = '#fff'; c.fillText('FINISH', w / 2, h / 2 + 4);
+    for (let y = 0; y < 2; y++) for (let x = 0; x < 32; x++) { c.fillStyle = (x + y) % 2 ? '#07090f' : '#e8eef4'; c.fillRect(x * 16, y * 12, 16, 12); c.fillStyle = (x + y) % 2 ? '#e8eef4' : '#07090f'; c.fillRect(x * 16, h - 24 + y * 12, 16, 12); }
+    c.fillStyle = '#0d1119'; c.fillRect(0, 24, w, h - 48);
+    c.fillStyle = '#ff2e4c'; c.fillRect(0, 24, 22, h - 48); c.fillRect(w - 22, 24, 22, h - 48);
+    c.font = 'italic 700 64px "Chakra Petch", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.shadowColor = '#29e1ff'; c.shadowBlur = 12; c.fillStyle = '#f2f5f8'; c.fillText('FINISH', w / 2, h / 2 + 2);
   });
-  S.finMat = new StandardMaterial('finMat', scene); S.finMat.diffuseTexture = S.finTex; S.finMat.emissiveColor = new Color3(0.5, 0.5, 0.5); S.finMat.backFaceCulling = false;
-  S.archMat = new StandardMaterial('archMat', scene); S.archMat.diffuseColor = hex('#ff3da8'); S.archMat.emissiveColor = hex('#7a0a48'); S.archMat.specularColor = new Color3(0.6, 0.6, 0.6);
-  // hover pods & decor
-  S.podMat = new StandardMaterial('podMat', scene); S.podMat.diffuseColor = hex('#2b2170'); S.podMat.specularColor = new Color3(0.5, 0.5, 0.6);
-  S.beamTex = canvasTex('beamTex', 32, 128, scene, (c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 128); }, { alpha: true, mips: false });
-  S.beamMat = new StandardMaterial('beamMat', scene); S.beamMat.diffuseTexture = S.beamTex; S.beamMat.useAlphaFromDiffuseTexture = true; S.beamMat.disableLighting = true; S.beamMat.backFaceCulling = false;
-  S.beamMat.emissiveColor = hex('#22e4ff'); S.beamMat.alpha = 0.55; S.beamMat.disableDepthWrite = true;
-  S.glowMat = new StandardMaterial('glowMat', scene); S.glowMat.disableLighting = true; S.glowMat.emissiveColor = hex('#22e4ff');
-  S.glowMat2 = new StandardMaterial('glowMat2', scene); S.glowMat2.disableLighting = true; S.glowMat2.emissiveColor = hex('#ff3da8');
-  S.cubeMat = new StandardMaterial('cubeMat', scene); S.cubeMat.specularColor = new Color3(0.5, 0.5, 0.6); S.cubeMat.specularPower = 64;
-  S.ridgeTex = canvasTex('ridgeTex', 4, 256, scene, (c) => {
-    const g = c.createLinearGradient(0, 256, 0, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.6, 'rgba(255,255,255,0.08)'); g.addColorStop(0.96, 'rgba(255,255,255,0.25)'); g.addColorStop(0.985, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,1)');
-    c.fillStyle = g; c.fillRect(0, 0, 4, 256);
-  }, { mips: false });
-  // sky + clouds + probe
+  S.finMat = new StandardMaterial('finMat', scene); S.finMat.diffuseTexture = S.finTex; S.finMat.emissiveTexture = S.finTex; S.finMat.disableLighting = true; S.finMat.backFaceCulling = false;
+  S.archMat = new StandardMaterial('archMat', scene); S.archMat.diffuseColor = hex('#c9d3de'); S.archMat.emissiveColor = hex('#1c2230'); S.archMat.specularColor = new Color3(1, 1, 1); S.archMat.specularPower = 96;
+  // pylons + lights
+  S.pylonMat = new StandardMaterial('pylonMat', scene); S.pylonMat.diffuseColor = hex('#232833'); S.pylonMat.specularColor = new Color3(0.4, 0.42, 0.48); S.pylonMat.emissiveColor = new Color3(0.015, 0.018, 0.025);
+  S.glowMat = new StandardMaterial('glowMat', scene); S.glowMat.disableLighting = true; S.glowMat.emissiveColor = hex('#29e1ff');
+  S.glowMat2 = new StandardMaterial('glowMat2', scene); S.glowMat2.disableLighting = true; S.glowMat2.emissiveColor = hex('#ff2e4c');
+  S.pylon = MeshBuilder.CreateCylinder('pylonProto', { diameterTop: 1.0, diameterBottom: 1.4, height: 1, tessellation: 10 }, scene);
+  S.pylon.material = S.pylonMat; S.pylon.setEnabled(false);
+  S.pylonRing = MeshBuilder.CreateTorus('pylonRingProto', { diameter: 1.3, thickness: 0.12, tessellation: 20 }, scene);
+  S.pylonRing.material = S.glowMat; S.pylonRing.setEnabled(false);
+  // city: tower facades (lit windows) + holo sign atlas + roof beacons
+  S.facade = canvasTex('facadeTex', 256, 512, scene, (c, w, h) => {
+    c.fillStyle = '#0b0e15'; c.fillRect(0, 0, w, h);
+    const cols = 8, rows = 16, cw = w / cols, rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      const dark = hash(r * 7.7) < 0.18;
+      c.fillStyle = 'rgba(255,255,255,0.035)'; c.fillRect(0, r * rh, w, 2);
+      for (let k = 0; k < cols; k++) {
+        if (dark) continue;
+        const v = hash(r * 13.1 + k * 3.7);
+        if (v < 0.6 - (hash(r * 1.9) < 0.3 ? 0.3 : 0)) continue;
+        const t = hash(r * 3.3 + k * 11.9);
+        c.fillStyle = t < 0.62 ? `rgba(255,${190 + t * 40 | 0},${120 + t * 60 | 0},${0.45 + v * 0.45})` : t < 0.85 ? `rgba(205,232,255,${0.35 + v * 0.4})` : `rgba(41,225,255,${0.4 + v * 0.4})`;
+        c.fillRect(k * cw + 7, r * rh + 11, cw - 14, rh - 18);
+      }
+    }
+    c.fillStyle = '#05070b'; c.fillRect(0, 0, 6, 6); // roof texel
+  });
+  S.facadeMat = new StandardMaterial('facadeMat', scene);
+  S.facadeMat.disableLighting = true; S.facadeMat.emissiveTexture = S.facade; S.facadeMat.diffuseColor = Color3.Black();
+  S.signs = canvasTex('signTex', 512, 512, scene, (c) => {
+    const words = [['VOLTA', '#29e1ff'], ['NOODLE 24', '#ff2e4c'], ['MAGLEV TEST', '#ffaa33'], ['HOTEL ORBIT', '#c9d3de'], ['RAIN CITY', '#29e1ff'], ['KIRA MOTORS', '#ff2e4c'], ['SECTOR 7', '#ffaa33'], ['NIGHT TRIALS', '#29e1ff']];
+    words.forEach(([t, col], i) => {
+      const x = (i % 2) * 256, y = Math.floor(i / 2) * 128;
+      c.fillStyle = '#06080d'; c.fillRect(x, y, 256, 128);
+      c.strokeStyle = col; c.lineWidth = 4; c.globalAlpha = 0.8; c.strokeRect(x + 8, y + 8, 240, 112); c.globalAlpha = 1;
+      c.font = `italic 700 ${t.length > 9 ? 34 : 46}px "Chakra Petch", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.shadowColor = col; c.shadowBlur = 16; c.fillStyle = col; c.fillText(t, x + 128, y + 62);
+      c.shadowBlur = 0; c.fillStyle = col; c.globalAlpha = 0.6; c.fillRect(x + 40, y + 96, 176, 4); c.globalAlpha = 1;
+    });
+  }, { mips: true });
+  S.signMat = new StandardMaterial('signMat', scene); S.signMat.disableLighting = true; S.signMat.emissiveTexture = S.signs; S.signMat.diffuseColor = Color3.Black(); S.signMat.backFaceCulling = false;
+  S.beaconMat = new StandardMaterial('beaconMat', scene); S.beaconMat.disableLighting = true; S.beaconMat.emissiveColor = hex('#ff2e4c');
+  // sky + city floor + reflection probe
   S.sky = MeshBuilder.CreateSphere('sky', { diameter: 1800, segments: 24, sideOrientation: Mesh.BACKSIDE }, scene);
   S.skyMat = skyMaterial(scene); S.sky.material = S.skyMat; S.sky.infiniteDistance = true; S.sky.isPickable = false;
-  S.clouds = MeshBuilder.CreateGround('cloudSea', { width: 1800, height: 1800, subdivisions: 1 }, scene);
-  S.cloudMat = cloudMaterial(scene); S.clouds.material = S.cloudMat; S.clouds.isPickable = false;
+  S.city = MeshBuilder.CreateGround('cityFloor', { width: 1800, height: 1800, subdivisions: 1 }, scene);
+  S.cityMat = cityMaterial(scene); S.city.material = S.cityMat; S.city.isPickable = false;
   S.probe = new ReflectionProbe('skyProbe', 128, scene);
   S.probe.renderList.push(S.sky);
-  S.probe.refreshRate = 45; // sky only: cheap, and catches the sky shader once it has compiled
-  for (const m of [...Object.values(S.topMat), S.gemMat, S.hazMat, S.capMat, S.archMat, S.blockMat, S.body]) {
+  S.probe.refreshRate = 45;
+  for (const m of [...Object.values(S.topMat), S.gemMat, S.hazMat, S.capMat, S.archMat, S.blockMat, S.body, S.pylonMat]) {
     m.reflectionTexture = S.probe.cubeTexture;
-    m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.55, 0.55, 0.6), rightColor: new Color3(0.06, 0.06, 0.08), power: 2.2, bias: 0.05 });
+    m.reflectionFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.75, 0.78, 0.85), rightColor: new Color3(0.04, 0.045, 0.06), power: 2.0, bias: 0.04 });
   }
+  // rain streaks around the camera
+  const rain = new ParticleSystem('rain', 1400, scene);
+  rain.particleTexture = S.ptex.streak; rain.emitter = new Vector3(0, -999, 0);
+  rain.minEmitBox = new Vector3(-14, 0, -6); rain.maxEmitBox = new Vector3(14, 12, 22);
+  rain.color1 = new Color4(0.75, 0.85, 1, 0.32); rain.color2 = new Color4(0.6, 0.75, 0.95, 0.22); rain.colorDead = new Color4(0.6, 0.75, 0.95, 0);
+  rain.minSize = 0.035; rain.maxSize = 0.06; rain.minScaleY = 9; rain.maxScaleY = 15;
+  rain.minLifeTime = 0.55; rain.maxLifeTime = 0.8;
+  rain.direction1 = new Vector3(-0.08, -1, 0.05); rain.direction2 = new Vector3(0.05, -1, 0.1);
+  rain.minEmitPower = 20; rain.maxEmitPower = 26; rain.gravity = new Vector3(0, -6, 0);
+  rain.billboardMode = ParticleSystem.BILLBOARDMODE_STRETCHED; rain.blendMode = ParticleSystem.BLENDMODE_ADD;
+  rain.emitRate = 0; rain.isLocal = false;
+  rain.start();
+  S.rain = rain;
   scene._brShared = S;
   return S;
 }
@@ -244,6 +310,7 @@ export class World {
     this.meshes = [];
     this.M = MOODS[level.mood];
     this.t = 0;
+    this.glowInst = [];
     this._mood();
     this._track(shadowGen);
     this._hazards(shadowGen);
@@ -258,12 +325,12 @@ export class World {
 
   _mood() {
     const M = this.M, S = this.S;
-    applyMood(S.skyMat, S.cloudMat, M);
+    applyMood(S.skyMat, S.cityMat, M);
     const minY = Math.min(...this.level.pieces.map((p) => p.c.y));
-    S.clouds.position.y = minY - 26;
+    S.city.position.y = minY - 46;
     S.probe.cubeTexture.resetRefreshCounter();
     this.scene.fogMode = 2; // exp
-    this.scene.fogColor = hex(M.fog); this.scene.fogDensity = 0.0042;
+    this.scene.fogColor = hex(M.fog); this.scene.fogDensity = 0.0062;
     this.scene.clearColor = Color4.FromHexString(M.top + 'ff');
     this.edgeCols = { a: hex(M.edge), b: hex(M.edge2) };
   }
@@ -271,8 +338,9 @@ export class World {
   _sc(style) {
     const B = this.S.bodyCol[style] || this.S.bodyCol.track;
     const e = this.edgeCols;
-    const edgeA = style === 'bridge' ? e.b : style === 'rampUp' ? hex('#ffd34f') : style === 'mover' ? hex('#b6ff3b') : style === 'ice' ? hex('#ffffff') : e.a;
-    return { side: hex(B.side), keel: hex(B.keel), lip: hex(B.lip), edge: edgeA, edge2: e.b };
+    const amber = hex('#ffaa33');
+    const fixed = style === 'rampUp' || style === 'mover' ? amber : style === 'ice' ? hex('#bff3ff') : style === 'crumble' ? hex('#ff2e4c') : null;
+    return { side: hex(B.side), keel: hex(B.keel), lip: hex(B.lip), edge: fixed || e.a, edge2: fixed || e.b };
   }
 
   _track(sg) {
@@ -286,7 +354,7 @@ export class World {
       const piece = { ...p, ax: axes(p.yaw, p.pitch) };
       if (p.kind === 'post') continue;
       if (p.kind === 'rail') {
-        slab(piece, { top: (groups.bridge ||= new Buf()), body, edge }, { ...this._sc('bridge'), edge: this.edgeCols.b, edge2: this.edgeCols.b }, true, { keel: 0, tile: 4 });
+        slab(piece, { top: (groups.bridge ||= new Buf()), body, edge }, { ...this._sc('bridge'), edge: this.edgeCols.a, edge2: this.edgeCols.a }, true, { keel: 0, tile: 4 });
         continue;
       }
       const style = p.style || 'track';
@@ -306,8 +374,6 @@ export class World {
           // thruster glow under movers
           const glow = MeshBuilder.CreateDisc('thr' + p.id, { radius: 0.5, tessellation: 20 }, this.scene);
           glow.material = S.glowMat; glow.rotation.x = Math.PI / 2; glow.position.y = -p.hy - 0.42; glow.parent = node;
-          const beam = MeshBuilder.CreateCylinder('thrB' + p.id, { diameterTop: 0.9, diameterBottom: 0.1, height: 2.4, tessellation: 12, cap: Mesh.NO_CAP }, this.scene);
-          beam.material = S.beamMat; beam.position.y = -p.hy - 1.6; beam.rotation.x = Math.PI; beam.parent = node;
         }
         this.dyn.push({ id: p.id, node, base: { ...p.c }, crumble: p.crumble, meshes: [tm, bm, em] });
         continue;
@@ -358,7 +424,7 @@ export class World {
       }
       if (p.kind === 'slider') {
         const node = this._own(new TransformNode('sl' + p.id, this.scene));
-        const blk = chamferBox('blk' + p.id, this.scene, p.hx * 2, p.hy * 2, p.hz * 2, 0.16, hex('#ff8fd0'), hex('#d81e7a'));
+        const blk = chamferBox('blk' + p.id, this.scene, p.hx * 2, p.hy * 2, p.hz * 2, 0.16, hex('#4a5262'), hex('#1c2230'));
         blk.material = S.blockMat; blk.parent = node;
         // faces on both travel sides (towards the ball: front and back)
         for (const s of [-1, 1]) {
@@ -447,9 +513,11 @@ export class World {
   }
 
   _decor() {
-    const S = this.S, L = this.level, M = this.M;
+    const S = this.S, L = this.level;
     const path = L.path;
-    // hover pods under the track every ~13 m
+    const minY = Math.min(...L.pieces.map((p) => p.c.y));
+    this.floorY = minY - 46;
+    // mag-lev pylons from the track down to the city floor every ~13 m
     let last = -99;
     for (let i = 0; i < path.length; i++) {
       const q = path[i];
@@ -457,89 +525,126 @@ export class World {
       const pc = L.pieces.find((p) => !p.motion && !p.crumble && p.kind === 'track' && Math.hypot(p.c.x - q.x, p.c.z - q.z) < p.hz + 0.2);
       if (!pc) continue;
       last = i;
-      const pod = MeshBuilder.CreateCylinder('pod' + i, { diameterTop: 1.6, diameterBottom: 0.9, height: 0.5, tessellation: 20 }, this.scene);
-      pod.material = S.podMat; pod.position.set(q.x, q.y - pc.hy * 2 - 0.75, q.z); this._own(pod); pod.freezeWorldMatrix();
-      const ring = MeshBuilder.CreateTorus('podRing' + i, { diameter: 1.1, thickness: 0.12, tessellation: 24 }, this.scene);
-      ring.material = S.glowMat; ring.position.set(q.x, q.y - pc.hy * 2 - 1.02, q.z); this._own(ring); this.glowMeshes.push(ring); ring.freezeWorldMatrix();
-      const beam = MeshBuilder.CreateCylinder('podBeam' + i, { diameterTop: 0.9, diameterBottom: 2.4, height: 7, tessellation: 16, cap: Mesh.NO_CAP }, this.scene);
-      beam.material = S.beamMat; beam.position.set(q.x, q.y - pc.hy * 2 - 4.6, q.z); this._own(beam); beam.freezeWorldMatrix();
+      const top = q.y - pc.hy * 2 - 0.5, len = top - this.floorY;
+      const col = S.pylon.createInstance('pylon' + i);
+      col.position.set(q.x, this.floorY + len / 2, q.z); col.scaling.set(1, len, 1); this._own(col); col.freezeWorldMatrix();
+      const ring = S.pylonRing.createInstance('pylonRing' + i);
+      ring.position.set(q.x, top - 1.2, q.z); this._own(ring); ring.freezeWorldMatrix();
+      this.glowInst.push(ring);
     }
-    // floating neon rings and cubes beside the course
-    this.floaters = [];
-    const cubeCols = [M.edge, M.edge2, '#ffb23f', '#b6ff3b'];
-    for (let i = 8; i < path.length; i += 9) {
-      const q = path[i];
-      const side = hash(i * 3.7) > 0.5 ? 1 : -1;
-      const r = { x: Math.cos(q.h), z: -Math.sin(q.h) };
-      const off = 9 + hash(i) * 16;
-      const x = q.x + r.x * side * off, z = q.z + r.z * side * off, y = q.y + (hash(i + 1) - 0.4) * 10;
-      if (hash(i * 1.3) > 0.55) {
-        const ring = MeshBuilder.CreateTorus('fring' + i, { diameter: 3 + hash(i + 2) * 3, thickness: 0.22, tessellation: 40 }, this.scene);
-        ring.material = hash(i + 4) > 0.5 ? S.glowMat : S.glowMat2;
-        ring.position.set(x, y, z); ring.rotation.set(Math.PI / 2 + (hash(i + 5) - 0.5), hash(i + 6) * 3, 0);
-        this._own(ring); this.glowMeshes.push(ring);
-        this.floaters.push({ m: ring, y, ph: hash(i) * 6, spin: 0.3 + hash(i + 8) * 0.5, axis: 'y' });
-      } else {
-        const s = 1 + hash(i + 2) * 2.2;
-        const cube = chamferBox('fcube' + i, this.scene, s, s, s, s * 0.12, hex(cubeCols[i % 4]).scale(1.1), hex(cubeCols[i % 4]).scale(0.55));
-        cube.material = S.cubeMat; cube.position.set(x, y, z); cube.rotation.set(hash(i + 3), hash(i + 4) * 3, hash(i + 5));
-        this._own(cube);
-        this.floaters.push({ m: cube, y, ph: hash(i) * 6, spin: 0.2 + hash(i + 8) * 0.3, axis: 'xy' });
+    this._city();
+  }
+
+  // towers with lit facades around the course, holo signs, roof light bands and beacons
+  _city() {
+    const S = this.S, L = this.level, M = this.M;
+    const P = L.path.filter((q, i) => i % 3 === 0);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const q of P) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); }
+    this.center = new Vector3((x0 + x1) / 2, this.floorY, (z0 + z1) / 2);
+    const near = (x, z) => { let bd = 1e9, bq = P[0]; for (const q of P) { const d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; bq = q; } } return { d: Math.sqrt(bd), q: bq }; };
+    const fac = new Buf(), sign = new Buf(), band = new Buf(), bea = new Buf();
+    const W = [1, 1, 1, 1];
+    const ext = 170, step = 26;
+    const bandCols = [hex(M.edge).scale(0.85), hex(M.edge2).scale(0.85), hex('#ffaa33').scale(0.8)];
+    let n = 0, seed = L.num * 101;
+    for (let gx = x0 - ext; gx <= x1 + ext; gx += step) {
+      for (let gz = z0 - ext; gz <= z1 + ext; gz += step) {
+        const k = seed++;
+        const x = gx + (hash(k * 1.31) - 0.5) * 14, z = gz + (hash(k * 2.17) - 0.5) * 14;
+        const { d, q } = near(x, z);
+        if (d > 200 || hash(k * 0.77) < 0.12) continue;
+        const hx = 4 + hash(k * 3.3) * 6, hz = 4 + hash(k * 4.1) * 6;
+        const clear = d - Math.max(hx, hz) * 1.42;
+        if (clear < 9) continue;
+        let top;
+        if (clear < 30) top = q.y - 5 - hash(k * 5.5) * 22; // close towers stay under the track
+        else top = q.y + (hash(k * 6.1) - 0.32) * (clear < 60 ? 50 : 95);
+        top = Math.max(top, this.floorY + 8);
+        const bot = this.floorY - 1;
+        const yaw = hash(k * 7.3) < 0.5 ? q.h : q.h + Math.PI / 4 * (hash(k * 8.9) - 0.5);
+        const cs = Math.cos(yaw), sn = Math.sin(yaw);
+        const R = (lx, lz, y) => [x + lx * cs + lz * sn, y, z - lx * sn + lz * cs];
+        const corners = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]];
+        const uo = hash(k * 9.7) * 4, vo = hash(k * 10.3) * 4;
+        const tint = 0.55 + hash(k * 11.1) * 0.5; const TC = [tint, tint, tint * 1.02, 1];
+        let perim = 0;
+        for (let e = 0; e < 4; e++) {
+          const a = corners[e], b = corners[(e + 1) % 4];
+          const wlen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          const nx = (a[1] - b[1]), nz = (b[0] - a[0]); // outward (local)
+          const nr = [nx * cs + nz * sn, 0, -nx * sn + nz * cs];
+          const u0 = uo + perim / 16, u1 = u0 + wlen / 16, v0 = vo + bot / 32, v1 = vo + top / 32;
+          fac.quad(R(a[0], a[1], bot), R(b[0], b[1], bot), R(b[0], b[1], top), R(a[0], a[1], top), nr, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [TC, TC, TC, TC]);
+          perim += wlen;
+        }
+        const RT = [0.005, 0.995];
+        fac.quad(R(-hx, -hz, top), R(hx, -hz, top), R(hx, hz, top), R(-hx, hz, top), [0, 1, 0], [RT, RT, RT, RT], [W, W, W, W]);
+        // roof light band
+        if (hash(k * 12.7) < 0.38) {
+          const bc = bandCols[Math.floor(hash(k * 13.9) * 3)]; const C = [bc.r, bc.g, bc.b, 1];
+          const o = 1.03;
+          for (let e = 0; e < 4; e++) {
+            const a = corners[e], b = corners[(e + 1) % 4];
+            band.quad(R(a[0] * o, a[1] * o, top - 0.9), R(b[0] * o, b[1] * o, top - 0.9), R(b[0] * o, b[1] * o, top - 0.4), R(a[0] * o, a[1] * o, top - 0.4), [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], [C, C, C, C]);
+          }
+        }
+        // red aircraft beacon on tall towers
+        if (top > q.y + 22) {
+          const s = 0.45, cx = x, cz = z, cy = top + s;
+          const BP = (dx, dy, dz) => [cx + dx, cy + dy, cz + dz];
+          bea.quad(BP(-s, -s, -s), BP(s, -s, -s), BP(s, s, -s), BP(-s, s, -s), [0, 0, -1], [[0, 0], [1, 0], [1, 1], [0, 1]], [W, W, W, W]);
+          bea.quad(BP(-s, -s, s), BP(s, -s, s), BP(s, s, s), BP(-s, s, s), [0, 0, 1], [[0, 0], [1, 0], [1, 1], [0, 1]], [W, W, W, W]);
+          bea.quad(BP(-s, -s, -s), BP(-s, -s, s), BP(-s, s, s), BP(-s, s, -s), [-1, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], [W, W, W, W]);
+          bea.quad(BP(s, -s, -s), BP(s, -s, s), BP(s, s, s), BP(s, s, -s), [1, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], [W, W, W, W]);
+          bea.quad(BP(-s, s, -s), BP(s, s, -s), BP(s, s, s), BP(-s, s, s), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], [W, W, W, W]);
+        }
+        // holo sign on the face that looks at the track
+        if (top > q.y + 9 && d < 130 && hash(k * 14.3) < 0.5) {
+          const dx = q.x - x, dz = q.z - z;
+          const lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; // direction in tower space
+          let fa, fb, nrm;
+          if (Math.abs(lx) > Math.abs(lz)) { const s = Math.sign(lx); fa = [s * hx, -s * hz]; fb = [s * hx, s * hz]; nrm = [s, 0]; } else { const s = Math.sign(lz); fa = [s * hx, s * hz]; fb = [-s * hx, s * hz]; nrm = [0, s]; }
+          const fw = Math.hypot(fb[0] - fa[0], fb[1] - fa[1]);
+          const sw = Math.min(fw * 0.8, 10), sh = sw * 0.5;
+          const cy = Math.min(top - sh / 2 - 1.5, q.y + 4 + hash(k * 15.1) * 12);
+          const mx = (fa[0] + fb[0]) / 2 + nrm[0] * 0.35, mz = (fa[1] + fb[1]) / 2 + nrm[1] * 0.35;
+          const ux = (fb[0] - fa[0]) / fw, uz = (fb[1] - fa[1]) / fw;
+          const cell = Math.floor(hash(k * 16.7) * 8), cu = (cell % 2) * 0.5, cv = 1 - (Math.floor(cell / 2) + 1) * 0.25;
+          const p0 = R(mx - ux * sw / 2, mz - uz * sw / 2, cy - sh / 2), p1 = R(mx + ux * sw / 2, mz + uz * sw / 2, cy - sh / 2);
+          const p2 = R(mx + ux * sw / 2, mz + uz * sw / 2, cy + sh / 2), p3 = R(mx - ux * sw / 2, mz - uz * sw / 2, cy + sh / 2);
+          const nr = [nrm[0] * cs + nrm[1] * sn, 0, -nrm[0] * sn + nrm[1] * cs];
+          sign.quad(p0, p1, p2, p3, nr, [[cu + 0.5, cv], [cu, cv], [cu, cv + 0.25], [cu + 0.5, cv + 0.25]], [W, W, W, W]);
+        }
+        n++;
+        if (n > 240) break;
       }
     }
-    // distant ridges (two rings) with glowing ridge lines
-    const minY = Math.min(...L.pieces.map((p) => p.c.y));
-    const cx = (Math.min(...path.map((q) => q.x)) + Math.max(...path.map((q) => q.x))) / 2;
-    const cz = (Math.min(...path.map((q) => q.z)) + Math.max(...path.map((q) => q.z))) / 2;
-    this.center = new Vector3(cx, minY, cz);
-    const mk = (r, h, n, seed, col, ridge, y0) => {
-      const m = mountainRidge('ridge' + seed, this.scene, r, h, n, seed, 0);
-      const mat = new StandardMaterial('ridgeMat' + seed, this.scene);
-      mat.disableLighting = true; mat.emissiveColor = hex(col); mat.backFaceCulling = false;
-      mat.opacityTexture = null;
-      mat.emissiveTexture = S.ridgeTex; mat.emissiveColor = hex(ridge);
-      mat.diffuseColor = Color3.Black();
-      mat.fogEnabled = true;
-      m.material = mat; m.position.set(cx, minY + y0, cz);
-      const fill = mountainRidge('ridgeFill' + seed, this.scene, r * 1.002, h * 0.995, n, seed, 0);
-      const fm = new StandardMaterial('ridgeFillMat' + seed, this.scene); fm.disableLighting = true; fm.emissiveColor = hex(col); fm.backFaceCulling = false;
-      fill.material = fm; fill.position.copyFrom(m.position);
-      this._own(m); this._own(fill); this.meshes.push(mat, fm);
-      m.freezeWorldMatrix(); fill.freezeWorldMatrix();
-      return m;
-    };
-    mk(430, 120, 46, 11, M.ground, M.edge2, -60);
-    mk(320, 70, 38, 23, M.ground, M.edge, -50);
-    // a big ringed planet and a small moon
-    const planet = MeshBuilder.CreateSphere('planet', { diameter: 120, segments: 32 }, this.scene);
-    const pm = new StandardMaterial('planetMat', this.scene);
-    pm.diffuseColor = hex(M.edge2).scale(0.6); pm.emissiveColor = hex(M.edge2).scale(0.25); pm.specularColor = Color3.Black();
-    pm.emissiveFresnelParameters = new FresnelParameters({ leftColor: hex(M.sun), rightColor: Color3.Black(), power: 2.5, bias: 0 });
-    planet.material = pm; planet.position.set(cx - 380, minY + 150, cz + 520); this._own(planet); this.meshes.push(pm);
-    planet.applyFog = false;
-    const pr = MeshBuilder.CreateTorus('planetRing', { diameter: 210, thickness: 10, tessellation: 64 }, this.scene);
-    const prm = new StandardMaterial('planetRingMat', this.scene); prm.disableLighting = true; prm.emissiveColor = hex(M.edge).scale(0.7); prm.alpha = 0.6;
-    pr.material = prm; pr.position.copyFrom(planet.position); pr.rotation.set(0.35, 0, 0.3); pr.scaling.y = 0.05; this._own(pr); this.meshes.push(prm);
-    const moon = MeshBuilder.CreateSphere('moon', { diameter: 34, segments: 20 }, this.scene);
-    const mm = new StandardMaterial('moonMat', this.scene); mm.diffuseColor = hex(M.cloud).scale(0.7); mm.emissiveColor = hex(M.cloud).scale(0.35); mm.specularColor = Color3.Black();
-    moon.material = mm; moon.position.set(cx + 420, minY + 210, cz + 300); this._own(moon); this.meshes.push(mm);
-    for (const m of [planet, pr, moon]) { m.applyFog = false; }
-    this.planet = planet; this.planetRing = pr;
+    this.towers = this._own(fac.mesh('towers', this.scene)); this.towers.material = S.facadeMat; this.towers.freezeWorldMatrix();
+    this.signMesh = this._own(sign.mesh('signs', this.scene)); this.signMesh.material = S.signMat; this.signMesh.freezeWorldMatrix();
+    this.bandMesh = this._own(band.mesh('roofBands', this.scene)); this.bandMesh.material = S.edge; this.bandMesh.freezeWorldMatrix();
+    this.beacons = this._own(bea.mesh('beacons', this.scene)); this.beacons.material = S.beaconMat; this.beacons.freezeWorldMatrix();
+    for (const m of [this.signMesh, this.bandMesh, this.beacons]) if (m.getTotalVertices()) this.glowMeshes.push(m);
+    if (this.towers.getTotalVertices()) S.probe.renderList.push(this.towers);
+    this.S.probe.cubeTexture.resetRefreshCounter();
   }
 
   setQuality(q) {
     this.quality = q;
-    const hi = q === 'high';
-    this.S.cloudMat.setFloat('quality', hi ? 1 : 0);
-    if (hi && !this.scene._brGlow) {
-      const gl = new GlowLayer('glow', this.scene, { mainTextureRatio: 0.5, blurKernelSize: 48 });
-      gl.intensity = 0.75;
+    const hi = q === 'high', low = q === 'low';
+    this.S.cityMat.setFloat('quality', low ? 0 : 1);
+    this.S.rain.emitRate = 0;
+    this.rainRate = hi ? 900 : low ? 0 : 520;
+    if (!low && !this.scene._brGlow) {
+      const gl = new GlowLayer('glow', this.scene, { mainTextureRatio: hi ? 0.5 : 0.35, blurKernelSize: hi ? 48 : 32 });
+      gl.intensity = 0.8;
       this.scene._brGlow = gl;
     }
-    if (!hi && this.scene._brGlow) { this.scene._brGlow.dispose(); this.scene._brGlow = null; }
+    if (low && this.scene._brGlow) { this.scene._brGlow.dispose(); this.scene._brGlow = null; }
     const gl = this.scene._brGlow;
     if (gl) {
       for (const m of this.glowMeshes) gl.addIncludedOnlyMesh(m);
+      for (const m of this.glowInst) gl.addIncludedOnlyMesh(m.sourceMesh || m);
       if (this.extraGlow) for (const m of this.extraGlow) gl.addIncludedOnlyMesh(m);
     }
   }
@@ -560,15 +665,24 @@ export class World {
     if (best) best.t = 0;
   }
 
-  update(dt, course, camPos) {
+  update(dt, course, camPos, camFwd) {
     this.t += dt;
     const t = this.t, S = this.S;
     S.skyMat.setFloat('time', t);
-    S.cloudMat.setFloat('time', t);
-    S.cloudMat.setVector3('camPos', camPos);
-    S.clouds.position.x = camPos.x; S.clouds.position.z = camPos.z;
+    S.cityMat.setFloat('time', t);
+    S.cityMat.setVector3('camPos', camPos);
+    S.city.position.x = camPos.x; S.city.position.z = camPos.z;
     S.boostTex.vOffset = -(t * 1.6) % 1;
-    // gems
+    // rain follows the camera
+    if (this.rainRate) {
+      const f = camFwd || { x: 0, z: 1 };
+      S.rain.emitter = new Vector3(camPos.x + f.x * 6, camPos.y + 2, camPos.z + f.z * 6);
+      S.rain.emitRate = this.rainRate;
+    } else S.rain.emitRate = 0;
+    // roof beacons blink
+    const on = (t % 1.6) < 0.5;
+    S.beaconMat.emissiveColor.set(on ? 1 : 0.18, on ? 0.18 : 0.03, on ? 0.3 : 0.05);
+    // shards
     for (const g of this.gemInst) {
       if (!g.m.isEnabled()) continue;
       g.m.position.y = g.base + Math.sin(t * 2.6 + g.ph) * 0.13;
@@ -599,17 +713,13 @@ export class World {
       j.ring.scaling.setAll(1 + Math.sin(t * 4) * 0.04 + k * 0.4);
     }
     for (const c of this.cps) {
-      c.flag.rotation.y = Math.sin(t * 1.5) * 0.25;
-      if (c.on && c.pop < 1) { c.pop = Math.min(1, c.pop + dt * 2.5); c.node.scaling.setAll(1 + Math.sin(c.pop * Math.PI) * 0.25); }
+      if (c.on && c.pop < 1) { c.pop = Math.min(1, c.pop + dt * 2.5); c.node.scaling.setAll(1 + Math.sin(c.pop * Math.PI) * 0.12); }
     }
-    for (const f of this.floaters) {
-      f.m.position.y = f.y + Math.sin(t * 0.7 + f.ph) * 0.8;
-      if (f.axis === 'y') f.m.rotation.y += dt * f.spin; else { f.m.rotation.x += dt * f.spin * 0.6; f.m.rotation.y += dt * f.spin; }
-    }
-    this.planetRing.rotation.y = t * 0.02;
   }
 
   dispose() {
+    const pl = this.S.probe.renderList;
+    if (this.towers) { const i = pl.indexOf(this.towers); if (i >= 0) pl.splice(i, 1); }
     for (const m of this.meshes) { try { m.dispose(); } catch (e) { /* */ } }
     this.root.dispose();
   }

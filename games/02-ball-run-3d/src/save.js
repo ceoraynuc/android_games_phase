@@ -13,7 +13,7 @@ const DEFAULTS = {
   owned: ['comet'],
   skin: 'comet',
   tutorialDone: false,
-  settings: { graphics: 'high', music: true, sfx: true, haptics: true, tilt: false, camSens: 1, ctlSize: 1, ctlAlpha: 0.85 },
+  settings: { graphics: 'medium', q2: true, music: true, sfx: true, haptics: true, tilt: false, camSens: 1, ctlSize: 1, ctlAlpha: 0.85 },
 };
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -28,6 +28,8 @@ export class SaveData {
         this.data = { ...clone(DEFAULTS), ...p, settings: { ...DEFAULTS.settings, ...(p.settings || {}) } };
         if (!Array.isArray(this.data.owned) || !this.data.owned.length) this.data.owned = ['comet'];
         if (!SKINS.find((s) => s.id === this.data.skin)) this.data.skin = 'comet';
+        // v2: phones were started on High (2x resolution) in v1; move everyone to Medium once
+        if (!this.data.settings.q2) { if (this.data.settings.graphics === 'high') this.data.settings.graphics = 'medium'; this.data.settings.q2 = true; }
       }
     } catch (e) { /* storage unavailable or corrupt: defaults */ }
   }

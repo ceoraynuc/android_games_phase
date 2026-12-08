@@ -34,12 +34,12 @@ export class Game {
   _setupScene() {
     const scene = new Scene(this.engine);
     this.scene = scene;
-    scene.clearColor = new Color4(0.1, 0.08, 0.27, 1);
-    scene.ambientColor = new Color3(0.25, 0.22, 0.35);
+    scene.clearColor = new Color4(0.027, 0.035, 0.06, 1);
+    scene.ambientColor = new Color3(0.12, 0.14, 0.18);
     scene.skipPointerMovePicking = true;
     const ip = scene.imageProcessingConfiguration;
     ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    ip.exposure = 1.15; ip.contrast = 1.12;
+    ip.exposure = 1.2; ip.contrast = 1.1;
 
     const cam = new UniversalCamera('cam', v3(0, 4, -8), scene);
     cam.minZ = 0.1; cam.maxZ = 3000; cam.fov = 0.95;
@@ -47,19 +47,19 @@ export class Game {
     this.camera = cam; this.camPos = cam.position.clone(); this.camTarget = v3(0, 0.5, 0);
 
     const hemi = new HemisphericLight('hemi', v3(0.1, 1, -0.2), scene);
-    hemi.intensity = 0.75; hemi.specular = Color3.Black();
+    hemi.intensity = 0.55; hemi.specular = Color3.Black();
     this.hemi = hemi;
     const sun = new DirectionalLight('sun', v3(-0.35, -1, 0.5).normalize(), scene);
-    sun.intensity = 1.6; sun.diffuse = Color3.FromHexString('#ffe2c4'); sun.specular = Color3.FromHexString('#ffffff');
+    sun.intensity = 0.85; sun.diffuse = Color3.FromHexString('#c8d4ff'); sun.specular = Color3.FromHexString('#9fb4d8');
     sun.position = v3(20, 40, -20);
     sun.shadowFrustumSize = 30; sun.shadowMinZ = 1; sun.shadowMaxZ = 120; sun.autoUpdateExtends = false;
     this.sun = sun;
     const rim = new DirectionalLight('rim', v3(0.2, -0.3, -1).normalize(), scene);
-    rim.intensity = 0.7; rim.specular = Color3.Black();
+    rim.intensity = 0.9; // city glow ahead of the camera: wet sheen on the road
     this.rim = rim;
     const sg = new ShadowGenerator(1024, sun);
     sg.usePercentageCloserFiltering = true; sg.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
-    sg.bias = 0.002; sg.normalBias = 0.02; sg.setDarkness(0.3);
+    sg.bias = 0.002; sg.normalBias = 0.02; sg.setDarkness(0.45);
     this.shadowGen = sg;
     this.pipe = null;
     this.ptex = makeParticleTextures(scene);
@@ -76,9 +76,9 @@ export class Game {
     p.imageProcessingEnabled = true;
     const ip = p.imageProcessing;
     ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    ip.exposure = 1.15; ip.contrast = 1.12;
-    ip.vignetteEnabled = true; ip.vignetteWeight = 2.2; ip.vignetteStretch = 0.3; ip.vignetteColor = new Color4(0.1, 0.03, 0.2, 0); ip.vignetteCameraFov = 0.9;
-    const cc = new ColorCurves(); cc.globalSaturation = 16; cc.shadowsHue = 260; cc.shadowsDensity = 20; cc.shadowsSaturation = 30;
+    ip.exposure = 1.2; ip.contrast = 1.12;
+    ip.vignetteEnabled = true; ip.vignetteWeight = 2.2; ip.vignetteStretch = 0.3; ip.vignetteColor = new Color4(0, 0, 0.02, 0); ip.vignetteCameraFov = 0.9;
+    const cc = new ColorCurves(); cc.globalSaturation = 8; cc.shadowsHue = 215; cc.shadowsDensity = 18; cc.shadowsSaturation = 25; cc.highlightsHue = 35; cc.highlightsDensity = 10; cc.highlightsSaturation = 20;
     ip.colorCurvesEnabled = true; ip.colorCurves = cc;
     p.chromaticAberrationEnabled = true; p.chromaticAberration.aberrationAmount = 0;
     this.pipe = p;
@@ -100,16 +100,16 @@ export class Game {
       return ps;
     };
     this.fx = {
-      gem: mk('fxGem', 160, T.star, C4('#e0fdff'), C4('#22e4ff'), [0.2, 0.5], [0.3, 0.6], [2, 5], -5),
-      gem2: mk('fxGem2', 60, T.ring, C4('#ff8fe0', 0.9), C4('#22e4ff', 0.6), [0.6, 1.1], [0.25, 0.35], [0.1, 0.3], 0),
-      dust: mk('fxDust', 120, T.dot, C4('#d8c8ff', 0.55), C4('#7a6aff', 0.3), [0.3, 0.7], [0.3, 0.6], [1.5, 3.5], 0.4, ParticleSystem.BLENDMODE_STANDARD),
-      boost: mk('fxBoost', 160, T.streak, C4('#b6ff3b'), C4('#22e4ff'), [0.4, 0.9], [0.25, 0.5], [6, 12], 0),
-      spark: mk('fxSpark', 120, T.star, C4('#fff0a0'), C4('#ff3da8'), [0.15, 0.4], [0.2, 0.5], [5, 10], -12),
-      cp: mk('fxCp', 200, T.star, C4('#eaffc0'), C4('#b6ff3b'), [0.25, 0.6], [0.6, 1.2], [5, 9], -3),
-      conf1: mk('fxConf1', 200, T.square, C4('#ff3da8'), C4('#ffb23f'), [0.15, 0.32], [1.6, 2.8], [8, 14], -8, ParticleSystem.BLENDMODE_STANDARD),
-      conf2: mk('fxConf2', 200, T.square, C4('#22e4ff'), C4('#b6ff3b'), [0.15, 0.32], [1.6, 2.8], [8, 14], -8, ParticleSystem.BLENDMODE_STANDARD),
-      bounce: mk('fxBounce', 100, T.star, C4('#ffd0ea'), C4('#ff3da8'), [0.25, 0.5], [0.3, 0.6], [4, 8], -6),
-      poof: mk('fxPoof', 80, T.dot, C4('#ffffff', 0.8), C4('#22e4ff', 0.4), [0.5, 1.2], [0.4, 0.8], [1, 3], 0),
+      gem: mk('fxGem', 160, T.star, C4('#e8fbff'), C4('#29e1ff'), [0.2, 0.5], [0.3, 0.6], [2, 5], -5),
+      gem2: mk('fxGem2', 60, T.ring, C4('#e8fbff', 0.9), C4('#29e1ff', 0.6), [0.6, 1.1], [0.25, 0.35], [0.1, 0.3], 0),
+      dust: mk('fxDust', 120, T.dot, C4('#b8c6d8', 0.4), C4('#5d6878', 0.2), [0.3, 0.7], [0.3, 0.6], [1.5, 3.5], 0.4, ParticleSystem.BLENDMODE_STANDARD),
+      boost: mk('fxBoost', 160, T.streak, C4('#e8fbff'), C4('#29e1ff'), [0.12, 0.3], [0.25, 0.5], [6, 12], 0),
+      spark: mk('fxSpark', 120, T.star, C4('#fff2d0'), C4('#ffaa33'), [0.15, 0.4], [0.2, 0.5], [5, 10], -12),
+      cp: mk('fxCp', 200, T.star, C4('#e8fbff'), C4('#29e1ff'), [0.25, 0.6], [0.6, 1.2], [5, 9], -3),
+      conf1: mk('fxConf1', 200, T.streak, C4('#fff2d0'), C4('#ffaa33'), [0.15, 0.32], [1.6, 2.8], [8, 14], -8, ParticleSystem.BLENDMODE_STANDARD),
+      conf2: mk('fxConf2', 200, T.streak, C4('#e8fbff'), C4('#29e1ff'), [0.15, 0.32], [1.6, 2.8], [8, 14], -8, ParticleSystem.BLENDMODE_STANDARD),
+      bounce: mk('fxBounce', 100, T.star, C4('#ffd0d6'), C4('#ff2e4c'), [0.25, 0.5], [0.3, 0.6], [4, 8], -6),
+      poof: mk('fxPoof', 80, T.dot, C4('#ffffff', 0.8), C4('#29e1ff', 0.4), [0.5, 1.2], [0.4, 0.8], [1, 3], 0),
     };
     this.fx.dust.direction1 = v3(-1, 0.1, -1); this.fx.dust.direction2 = v3(1, 0.5, 1);
     this.fx.dust.addSizeGradient(0, 0.5); this.fx.dust.addSizeGradient(1, 1.6);
@@ -119,13 +119,13 @@ export class Game {
     this.fx.cp.direction1 = v3(-1, 0.4, -1); this.fx.cp.direction2 = v3(1, 1.6, 1);
     for (const k of ['conf1', 'conf2']) { this.fx[k].direction1 = v3(-1, 2, -1); this.fx[k].direction2 = v3(1, 3, 1); }
     // speed streaks around the camera when fast
-    const sl = mk('fxLines', 120, T.streak, C4('#ffffff', 0.5), C4('#22e4ff', 0.3), [0.06, 0.12], [0.2, 0.35], [20, 30], 0);
+    const sl = mk('fxLines', 120, T.streak, C4('#ffffff', 0.5), C4('#29e1ff', 0.3), [0.06, 0.12], [0.2, 0.35], [20, 30], 0);
     sl.billboardMode = ParticleSystem.BILLBOARDMODE_STRETCHED;
     sl.minScaleY = 6; sl.maxScaleY = 12;
     sl.minEmitBox = v3(-4, -2.5, 0); sl.maxEmitBox = v3(4, 2.5, 2);
     this.fx.lines = sl;
     // sparks rolling at high speed
-    const rs = mk('fxRoll', 80, T.dot, C4('#ffffff', 0.8), C4('#22e4ff', 0.5), [0.08, 0.18], [0.15, 0.3], [1, 3], -6);
+    const rs = mk('fxRoll', 80, T.dot, C4('#fff2d0', 0.9), C4('#ffaa33', 0.6), [0.06, 0.14], [0.15, 0.3], [1, 3], -6);
     rs.direction1 = v3(-0.5, 0.6, -1); rs.direction2 = v3(0.5, 1.2, -1);
     this.fx.roll = rs;
   }
@@ -146,13 +146,17 @@ export class Game {
   }
 
   applyQuality() {
-    const high = this.save.settings.graphics === 'high';
+    // Low: 0.75x CSS pixels, no glow/rain/shadows · Medium (default): 1x CSS pixels, glow, rain,
+    // blob shadow · High: up to 1.5x, real shadows and the post pipeline. Never 2x.
+    let q = this.save.settings.graphics;
+    if (q !== 'low' && q !== 'high') q = 'medium';
+    const high = q === 'high';
     const dpr = window.devicePixelRatio || 1;
-    this.engine.setHardwareScalingLevel(high ? 1 / Math.min(dpr, 2) : Math.max(1, 1.3 / Math.min(dpr, 1.5)));
+    this.engine.setHardwareScalingLevel(high ? 1 / Math.max(1, Math.min(dpr, 1.5)) : q === 'low' ? 1.35 : 1);
     this.sun.shadowEnabled = high;
     if (high) this._makePipeline();
     else if (this.pipe) { this.pipe.dispose(); this.pipe = null; }
-    if (this.world) this.world.setQuality(high ? 'high' : 'low');
+    if (this.world) this.world.setQuality(q);
     this.controls.setLayout(this.save.settings.ctlSize ?? 1, this.save.settings.ctlAlpha ?? 0.85);
     this.controls.setTilt(!!this.save.settings.tilt);
   }
@@ -175,10 +179,10 @@ export class Game {
     this.levelNum = n;
     this.level = buildLevel(n);
     this.course = new Course(this.level);
-    this.world = new World(this.scene, this.level, this.save.settings.graphics, this.shadowGen);
+    this.world = new World(this.scene, this.level, this.save.settings.graphics === 'low' || this.save.settings.graphics === 'high' ? this.save.settings.graphics : 'medium', this.shadowGen);
     const M = MOODS[this.level.mood];
     this.hemi.diffuse = Color3.FromHexString(M.hemi); this.hemi.groundColor = Color3.FromHexString(M.ground);
-    this.rim.diffuse = Color3.FromHexString(M.edge);
+    this.rim.diffuse = Color3.FromHexString(M.sun).scale(0.6); this.rim.specular = Color3.FromHexString(M.sun);
     if (this.ballView) { this.applyQuality(); }
     this.pilot = makePilot();
   }
@@ -298,21 +302,21 @@ export class Game {
 
   _hintFor(n) {
     return [
-      'Drag the left side to roll · hit the green arrows for a BOOST',
-      'Tap JUMP just before the edge — hold it for a higher jump',
-      'Ramps launch you — keep your speed up',
-      'Narrow bridges: small, gentle moves',
-      'Boost pads first, then the long gaps',
-      'Wait for the arm to swing away — or jump it',
-      'Ride the moving platforms — jump when they line up',
-      'Roll over the pink pads to bounce up',
-      'Slow down a little before tight bends',
-      'Slip past the sliding blocks when they move away',
-      'Ice is slippery — steer early',
-      'Purple tiles crumble — keep rolling!',
-      'Everything at once — stay calm',
-      'Narrow and fast — checkpoints save you',
-      'The grand finale — go for three stars!',
+      'Drag the left half to roll. Cyan arrows boost you.',
+      'Tap jump just before the edge, hold it for more height.',
+      'Amber ramps launch you, so keep your speed up.',
+      'Steel bridges are narrow: small, gentle moves.',
+      'Take the boost first, then the long gaps.',
+      'Wait for the red arm to swing away, or jump it.',
+      'Ride the mag-lev sleds and jump when they line up.',
+      'Red launch pads throw you up to the next deck.',
+      'Ease off the stick before tight bends.',
+      'Slip past the crushers when they slide away.',
+      'Glass coolant lanes are slippery, so steer early.',
+      'Cracked panels drop away: keep rolling.',
+      'Everything at once. Stay smooth.',
+      'Narrow and fast. Splits save your place.',
+      'Final track. Go for a perfect run.',
     ][n - 1];
   }
 
@@ -464,7 +468,7 @@ export class Game {
         }
         case 'boost':
           this.audio.boost(); this.fovKick = 0.28; this.trauma = Math.min(1, this.trauma + 0.2); this.haptic('medium');
-          this.burst('boost', e, 40); this.ui.flash('boost'); this.ui.banner('BOOST!', 'boost');
+          this.burst('boost', e, 22); this.ui.flash('boost'); this.ui.banner('BOOST!', 'boost');
           break;
         case 'bounce':
           this.audio.spring(); this.ballView.impact(-1); this.burst('bounce', e, 24); this.haptic('medium');
@@ -559,7 +563,7 @@ export class Game {
     else { bv.mesh.rotationQuaternion = Quaternion.RotationAxis(new Vector3(0, 1, 0), dt * 0.9).multiply(bv.mesh.rotationQuaternion); bv.roll({ x: 0, y: 0, z: 0 }, dt, true); }
     const sp = b.speed();
     const playing = this.state === 'playing' || this.state === 'victory' || this.attract;
-    bv.setTrail(this.state === 'shop' || sp < 3 ? 0 : Math.min(0.45, (sp - 3) / 50 + (b.boostT > 0 ? 0.2 : 0)));
+    bv.setTrail(this.state === 'shop' || sp < 5 ? 0 : Math.min(0.22, (sp - 5) / 80 + (b.boostT > 0 ? 0.12 : 0)));
     // ground blob: under the ball when grounded / just above the track
     if (b.grounded) bv.setBlob(b.p.y - P.R, true, 0);
     else if (b.ground === null) {
@@ -580,8 +584,8 @@ export class Game {
       sl.direction1 = f.scale(-1); sl.direction2 = f.scale(-1);
       sl.emitRate = (sp - 13) * 9;
     } else sl.emitRate = 0;
-    this.world.update(sdt, this.course, this.camera.position);
-    if (this.pipe) this.pipe.chromaticAberration.aberrationAmount = this.fovKick * 60;
+    this.world.update(sdt, this.course, this.camera.position, this.camera.getDirection(Vector3.Forward()));
+    if (this.pipe) this.pipe.chromaticAberration.aberrationAmount = this.fovKick * 18;
   }
 
   _groundBelow() {

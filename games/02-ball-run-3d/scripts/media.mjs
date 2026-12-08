@@ -37,7 +37,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const BEST = Object.fromEntries([...Array(11).keys()].map((k) => [k + 1, 16 + k * 1.7]));
 const STARS = Object.fromEntries([...Array(11).keys()].map((k) => [k + 1, [3, 3, 2, 3, 1, 3, 2, 3, 3, 2, 2][k]]));
 const FULL = { unlocked: 12, best: BEST, bestGems: {}, stars: STARS, gems: 265, gemsTotal: 620, owned: ['comet', 'bubblegum', 'lime', 'eight'], skin: 'comet', tutorialDone: true,
-  settings: { graphics: 'high', music: true, sfx: true, haptics: true, tilt: false, camSens: 1, ctlSize: 1, ctlAlpha: 0.85 } };
+  settings: { graphics: 'high', q2: true, music: true, sfx: true, haptics: true, tilt: false, camSens: 1, ctlSize: 1, ctlAlpha: 0.85 } };
 
 async function open(saveData, dsf = DSF) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: dsf, hasTouch: true, isMobile: true });

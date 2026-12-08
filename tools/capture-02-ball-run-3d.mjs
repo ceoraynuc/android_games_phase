@@ -69,9 +69,10 @@ try {
   await tapSel('[data-testid=back]'); await page.waitForTimeout(400);
   L('menus ok, shop has buy button', shopMsg);
 
-  // level 1 from the level select
+  // level 1 from the track list (select the row, then Race)
   await tapSel('[data-testid=levels]'); await page.waitForTimeout(600);
-  await tapSel('[data-testid=level-1]'); await page.waitForTimeout(1500);
+  await tapSel('[data-testid=level-1]'); await page.waitForTimeout(400);
+  await tapSel('[data-testid=race]'); await page.waitForTimeout(1500);
   if (await has('[data-testid=skip]')) { await shot('04a-intro'); await tapSel('[data-testid=skip]'); L('intro skipped'); }
   await page.waitForTimeout(600);
   if (await has('[data-testid=tutorial-ok]')) { await shot('04b-tutorial'); await tapSel('[data-testid=tutorial-ok]'); L('tutorial closed'); }

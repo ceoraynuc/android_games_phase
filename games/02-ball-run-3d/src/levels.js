@@ -225,12 +225,15 @@ class Builder {
 
 // ---------------------------------------------------------------------------------------------
 // Sky moods: one per group of three levels (world.js turns these into sky, fog and neon colours).
+// v2 "Night Trials": five night districts of the megacity (3 tracks each).
+// top/mid/low = sky gradient to the horizon glow, fog = haze, sun/sun2 = city light pollution,
+// cloud = underlit low clouds, ground = city floor, edge/edge2 = left/right track lights.
 export const MOODS = [
-  { name: 'Sunset Synth', top: '#1b1446', mid: '#7a2a8c', low: '#ff7a59', sun: '#ffd34f', sun2: '#ff3da8', fog: '#c0508e', cloud: '#ffb3d0', edge: '#22e4ff', edge2: '#ff3da8', hemi: '#ffc9e8', ground: '#5a2a80', stars: 0.6, band: 0.25, sunDir: [0, 0.1, 1] },
-  { name: 'Aurora Night', top: '#070b2e', mid: '#13306b', low: '#2bb5a0', sun: '#d8f6ff', sun2: '#6be3ff', fog: '#1f4a7a', cloud: '#7fb8ff', edge: '#7bff9e', edge2: '#22e4ff', hemi: '#b8d8ff', ground: '#1a2a5a', stars: 1, band: 0.8, sunDir: [-0.5, 0.18, 0.85] },
-  { name: 'Candy Dawn', top: '#3a2c8c', mid: '#ff8fb8', low: '#ffd59e', sun: '#fff2b0', sun2: '#ff8f6b', fog: '#f4a6c4', cloud: '#fff0f6', edge: '#ff3da8', edge2: '#ffb23f', hemi: '#fff0f8', ground: '#a0507a', stars: 0.15, band: 0.1, sunDir: [0.4, 0.12, 0.9] },
-  { name: 'Frost Peak', top: '#12286b', mid: '#3d8fd8', low: '#d8f4ff', sun: '#ffffff', sun2: '#9de8ff', fog: '#8cc4ef', cloud: '#eef9ff', edge: '#22e4ff', edge2: '#b6ff3b', hemi: '#e0f4ff', ground: '#3a6aa8', stars: 0.3, band: 0.4, sunDir: [-0.3, 0.2, 0.95] },
-  { name: 'Cosmic Rift', top: '#05031a', mid: '#2a0f5e', low: '#b03dff', sun: '#ff9ef0', sun2: '#7a3dff', fog: '#3a1a6e', cloud: '#9a7aff', edge: '#b6ff3b', edge2: '#ff3da8', hemi: '#d8c8ff', ground: '#2a1450', stars: 1, band: 0.9, sunDir: [0.2, 0.14, 1] },
+  { name: 'Harbour Loop', top: '#07090f', mid: '#0e1422', low: '#3a2c2a', sun: '#ffaa33', sun2: '#29e1ff', fog: '#141a26', cloud: '#3a3438', edge: '#29e1ff', edge2: '#ff2e4c', hemi: '#8fa6c8', ground: '#0b0e15', win: '#ffc27a', stars: 0.1, band: 0.5 },
+  { name: 'Neon Market', top: '#07090f', mid: '#140f1c', low: '#4a1f2a', sun: '#ff2e4c', sun2: '#29e1ff', fog: '#1a1420', cloud: '#40262e', edge: '#29e1ff', edge2: '#ff2e4c', hemi: '#a896b8', ground: '#0d0b12', win: '#ff8a7a', stars: 0.05, band: 0.65 },
+  { name: 'Overpass 9', top: '#06080d', mid: '#0c1320', low: '#1f3340', sun: '#29e1ff', sun2: '#ffaa33', fog: '#101a24', cloud: '#22303c', edge: '#29e1ff', edge2: '#ffaa33', hemi: '#88b4d0', ground: '#091017', win: '#9fe9ff', stars: 0.15, band: 0.45 },
+  { name: 'Arcology', top: '#07090f', mid: '#101420', low: '#40301c', sun: '#ffaa33', sun2: '#ff2e4c', fog: '#181a20', cloud: '#3c3326', edge: '#ffaa33', edge2: '#ff2e4c', hemi: '#b8a890', ground: '#0e0d0c', win: '#ffd08a', stars: 0.05, band: 0.55 },
+  { name: 'Spire Summit', top: '#05060b', mid: '#0b1020', low: '#2a2040', sun: '#29e1ff', sun2: '#ff2e4c', fog: '#0f1220', cloud: '#2a2638', edge: '#29e1ff', edge2: '#ff2e4c', hemi: '#9aa8d8', ground: '#08090f', win: '#c9e8ff', stars: 0.3, band: 0.7 },
 ];
 
 // time limit, par (3-star time) are tuned from the autopilot simulation (scripts/sim.mjs)
@@ -238,7 +241,7 @@ export const LEVEL_DEFS = [];
 const def = (name, idea, fn, opts = {}) => LEVEL_DEFS.push({ name, idea, fn, opts });
 
 // 1 — First Roll: wide, friendly, a boost in the first seconds and a big ramp jump.
-def('First Roll', 'Roll + boost', (b) => {
+def('First Roll', 'Roll and boost', (b) => {
   b.flat(12, { gems: 4 });
   b.boost(6);
   b.flat(12, { gems: 4, gpat: 'zig' });
@@ -296,7 +299,7 @@ def('Hop Skip', 'Jump gaps', (b) => {
 }, { w: 4.6 });
 
 // 3 — Sky Ramps: kickers launch you over gaps, climb to higher tiers.
-def('Sky Ramps', 'Ramps + air', (b) => {
+def('Skyway Ramps', 'Ramps and air', (b) => {
   b.flat(10, { gems: 3 });
   b.ramp(6, 1.8);
   b.gap(6, { gems: 3, arcH: 2 });
@@ -410,7 +413,7 @@ def('Sweepers', 'Swinging arms', (b) => {
 }, { w: 5 });
 
 // 7 — Drifters: moving platforms over the void.
-def('Drifters', 'Moving platforms', (b) => {
+def('Drifters', 'Mag-lev sleds', (b) => {
   b.flat(12, { gems: 3 });
   b.movers(3, { amp: 1.2, speed: 1.2, gems: true });
   b.flat(8, { gems: 2 });
@@ -429,7 +432,7 @@ def('Drifters', 'Moving platforms', (b) => {
 }, { w: 4.6 });
 
 // 8 — Bounce Pads: jump pads up to higher tracks.
-def('Bounce Pads', 'Jump pads', (b) => {
+def('Launch Deck', 'Launch pads', (b) => {
   b.flat(10, { gems: 3 });
   b.jumpPad(5);
   b.gap(7, { drop: 4, gems: 3, arcH: 1.2, noJump: true });
@@ -484,7 +487,7 @@ def('Zigzag', 'Tight bends', (b) => {
 }, { w: 4.4 });
 
 // 10 — Sliders: blocks slide across bridges.
-def('Sliders', 'Sliding blocks', (b) => {
+def('Crushers', 'Sliding crushers', (b) => {
   b.flat(10, { gems: 3 });
   b.slider(12, { count: 2, w: 4.6, speed: 1.6 });
   b.flat(4, { gems: 2 });
@@ -512,7 +515,7 @@ def('Sliders', 'Sliding blocks', (b) => {
 }, { w: 4.6 });
 
 // 11 — Frostbite: slippery ice — momentum is everything.
-def('Frostbite', 'Slippery ice', (b) => {
+def('Coolant Run', 'Slippery glass lanes', (b) => {
   b.flat(10, { gems: 3 });
   b.ice(14, { gems: 4 });
   b.flat(4);
@@ -539,7 +542,7 @@ def('Frostbite', 'Slippery ice', (b) => {
 }, { w: 4.6 });
 
 // 12 — Crumble Road: tiles fall away soon after you touch them.
-def('Crumble Road', 'Crumbling tiles', (b) => {
+def('Crumble Road', 'Cracked panels', (b) => {
   b.flat(10, { gems: 3 });
   b.crumble(6, { gems: true });
   b.flat(6);
@@ -565,7 +568,7 @@ def('Crumble Road', 'Crumbling tiles', (b) => {
 }, { w: 4.6 });
 
 // 13 — Chaos Garden: movers, sliders, arms and crumbles together.
-def('Chaos Garden', 'Mix it up', (b) => {
+def('Interchange', 'A bit of everything', (b) => {
   b.flat(10, { gems: 3 });
   b.sweeper(9, { speed: 1.5, w: 6 });
   b.flat(4);
@@ -591,7 +594,7 @@ def('Chaos Garden', 'Mix it up', (b) => {
 }, { w: 4.6 });
 
 // 14 — Gauntlet: narrow, fast, every trick.
-def('Gauntlet', 'Everything', (b) => {
+def('Gauntlet', 'Everything, faster', (b) => {
   b.flat(8, { gems: 2 });
   b.boost(6);
   b.bridge(14, 2.0, { gems: 4, spd: 12 });
@@ -621,7 +624,7 @@ def('Gauntlet', 'Everything', (b) => {
 }, { w: 4.2 });
 
 // 15 — Neon Finale: the long one — a victory lap through every idea.
-def('Neon Finale', 'Grand finale', (b) => {
+def('Spire Finale', 'The final climb', (b) => {
   b.flat(10, { gems: 3 });
   b.boost(6);
   b.ramp(5, 1.6);
