@@ -25,6 +25,30 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
 
+### Dec 8, 2026 — Game 2: Ball Run 3D v2 "Night Trials" ✅ (cyberpunk redesign)
+
+Rayyan called Games 1 and 2 "almost same… AI slop" (shared UI kit). Ball Run 3D now has its own
+identity per [ART_DIRECTION.md](ART_DIRECTION.md) row 2: a rain-soaked megacity at night, wet
+asphalt mag-lev tracks with cyan/red edge lights, towers, holo signs, rain, and a race-broadcast
+UI (Chakra Petch + Barlow Condensed): vertical skewed menu, track list with mini-maps, garage,
+timing-tower HUD with live delta vs par and km/h, five-light start gantry, timing-board results
+with a 3-bar rating (no stars), DNF screen. Same 15 levels, physics, saves and controls. Graphics
+start on Medium (never 2×). Design doc: [games/02-ball-run-3d/ART_DIRECTION.md](games/02-ball-run-3d/ART_DIRECTION.md).
+
+**APK:** same release [`02-ball-run-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) (rebuilt by GitHub Actions; installs over v1 and keeps progress and bought balls).
+
+| Menu | Track list | Garage |
+|---|---|---|
+| ![menu](games/02-ball-run-3d/media/01-main-menu.png) | ![tracks](games/02-ball-run-3d/media/02-track-list.png) | ![garage](games/02-ball-run-3d/media/03-garage.png) |
+| ![lights](games/02-ball-run-3d/media/04b-start-lights.png) | ![sweeper](games/02-ball-run-3d/media/07-gameplay-sweeper.png) | ![ice](games/02-ball-run-3d/media/10-gameplay-ice.png) |
+| ![movers](games/02-ball-run-3d/media/09-gameplay-moving-platforms.png) | ![victory](games/02-ball-run-3d/media/14-victory.png) | ![dnf](games/02-ball-run-3d/media/15-fail.png) |
+
+Video (51 s): [`media/gameplay.mp4`](games/02-ball-run-3d/media/gameplay.mp4) · Game 1 vs Game 2: [docs/diversity/game1-vs-game2.jpg](docs/diversity/game1-vs-game2.jpg) · loop log: [PLAN.md](games/02-ball-run-3d/PLAN.md) · v1 media: [media/v1/](games/02-ball-run-3d/media/v1/).
+
+**Tested:** `npm run sim` 15/15 levels, 0 falls; headless touch test ok:true (CI: level 1 cleared 15.7 s, 0 falls, rating 3; touch move/jump/look, pause → Low → resume, DNF on time-out, save unlocks level 2, no console errors); CI *Build APKs* and *Test games* green.
+
+**Known issues:** not tried on a real phone (FPS unknown); the game is dark, so towers can merge on a dim screen; the chrome ball reads dark in the menu; sound is still v1's synth set (no rain ambience); stills are at High; Game 1 still uses the old shared UI kit (its own redesign is separate).
+
 ### Dec 8, 2026 (night) — Game 4: Mini Golf World ✅ (built a day early)
 
 **APK:** [Release `04-mini-golf-world`](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) → `04-mini-golf-world.apk` (debug APK, 6.6 MB, built by GitHub Actions). App ID `com.ceoraynuc.games.minigolfworld`.

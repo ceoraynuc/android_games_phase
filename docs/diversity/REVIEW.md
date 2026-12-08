@@ -2,6 +2,27 @@
 
 Contact sheet: [`contact-sheet.jpg`](contact-sheet.jpg) (built by `python3 docs/diversity/make_sheet.py`).
 
+## Dec 8, 2026 — Ball Run 3D v2 "Night Trials" (Game 2 redesign)
+
+Side-by-side: [`game1-vs-game2.jpg`](game1-vs-game2.jpg) (built by `python3 docs/diversity/make_game1_vs_game2.py`):
+Game 1 (Lava Escape v3, as it is in the repo today), Game 2 v1 (rejected) and Game 2 v2, each with
+menu, gameplay and result.
+
+| Question | Answer |
+|---|---|
+| Can I tell which game this is without the title? | **Game 2 v2: yes.** Night city, wet asphalt, timing tower, start lights, skewed broadcast plates. v1 next to Game 1 was the same kit; v2 shares nothing visible with it. |
+| Different world? | Yes: a rain-soaked megacity at night (towers with lit windows, holo signs, beacons, the street grid far below, mag-lev pylons) vs a lava island. |
+| Different characters/objects? | Yes: a chrome ball on asphalt with cyan/red edge lights, red/black industrial hazards, cyan timing gantries. No shared model. |
+| Different UI and menus? | Yes: no icon-button row, no PLAY pill, no pills, no card grid, no stars, no Home/Replay/NEXT circles. Vertical skewed menu list, track list with real mini-maps, garage list, timing tower with live delta and km/h, five-light gantry, timing board with a 3-bar rating, DNF screen. Chakra Petch + Barlow Condensed (no other game uses them). |
+| Different atmosphere? | Yes: dark, cool and fast (night, rain, neon on wet road) vs warm, sunny and toy-like. |
+| Separate store products? | Game 2 v2 vs Games 3 and 4: yes. Game 2 v2 vs Game 1: yes now. |
+
+**Verdict:** Game 2 v2 passes. Honest weak spots: the whole game is dark, so on a dim phone
+screen the towers can merge into one mass; the chrome ball reads dark in the menu (it reflects the
+night); the stills are at High (Medium, the default, has no shadows or post effects); sound is
+still v1's synth set. **Game 1 (row 1 in the sheet) still uses the old shared UI kit** and needs its
+own redesign; that is outside this run.
+
 ## Dec 8, 2026 — after Game 4 (Mini Golf World)
 
 Rows: 1 Lava Escape 3D (v3), 2 Ball Run 3D (Dec 6 build), 3 Floor Is Disappearing, 4 Mini Golf World.

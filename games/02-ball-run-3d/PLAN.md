@@ -79,3 +79,10 @@ stars + Home/Replay/NEXT result card). The Dec 7 redesign run died before doing 
 |---|---|---|
 | v2-1 | ART_DIRECTION.md; new UI (all screens); world restyle (towers, signs, beacons, city floor shader, pylons, wet asphalt, cyan/red edges, rain, night sky); chrome/carbon skins; 3 quality levels (Medium default, old High saves → Medium); Chakra Petch + Barlow Condensed bundled; headless test now taps the track row then Race | Build ✅; sim: 15/15 levels finish, 0 falls; local headless test ok:true (level 1 cleared 13.9 s, 0 falls, rating 2, 0 console errors) |
 | v2-2 | Screenshot review: buttons lost their padding (`#ui button` reset beat the class rules) → fixed; tall boards used the full 12° skew → 4° for boards; chrome ball rendered almost black at night → metal 0.6 + stronger environment; trail ribbon too heavy → capped; boost burst and chromatic aberration smeared the view → smaller; tower windows read as a pixel grid → fewer, smaller windows; level names/ideas re-themed (Skyway Ramps, Launch Deck, Crushers, Coolant Run, Interchange, Spire Finale); new launcher icon + splash (`scripts/make-icons.py`) | Rebuilt; local headless test ok:true; stills re-checked |
+| v2-3 | Proof review at 2×: holo sign text was mirrored → UVs flipped; signs smeared by the glow layer → removed from glow; sparkle-star particles → round dots; garage spec plate had an empty gap → hidden empty message row; media script sets a realistic clock when it warps mid-track (no fake −7.9 s deltas); new stills + 51 s video; Game 1 vs Game 2 sheet + REVIEW.md | CI on df0c8e2: Build APKs ✅, Test games ✅ (ok:true, level 1 cleared 15.7 s, 0 falls, rating 3) |
+
+### Next loop (later run)
+- Play on a real phone: FPS on Low/Medium/High, readability of the dark city on a dim screen.
+- Menu: the chrome ball reads dark and the attract-mode trail looks like a ribbon.
+- Sound identity from the art direction (rain ambience, synth bass, electric whooshes).
+- Low clouds in the sky are subtle; a few drones/traffic lanes between towers would add life.
