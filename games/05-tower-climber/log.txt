@@ -1,32 +1,32 @@
-shot 01-main-menu 8.2s
-shot 02-floors 13.1s
-shot 03-wardrobe 20.0s
-shot 03b-settings 26.0s
+shot 01-main-menu 10.8s
+shot 02-floors 17.4s
+shot 03-wardrobe 25.4s
+shot 03b-settings 32.8s
 screens ok
-shot 04a-intro 32.1s
-shot 04b-tutorial 36.6s
+shot 04a-intro 40.0s
+shot 04b-tutorial 46.7s
 state after tutorial play
-joystick drag moved z by 2.60
+joystick drag moved z by 2.94
 camera swipe yaw change 0.528
-jump rose by 0.96
+jump rose by 0.75
 touch checks true falls so far 0
-shot 06-pause 59.8s
+shot 06-pause 73.0s
 paused, switched to LOW graphics, resumed -> play low
-play 69.1s play t 2.7 idx 0 pos 1.78 0.00 2.28 coins 0 falls 0
-shot 05-gameplay-1 71.5s
-play 71.7s play t 4.9 idx 2 pos 1.71 2.58 15.72 coins 4 falls 0
-shot 05-gameplay-2 87.9s
-play 88.1s play t 7.1 idx 5 pos 1.63 3.23 29.27 coins 9 falls 0
-shot 05-gameplay-3 105.3s
-play 105.4s play t 9.3 idx 7 pos 2.11 5.53 42.89 coins 12 falls 0
-play 105.6s play t 11.5 idx 10 pos 1.70 5.30 56.49 coins 15 falls 0
+play 84.8s play t 2.8 idx 0 pos 1.77 0.63 2.75 coins 1 falls 0
+shot 05-gameplay-1 87.5s
+play 88.0s play t 5.0 idx 2 pos 1.71 1.93 16.19 coins 5 falls 0
+shot 05-gameplay-2 109.3s
+play 109.6s play t 7.2 idx 5 pos 1.63 3.73 29.74 coins 9 falls 0
+shot 05-gameplay-3 132.4s
+play 132.6s play t 9.4 idx 7 pos 2.16 5.43 43.35 coins 12 falls 0
+play 132.9s play t 11.6 idx 10 pos 1.70 5.30 56.96 coins 15 falls 0
 end of climb result time 13.3 falls 0 coins 18
-shot 07-victory 151.5s
-result {"win":true,"floor":1,"time":13.30619999999996,"par":22,"falls":0,"coins":18,"total":18,"seals":3,"newBest":true,"last":false,"purse":18}
+shot 07-victory 194.1s
+result {"win":true,"floor":1,"time":13.299099999999937,"par":22,"falls":0,"coins":18,"total":18,"seals":3,"newBest":true,"last":false,"purse":18}
 after fall 1 play
 after fall 2 play
 after fall 3 result
-shot 08-fail 198.1s
+shot 08-fail 256.5s
 fail banner true
-shot 09-menu-after 202.4s
-save {"unlocked":2,"best":{"1":13.30619999999996},"seals":{"1":3},"purse":18}
+shot 09-menu-after 262.2s
+save {"unlocked":2,"best":{"1":13.299099999999937},"seals":{"1":3},"purse":18}
