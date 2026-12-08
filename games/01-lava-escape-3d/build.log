@@ -1,7 +1,7 @@
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@9.3.5: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 118 packages, and audited 119 packages in 15s
+added 118 packages, and audited 119 packages in 6s
 
 16 packages are looking for funding
   run `npm fund` for details
@@ -18,58 +18,76 @@ Run `npm audit` for details.
 
 [36mvite v5.4.21 [32mbuilding for production...[36m[39m
 transforming...
-[32m✓[39m 1995 modules transformed.
+[32m✓[39m 1999 modules transformed.
 rendering chunks...
 computing gzip size...
-[2mdist/[22m[32mindex.html                                             [39m[1m[2m    0.73 kB[22m[1m[22m[2m │ gzip:     0.43 kB[22m
-[2mdist/[22m[2massets/[22m[32mlilita-one-latin-ext-400-normal-DxX3B4s6.woff2  [39m[1m[2m    1.38 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mlilita-one-latin-ext-400-normal-QROd2hfm.woff   [39m[1m[2m    1.90 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-vietnamese-700-normal-Ch8EUCfz.woff2     [39m[1m[2m    5.96 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-vietnamese-800-normal-D_CZYdm9.woff2     [39m[1m[2m    6.22 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-vietnamese-900-normal-D6LWQAy_.woff2     [39m[1m[2m    6.33 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-vietnamese-700-normal-C9SQsXvj.woff      [39m[1m[2m    8.07 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-vietnamese-800-normal-Dz0hZPb5.woff      [39m[1m[2m    8.30 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-vietnamese-900-normal-WV2-fBew.woff      [39m[1m[2m    8.34 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-800-normal-D3igD7Kl.woff2       [39m[1m[2m    8.50 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-700-normal-DP36NgGt.woff2       [39m[1m[2m    8.52 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-900-normal-CWPcV0_V.woff2       [39m[1m[2m    8.60 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-700-normal-DfHRUDv-.woff        [39m[1m[2m   10.40 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-800-normal-DymMgApb.woff        [39m[1m[2m   10.46 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-900-normal-Dr1fjxoU.woff        [39m[1m[2m   10.48 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mlilita-one-latin-400-normal-87r-Z-Re.woff2      [39m[1m[2m   10.67 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-ext-700-normal-BuR0mlCG.woff2   [39m[1m[2m   10.99 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-ext-900-normal-BLeVovcl.woff2   [39m[1m[2m   11.25 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-ext-800-normal-B-cvGohL.woff2   [39m[1m[2m   11.26 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mlilita-one-latin-400-normal-DXkechA3.woff       [39m[1m[2m   13.52 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-ext-700-normal-DfoqN4Gs.woff    [39m[1m[2m   13.87 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-ext-900-normal-DKFql_-q.woff    [39m[1m[2m   13.98 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-cyrillic-ext-800-normal-pjRatrRO.woff    [39m[1m[2m   14.06 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-ext-700-normal-BWeMsAzO.woff2      [39m[1m[2m   15.82 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-700-normal-Dort48En.woff2          [39m[1m[2m   16.23 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-ext-900-normal-Dllsvgjo.woff2      [39m[1m[2m   16.27 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-ext-800-normal-CtU8tJOV.woff2      [39m[1m[2m   16.28 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-800-normal-Dz8SOQK_.woff2          [39m[1m[2m   16.52 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-900-normal-BVB1fGs6.woff2          [39m[1m[2m   16.68 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-700-normal-OcDqTBcA.woff           [39m[1m[2m   19.99 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-800-normal-D-J0wlBY.woff           [39m[1m[2m   20.36 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-900-normal-CVn49sIn.woff           [39m[1m[2m   20.47 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-ext-700-normal-D4woHhbd.woff       [39m[1m[2m   21.01 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-ext-900-normal-CTBZd6bf.woff       [39m[1m[2m   21.42 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mnunito-latin-ext-800-normal-CDcxIxx8.woff       [39m[1m[2m   21.42 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mhero-BhJ5TM2m.glb                               [39m[1m[2m  463.99 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[35mindex-BxL762wJ.css                              [39m[1m[2m   38.86 kB[22m[1m[22m[2m │ gzip:     8.49 kB[22m
-[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-B9u3Yo8V.js                    [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
-[2mdist/[22m[2massets/[22m[36mflowGraphGLTFDataProvider-C4dBfrVw.js           [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
-[2mdist/[22m[2massets/[22m[36mflowGraphCodeExecutionBlock-NElei1er.js         [39m[1m[2m    0.47 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
-[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-CHUV_iXr.js                    [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.38 kB[22m
-[2mdist/[22m[2massets/[22m[36menvTextureLoader-twho2mO4.js                    [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.37 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-B4BKblbm.js                                 [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-kdt2Iss1.js                                 [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
-[2mdist/[22m[2massets/[22m[36mmesh.vertexData.functions-BYooUupK.js           [39m[1m[2m    0.92 kB[22m[1m[22m[2m │ gzip:     0.49 kB[22m
-[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-tIHthhse.js                  [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mddsTextureLoader-DPMKpZD8.js                    [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
-[2mdist/[22m[2massets/[22m[36mktxTextureLoader-Db7cF18G.js                    [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
-[2mdist/[22m[2massets/[22m[36miesTextureLoader-eOqoOkLy.js                    [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mexrTextureLoader-DrI0Qpux.js                    [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-C7hTR8mJ.js                               [39m[1m[2m5,518.48 kB[22m[1m[22m[2m │ gzip: 1,240.00 kB[22m
-[32m✓ built in 7.73s[39m
+[2mdist/[22m[32mindex.html                                                   [39m[1m[2m    0.73 kB[22m[1m[22m[2m │ gzip:     0.43 kB[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-ext-600-normal-6AhwUnSr.woff2  [39m[1m[2m    5.52 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-ext-400-normal-BwJdxs7r.woff2  [39m[1m[2m    5.58 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-ext-400-italic-HOVu-9SC.woff2  [39m[1m[2m    5.68 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-ext-400-italic-D2IhUMi0.woff2     [39m[1m[2m    5.88 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-ext-600-normal-DynePNDL.woff2     [39m[1m[2m    5.94 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-ext-400-normal-CpIwTHMM.woff2     [39m[1m[2m    6.02 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-vietnamese-400-normal-CwtaIDr2.woff2    [39m[1m[2m    6.22 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-vietnamese-600-normal-B2sTNYey.woff2    [39m[1m[2m    6.22 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-vietnamese-400-italic-Ip6ozmKu.woff2    [39m[1m[2m    6.38 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-ext-600-normal-Cjpx_pje.woff   [39m[1m[2m    7.08 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-ext-400-normal-BqOlcezh.woff   [39m[1m[2m    7.11 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-ext-400-italic-BG_K6FZ1.woff   [39m[1m[2m    7.24 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-ext-400-italic-27OHTbs-.woff      [39m[1m[2m    7.95 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-ext-400-normal-CN4VBqpr.woff      [39m[1m[2m    7.99 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-ext-600-normal-CnpzyT-3.woff      [39m[1m[2m    8.00 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-400-normal-DZReXJla.woff2         [39m[1m[2m    8.02 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-600-normal-BSO157bq.woff2         [39m[1m[2m    8.03 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-400-italic-CW67wuKv.woff2         [39m[1m[2m    8.10 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcinzel-latin-ext-500-normal-1Z8Q-7rh.woff2            [39m[1m[2m    8.18 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcinzel-latin-ext-700-normal-C24KFjuG.woff2            [39m[1m[2m    8.26 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-vietnamese-600-normal-BzH4Q14_.woff     [39m[1m[2m    8.26 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-vietnamese-400-normal-eMQk7hmk.woff     [39m[1m[2m    8.28 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-vietnamese-400-italic-DNgFUjkA.woff     [39m[1m[2m    8.49 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-400-normal-DjhbW-4D.woff2      [39m[1m[2m    9.60 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-600-normal-BnFu5nHC.woff2      [39m[1m[2m    9.64 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcinzel-latin-ext-500-normal-BxIh9iwm.woff             [39m[1m[2m    9.67 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-400-italic-DbGEEBAE.woff2      [39m[1m[2m    9.74 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcinzel-latin-ext-700-normal-CORa-yIv.woff             [39m[1m[2m    9.81 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-600-normal-B42bzTIr.woff          [39m[1m[2m   10.10 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-400-normal-DyO2Yfz5.woff          [39m[1m[2m   10.12 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-greek-400-italic-CqOQbTKU.woff          [39m[1m[2m   10.22 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-400-normal-DkNBMcYd.woff       [39m[1m[2m   12.10 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-600-normal-CloKWf-q.woff       [39m[1m[2m   12.10 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-cyrillic-400-italic-Dywud06w.woff       [39m[1m[2m   12.28 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcinzel-latin-500-normal-B-2dbOfA.woff2                [39m[1m[2m   15.04 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcinzel-latin-700-normal-Dkw14w9r.woff2                [39m[1m[2m   15.18 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-600-normal-DeckBYAU.woff2         [39m[1m[2m   15.67 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-400-normal-DQi5PRDE.woff2         [39m[1m[2m   15.70 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-400-italic-bFKvakRX.woff2         [39m[1m[2m   15.81 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcinzel-latin-500-normal-DMNTwV-V.woff                 [39m[1m[2m   17.39 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mcinzel-latin-700-normal-C-gK7hA8.woff                 [39m[1m[2m   17.52 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-600-normal-Ck0n4g8U.woff          [39m[1m[2m   19.99 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-400-normal-RR2C27NP.woff          [39m[1m[2m   19.99 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-400-italic-V6AhVXnr.woff          [39m[1m[2m   20.11 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-ext-400-italic-DtcUteIv.woff2     [39m[1m[2m   32.21 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-ext-600-normal-AEyhgUpm.woff2     [39m[1m[2m   32.70 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-ext-400-normal-UNsKFIBq.woff2     [39m[1m[2m   33.02 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-ext-400-italic-i7UD_PwQ.woff      [39m[1m[2m   43.07 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-ext-600-normal-D2VZAM8_.woff      [39m[1m[2m   43.50 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32msource-sans-3-latin-ext-400-normal-D5P-Ud2J.woff      [39m[1m[2m   43.74 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbilal-DlDfX1lF.glb                                    [39m[1m[2m2,435.50 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mnoor-Cp2h2a62.glb                                     [39m[1m[2m2,568.39 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mzain-BVPX29Yl.glb                                     [39m[1m[2m3,270.76 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mindex-CnBnM4aB.css                                    [39m[1m[2m   34.66 kB[22m[1m[22m[2m │ gzip:     7.84 kB[22m
+[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-DCyhCmND.js                          [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mflowGraphGLTFDataProvider-Dw3oL9wi.js                 [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mflowGraphCodeExecutionBlock-BI-kQbon.js               [39m[1m[2m    0.47 kB[22m[1m[22m[2m │ gzip:     0.27 kB[22m
+[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-DgAnd-5H.js                          [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.38 kB[22m
+[2mdist/[22m[2massets/[22m[36menvTextureLoader-Dqshe-v5.js                          [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.36 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-BUSec8Bl.js                                       [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-wF_YbI37.js                                       [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
+[2mdist/[22m[2massets/[22m[36mmesh.vertexData.functions-BYooUupK.js                 [39m[1m[2m    0.92 kB[22m[1m[22m[2m │ gzip:     0.49 kB[22m
+[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-Dg6ND5Z9.js                        [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
+[2mdist/[22m[2massets/[22m[36mddsTextureLoader-AmVVXijy.js                          [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
+[2mdist/[22m[2massets/[22m[36mktxTextureLoader-DPitbhe9.js                          [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
+[2mdist/[22m[2massets/[22m[36miesTextureLoader-B7tK7SlL.js                          [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mexrTextureLoader-DtlJ9jNP.js                          [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-B5nez8Ul.js                                     [39m[1m[2m5,548.38 kB[22m[1m[22m[2m │ gzip: 1,249.36 kB[22m
+[32m✓ built in 5.90s[39m

@@ -1,32 +1,34 @@
-shot 01-main-menu 11.7s
-shot 02-episode-guide 21.2s
-shot 02b-episode-guide-hex 39.8s
-shot 03-wardrobe 58.7s
-shot 03b-settings 73.3s
-shot 03c-rules 85.0s
+shot 01-main-menu 6.5s
+shot 02-episode-guide 12.7s
+shot 02b-episode-guide-hex 23.0s
+shot 03-wardrobe 34.7s
+shot 03b-settings 42.8s
+shot 03c-rules 50.1s
 screens ok, wardrobe shows a buy button: true
-shot 04a-intro 102.3s
+shot 04a-intro 60.7s
 intro skipped
-shot 04b-tutorial 111.3s
+shot 04b-tutorial 66.7s
 tutorial closed
 camera swipe yaw change -0.528
 phase after countdown live
-shot 04c-go 136.3s
-real-touch joystick moved the bean by 6.42 m
-real-touch jump raised the bean by 1.57 m
-play 150.2s live round 0 t 4.4 rivals 3 coins 0 pos 6.1 0.2 -0.6
-shot 06-pause 173.3s
+shot 04c-go 81.1s
+real-touch joystick moved the bean by 5.38 m
+real-touch jump raised the bean by 1.61 m
+play 87.5s live round 0 t 4.1 rivals 3 coins 0 pos 3.6 0.0 1.7
+shot 06-pause 100.2s
 paused, switched to LOW graphics, resumed -> playing low
-shot 05-gameplay-1 188.8s
-play 188.9s live round 0 t 8.4 rivals 3 coins 2 pos 4.2 0.0 -1.9
-play 189.3s live round 0 t 12.5 rivals 3 coins 4 pos 4.2 0.0 4.0
-shot 05-gameplay-2 219.0s
-play 219.2s live round 0 t 16.5 rivals 2 coins 4 pos -0.0 0.0 -5.3
-play 222.5s live round 0 t 20.7 rivals 1 coins 5 pos -4.1 0.0 -1.7
-end of run result won time 21.4 coins 5
-shot 07-victory 264.0s
-result {"win":true,"ep":1,"time":21.35000000000007,"coins":5,"rating":2,"place":1}
-shot 08-fail 280.6s
+shot 05-gameplay-1 108.9s
+play 108.9s live round 0 t 8.3 rivals 3 coins 0 pos 1.0 1.6 2.1
+play 109.1s live round 0 t 12.4 rivals 3 coins 1 pos 3.1 0.0 4.5
+shot 05-gameplay-2 123.7s
+play 123.8s live round 0 t 16.4 rivals 3 coins 2 pos -0.1 0.0 6.2
+play 124.0s live round 0 t 20.6 rivals 1 coins 4 pos 6.3 0.0 4.1
+shot 05-gameplay-3 138.6s
+play 138.8s live round 0 t 24.8 rivals 1 coins 5 pos -6.6 0.0 6.4
+end of run result won time 26.1 coins 5
+shot 07-victory 153.8s
+result {"win":true,"ep":1,"time":26.0999999999998,"coins":5,"rating":2,"place":1}
+shot 08-fail 164.7s
 fail screen true
-save {"unlocked":2,"best":{"1":21.4},"applause":{"1":2},"coins":17}
-shot 09-menu-after 284.4s
+save {"unlocked":2,"best":{"1":26.1},"applause":{"1":2},"coins":17}
+shot 09-menu-after 167.8s
