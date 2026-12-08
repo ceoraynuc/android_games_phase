@@ -18,43 +18,33 @@ Run `npm audit` for details.
 
 [36mvite v5.4.21 [32mbuilding for production...[36m[39m
 transforming...
-[32m✓[39m 1933 modules transformed.
+[32m✓[39m 1935 modules transformed.
 rendering chunks...
 computing gzip size...
 [2mdist/[22m[32mindex.html                                               [39m[1m[2m    0.73 kB[22m[1m[22m[2m │ gzip:     0.43 kB[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-ext-700-normal--a2O67AJ.woff2       [39m[1m[2m    2.68 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-ext-600-normal-GoyidTAB.woff2       [39m[1m[2m    2.69 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-ext-500-normal-0PZPWlWP.woff2       [39m[1m[2m    2.71 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-ext-700-normal-DBnuyHy7.woff        [39m[1m[2m    3.47 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-ext-600-normal-BExgZzUO.woff        [39m[1m[2m    3.48 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-ext-500-normal-CA82fdYH.woff        [39m[1m[2m    3.48 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-hebrew-700-normal-DBqnFHCe.woff2          [39m[1m[2m    5.01 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-hebrew-500-normal-DdMTjgiE.woff2          [39m[1m[2m    5.15 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-hebrew-600-normal-CTBxhdlE.woff2          [39m[1m[2m    5.19 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-hebrew-700-normal-DiqR04Vd.woff           [39m[1m[2m    6.48 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-hebrew-500-normal-BtShCMVp.woff           [39m[1m[2m    6.48 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-hebrew-600-normal-BiVDObXj.woff           [39m[1m[2m    6.48 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mluckiest-guy-latin-ext-400-normal-Dzj4o2hI.woff2  [39m[1m[2m    7.61 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mluckiest-guy-latin-ext-400-normal-Dplr6uOI.woff   [39m[1m[2m    9.24 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-700-normal-BOIZVyIN.woff2           [39m[1m[2m   15.90 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-500-normal-B0JifZgm.woff2           [39m[1m[2m   16.25 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-600-normal-C4zohCW5.woff2           [39m[1m[2m   16.47 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mluckiest-guy-latin-400-normal-dJClyBWO.woff2      [39m[1m[2m   17.36 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-700-normal-C8FeHd3X.woff            [39m[1m[2m   19.81 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-500-normal-BL692wg7.woff            [39m[1m[2m   20.18 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mfredoka-latin-600-normal-CcrEjrB4.woff            [39m[1m[2m   20.38 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[32mluckiest-guy-latin-400-normal-f5b8-b44.woff       [39m[1m[2m   21.46 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[35mindex-t-5fgZn5.css                                [39m[1m[2m   31.85 kB[22m[1m[22m[2m │ gzip:     7.08 kB[22m
-[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-CH3P1yhU.js                      [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
-[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-DICEDixW.js                      [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.39 kB[22m
-[2mdist/[22m[2massets/[22m[36menvTextureLoader-1FTZT7Z3.js                      [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.36 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-DX-uFd7B.js                                   [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-BxRLA9Ax.js                                   [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
+[2mdist/[22m[2massets/[22m[32mchakra-petch-latin-700-normal-CnDBPjkL.woff2      [39m[1m[2m    9.90 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mchakra-petch-latin-600-normal-DVQm9bgb.woff2      [39m[1m[2m    9.97 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mchakra-petch-latin-700-italic-9iZTKxpm.woff2      [39m[1m[2m   10.66 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mchakra-petch-latin-700-normal-D1s_c2du.woff       [39m[1m[2m   13.33 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mchakra-petch-latin-600-normal-DQKfcdKo.woff       [39m[1m[2m   13.43 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mchakra-petch-latin-700-italic-7rUAET50.woff       [39m[1m[2m   14.24 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbarlow-condensed-latin-500-normal-HIEiP5Ov.woff   [39m[1m[2m   18.60 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbarlow-condensed-latin-700-normal-Dmwat-ge.woff   [39m[1m[2m   18.82 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbarlow-condensed-latin-600-normal-BFJEwTuo.woff   [39m[1m[2m   18.89 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbarlow-condensed-latin-500-normal-BgYH2mbd.woff2  [39m[1m[2m   21.42 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbarlow-condensed-latin-600-normal-DepVgxBB.woff2  [39m[1m[2m   22.31 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[32mbarlow-condensed-latin-700-normal-v1xN8_Wq.woff2  [39m[1m[2m   22.44 kB[22m[1m[22m
+[2mdist/[22m[2massets/[22m[35mindex-FMLxgt11.css                                [39m[1m[2m   27.45 kB[22m[1m[22m[2m │ gzip:     6.74 kB[22m
+[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-Qd_8wrRa.js                      [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-DL43Cn-X.js                      [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.39 kB[22m
+[2mdist/[22m[2massets/[22m[36menvTextureLoader-9BJ8amlj.js                      [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.36 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-CsOQWhSK.js                                   [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-BvR8RCBf.js                                   [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
 [2mdist/[22m[2massets/[22m[36mmesh.vertexData.functions-BYooUupK.js             [39m[1m[2m    0.92 kB[22m[1m[22m[2m │ gzip:     0.49 kB[22m
-[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-CgcicXlZ.js                    [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mddsTextureLoader-BE9LSCjF.js                      [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
-[2mdist/[22m[2massets/[22m[36mktxTextureLoader-DRnTo-A6.js                      [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
-[2mdist/[22m[2massets/[22m[36miesTextureLoader-DLqb7R0b.js                      [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mexrTextureLoader-CXgxRVPd.js                      [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-DxtkAGNB.js                                 [39m[1m[2m5,205.75 kB[22m[1m[22m[2m │ gzip: 1,166.17 kB[22m
-[32m✓ built in 6.99s[39m
+[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-DpO_BW2v.js                    [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
+[2mdist/[22m[2massets/[22m[36mddsTextureLoader-SLCRLrSF.js                      [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
+[2mdist/[22m[2massets/[22m[36mktxTextureLoader-DQ4iwcf8.js                      [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
+[2mdist/[22m[2massets/[22m[36miesTextureLoader-DK9u-2nW.js                      [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mexrTextureLoader-4yc93ZCX.js                      [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-CbxwbkPV.js                                 [39m[1m[2m5,210.33 kB[22m[1m[22m[2m │ gzip: 1,168.67 kB[22m
+[32m✓ built in 6.93s[39m

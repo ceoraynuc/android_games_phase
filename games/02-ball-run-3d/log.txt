@@ -1,35 +1,33 @@
-shot 01-main-menu 6.5s
-shot 02-level-select 10.6s
-shot 03-ball-shop 22.4s
-shot 03b-settings 28.1s
-shot 03c-help 33.3s
+shot 01-main-menu 6.1s
+shot 02-level-select 9.4s
+shot 03-ball-shop 20.5s
+shot 03b-settings 25.4s
+shot 03c-help 29.4s
 menus ok, shop has buy button false
-shot 04a-intro 41.7s
+shot 04a-intro 36.5s
 intro skipped
-shot 04b-tutorial 44.8s
+shot 04b-tutorial 39.2s
 tutorial closed
-shot 04c-countdown 48.0s
+shot 04c-countdown 41.8s
 camera swipe look change -0.576
 state after countdown playing
-real-touch joystick moved ball by 6.50 m
+real-touch joystick moved ball by 8.31 m
 real-touch jump raised ball by 1.44 m
-play 69.3s playing idx 29/191 v 23.0 time 2.6 gems 6 falls 0 fps 5
-play 73.3s playing idx 49/191 v 17.7 time 3.6 gems 9 falls 0 fps 5
-shot 05-gameplay-1 75.9s
-play 77.4s playing idx 61/191 v 10.2 time 4.5 gems 13 falls 0 fps 5
-shot 06-pause 82.4s
+play 59.4s playing idx 40/191 v 19.2 time 3.2 gems 7 falls 0 fps 7
+play 63.4s playing idx 61/191 v 10.3 time 4.6 gems 12 falls 0 fps 7
+shot 05-gameplay-1 65.7s
+shot 06-pause 68.8s
 paused, switched to LOW graphics, resumed -> playing
-play 88.4s playing idx 69/191 v 10.9 time 5.3 gems 15 falls 0 fps 5
-shot 05-gameplay-2 89.5s
-play 92.7s playing idx 82/191 v 11.1 time 6.5 gems 17 falls 0 fps 10
-play 96.8s playing idx 99/191 v 9.8 time 8.1 gems 21 falls 0 fps 10
-shot 05-gameplay-3 98.4s
-play 100.9s playing idx 118/191 v 11.0 time 9.9 gems 26 falls 0 fps 10
-play 105.0s playing idx 156/191 v 17.7 time 11.9 gems 33 falls 0 fps 10
-end of run victory time 13.98 falls 0
-shot 07-victory 113.6s
-victory result {"win":true,"time":13.967298604706835,"gems":35,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
-shot 08-fail 126.4s
+play 72.9s playing idx 72/191 v 10.7 time 5.7 gems 14 falls 0 fps 9
+shot 05-gameplay-2 74.6s
+play 77.1s playing idx 92/191 v 9.8 time 7.5 gems 19 falls 0 fps 12
+play 81.2s playing idx 114/191 v 11.2 time 9.6 gems 25 falls 0 fps 11
+shot 05-gameplay-3 83.6s
+play 85.4s playing idx 151/191 v 19.0 time 11.8 gems 31 falls 0 fps 12
+end of run victory time 14.09 falls 0
+shot 07-victory 93.7s
+victory result {"win":true,"time":14.03733594675655,"gems":34,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
+shot 08-fail 104.2s
 fail state fail
-save data {"unlocked":2,"best":{"1":13.97},"stars":{"1":2},"gems":35}
-shot 09-menu-after 128.8s
+save data {"unlocked":2,"best":{"1":14.04},"stars":{"1":2},"gems":34}
+shot 09-menu-after 106.3s
