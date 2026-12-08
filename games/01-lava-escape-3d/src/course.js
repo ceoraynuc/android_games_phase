@@ -34,6 +34,10 @@ export class Course {
       }
     });
     for (const ps of this.pushers) this.solids.push(ps);
+    // secret-route ledges (not part of the numbered path: no idx, so they never count as progress)
+    for (const p of level.extras || []) {
+      this.solids.push({ p, type: 'static', extra: true, hx: p.w / 2, hy: p.h / 2, hz: p.d / 2, x: p.x, y: p.y, z: p.z, dx: 0, dy: 0, dz: 0, active: true, state: 'idle', timer: 0, vy: 0, rx: 0, rz: 0, shakeX: 0, shakeZ: 0, squash: 0 });
+    }
     this.checkpoints = this.solids.filter((s) => s.checkpoint).map((s) => s.checkpoint);
     this.finish = this.solids[level.platforms.length - 1];
   }

@@ -26,8 +26,8 @@ export class Controls {
     el.innerHTML = `
       <div class="joy-zone"><div class="joy-base idle"><div class="joy-knob"></div></div></div>
       <div class="look-zone"></div>
-      <div class="act-btn sprint-btn" data-testid="sprint"><span class="i">${ICONS.sprint}</span><span class="l">SPRINT</span></div>
-      <div class="act-btn jump-btn" data-testid="jump"><span class="i">${ICONS.jump}</span><span class="l">JUMP</span></div>`;
+      <div class="act-btn sprint-btn" data-testid="sprint">${ICONS.sprint}<span class="l">Sprint</span></div>
+      <div class="act-btn jump-btn" data-testid="jump">${ICONS.jump}<span class="l">Jump</span></div>`;
     el.style.setProperty('--ctl-size', this.size ?? 1);
     el.style.setProperty('--ctl-alpha', this.alpha ?? 0.8);
     this.root.appendChild(el);

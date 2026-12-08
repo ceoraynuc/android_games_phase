@@ -39,8 +39,8 @@ const PI = Math.PI;
 
 export const LEVELS = [
   {
-    name: 'Ember Steps', tag: 'Run, jump and beat the lava', biome: 0, lava: { delay: 3.2, time: 30 },
-    hints: [[0, 'Drag left side to run · tap JUMP'], [5, 'Coins in the air show the jump'], [9, 'Almost there — reach the flag!']],
+    name: 'Ember Steps', tag: 'Run, jump and outclimb the lava', biome: 0, lava: { delay: 3.2, time: 30 },
+    hints: [[0, 'Drag on the left to run, tap Jump to leap'], [5, 'Sun coins in the air trace the jump'], [9, 'Light the beacon on the cairn ahead']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1, w: 4.2 }),
       st(2.0, 1.4, 0.4, { arc: 1 }),
@@ -56,8 +56,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Crumble Bridge', tag: 'NEW: orange tiles crumble — keep moving!', biome: 0, lava: { delay: 3.0, time: 31 },
-    hints: [[0, 'Orange tiles crumble a moment after you land'], [6, 'Don\'t stop on the cracks!']],
+    name: 'Crumble Bridge', tag: 'New: glowing crust that cracks under you', biome: 0, lava: { delay: 3.0, time: 31 },
+    hints: [[0, 'Glowing crust cracks a moment after you land'], [6, 'Keep moving over the crust']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1 }),
       cr(1.5, 0, 0.2, { coins: 1 }),
@@ -75,8 +75,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Drifting Isles', tag: 'NEW: blue islands drift — time your jump', biome: 0, lava: { delay: 3.0, time: 33 },
-    hints: [[0, 'Blue islands drift — jump when they come close'], [6, 'Purple lifts go up and down']],
+    name: 'Drifting Isles', tag: 'New: drifting rune stones', biome: 0, lava: { delay: 3.0, time: 33 },
+    hints: [[0, 'Rune stones drift. Jump when one comes close'], [6, 'Some rune stones rise and fall. Ride them up']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1 }),
       mv(2.0, 0, 0.2, { amp: 1.5, spd: 0.8, coins: 1 }),
@@ -93,8 +93,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Spinner Gardens', tag: 'NEW: spinning bars — hop over them', biome: 0, lava: { delay: 2.8, time: 36 },
-    hints: [[0, 'Jump over the spinning bar as it sweeps by'], [5, 'Checkpoint! The lava resets below it if you fall']],
+    name: 'Spinner Gardens', tag: 'New: bronze sweepers', biome: 0, lava: { delay: 2.8, time: 36 },
+    hints: [[0, 'Hop the bronze sweeper as it comes round'], [5, 'Touch the waystone. You return here if the lava gets you']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1 }),
       sp(2.0, 0, 0.3, { spd: 0.9, ring: 1 }),
@@ -111,8 +111,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Pusher Pass', tag: 'NEW: stone pushers shove you sideways', biome: 0, lava: { delay: 2.6, time: 36 },
-    hints: [[0, 'Stone pushers slide across — slip past behind them'], [6, 'Ride the lift up']],
+    name: 'Pusher Pass', tag: 'New: carved rams that shove you aside', biome: 0, lava: { delay: 2.6, time: 36 },
+    hints: [[0, 'Carved rams slide across. Slip past behind them'], [6, 'Ride the rising stone up']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1 }),
       pu(2.0, 0, 0.3, { spd: 1.3, coins: 1 }),
@@ -130,8 +130,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Bounce Caldera', tag: 'NEW: pink pads launch you sky-high', biome: 1, lava: { delay: 2.6, time: 30 },
-    hints: [[0, 'Land on a pink pad to bounce up the cliffs'], [7, 'Bounce, then steer onto the ledge']],
+    name: 'Bounce Caldera', tag: 'New: steam vents throw you upward', biome: 1, lava: { delay: 2.6, time: 30 },
+    hints: [[0, 'Step on a steam vent to be thrown up the cliff'], [7, 'Steer onto the ledge while you fly']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1 }),
       bo(2.0, 0, 0.2, { coins: 1 }),
@@ -149,8 +149,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Sprint Canyon', tag: 'NEW: long gaps — hit SPRINT first', biome: 1, lava: { delay: 2.4, time: 33 },
-    hints: [[0, 'Big gap ahead: tap SPRINT, then jump at the edge'], [6, 'Sprint across the canyon!']],
+    name: 'Sprint Canyon', tag: 'New: gaps you must sprint across', biome: 1, lava: { delay: 2.4, time: 33 },
+    hints: [[0, 'Long gap ahead. Sprint, then jump at the edge'], [6, 'Sprint, and jump late']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1, w: 3.4, d: 5.0 }),
       st(4.5, 0, -0.3, { arc: 1, sprint: 1, d: 4.2 }),
@@ -168,8 +168,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Molten Maze', tag: 'Everything at once — stay calm', biome: 1, lava: { delay: 2.2, time: 38 },
-    hints: [[0, 'Crumble, drift and spin — keep your rhythm']],
+    name: 'Molten Maze', tag: 'Everything at once. Stay calm', biome: 1, lava: { delay: 2.2, time: 38 },
+    hints: [[0, 'Crust, rune stones and sweepers. Keep your rhythm']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1 }),
       cr(1.6, 1.0, 0.2, { coins: 1 }),
@@ -190,8 +190,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Inferno Run', tag: 'Faster lava — no time to waste', biome: 1, lava: { delay: 2.0, time: 38 },
-    hints: [[0, 'The lava is fast now. Go go go!']],
+    name: 'Inferno Run', tag: 'Faster lava, no time to waste', biome: 1, lava: { delay: 2.0, time: 38 },
+    hints: [[0, 'The lava rises faster now. Do not stop']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1, d: 5.0 }),
       st(4.6, 0, -0.2, { arc: 1, sprint: 1, d: 4.2 }),
@@ -213,8 +213,8 @@ export const LEVELS = [
     ],
   },
   {
-    name: 'Noor\'s Lookout', tag: 'Noor is waiting at the top!', biome: 1, lava: { delay: 2.0, time: 60 },
-    hints: [[0, 'Final climb! Everything you learned, all at once'], [12, 'I can see Noor waving!']],
+    name: 'Noor\'s Lookout', tag: 'Noor is waiting at the lookout', biome: 1, lava: { delay: 2.0, time: 60 },
+    hints: [[0, 'Everything you have learned, all at once'], [12, 'Noor is waving from the lookout']],
     steps: [
       st(1.8, 0, 0.3, { arc: 1 }),
       cr(1.6, 1.0, 0.2, { coins: 1 }),
@@ -248,27 +248,27 @@ export const LEVELS = [
 // Difficulty dial D = (n-1)/29 widens gaps, shrinks islands and speeds hazards up level by level.
 const MORE = [
   // Chapter 2: Ash Canyons
-  { name: 'Ash Gate', tag: 'Chapter 2 — into the canyons', focus: ['collapse', 'moving'], hints: [[0, 'Smoky canyons ahead. Keep your rhythm!']] },
-  { name: 'Twin Blades', tag: 'NEW: twin spinners — two bars, one hop', focus: ['twin', 'twin', 'static'], hints: [[0, 'Twin spinners have TWO bars — jump the first, watch the second']] },
-  { name: 'Cinder Steps', tag: 'Crumble chains and drifting isles', focus: ['collapse', 'moving', 'twin'], hints: [[0, 'Long crumble chains — don\'t stop!']] },
-  { name: 'Smoke Bridge', tag: 'Pushers and spinners together', focus: ['pusher', 'spinner', 'twin'], hints: [[0, 'Slip past the pushers, hop the blades']] },
-  { name: 'Sliding Stones', tag: 'NEW: teal stones slide to and fro', focus: ['slider', 'slider', 'static'], hints: [[0, 'Teal stones slide towards you and away — jump when they come close']] },
-  { name: 'Canyon Drift', tag: 'Every island is on the move', focus: ['slider', 'moving', 'elevator'], hints: [[0, 'Nothing stands still here!']] },
-  { name: 'Blade Alley', tag: 'Faster blades, smaller islands', focus: ['twin', 'pusher', 'spinner'], hints: [[0, 'The blades are faster now — time it!']] },
-  { name: 'Hot Springs', tag: 'Bounce pads and lifts up the cliffs', focus: ['bounce', 'elevator', 'slider'], hints: [[0, 'Bounce and ride your way up']] },
-  { name: 'Broken Arches', tag: 'Sprint gaps over the deep canyon', focus: ['sprint', 'collapse', 'twin'], hints: [[0, 'Big gaps — remember SPRINT!']] },
-  { name: 'Bilal\'s Ledge', tag: 'Bilal is stuck on the far ledge!', focus: ['twin', 'slider', 'sprint', 'bounce'], hints: [[0, 'Bilal is on the ledge at the end — go!']], long: 1 },
+  { name: 'Ash Gate', tag: 'Into the Ash Canyons', focus: ['collapse', 'moving'], hints: [[0, 'Smoke fills the canyon. Keep your rhythm']] },
+  { name: 'Twin Blades', tag: 'New: twin sweepers, two beams, one hop', focus: ['twin', 'twin', 'static'], hints: [[0, 'Twin sweepers have two beams. Hop the first, watch the second']] },
+  { name: 'Cinder Steps', tag: 'Crumble chains and drifting isles', focus: ['collapse', 'moving', 'twin'], hints: [[0, 'Long chains of crust. Do not stop']] },
+  { name: 'Smoke Bridge', tag: 'Rams and sweepers together', focus: ['pusher', 'spinner', 'twin'], hints: [[0, 'Slip past the rams, hop the sweepers']] },
+  { name: 'Sliding Stones', tag: 'New: rune stones that slide to and fro', focus: ['slider', 'slider', 'static'], hints: [[0, 'Sliding stones come and go. Jump when one is close']] },
+  { name: 'Canyon Drift', tag: 'Every island is on the move', focus: ['slider', 'moving', 'elevator'], hints: [[0, 'Nothing here stands still']] },
+  { name: 'Blade Alley', tag: 'Faster blades, smaller islands', focus: ['twin', 'pusher', 'spinner'], hints: [[0, 'The sweepers are faster now. Time your hop']] },
+  { name: 'Hot Springs', tag: 'Steam vents and rising stones', focus: ['bounce', 'elevator', 'slider'], hints: [[0, 'Vent, stone, vent: climb the springs']] },
+  { name: 'Broken Arches', tag: 'Sprint gaps over the deep canyon', focus: ['sprint', 'collapse', 'twin'], hints: [[0, 'Wide gaps. Remember to sprint']] },
+  { name: 'Bilal\'s Ledge', tag: 'Bilal is stuck on the far ledge!', focus: ['twin', 'slider', 'sprint', 'bounce'], hints: [[0, 'Bilal is trapped on the ledge at the end']], long: 1 },
   // Chapter 3: Inferno Peak
-  { name: 'Red Slopes', tag: 'Chapter 3 — climb the burning peak', focus: ['moving', 'twin', 'collapse'], hints: [[0, 'The peak! The old balloon is up there somewhere']] },
-  { name: 'Sinking Stones', tag: 'NEW: grey stones sink into the lava', focus: ['sink', 'sink', 'static'], hints: [[0, 'Grey stones sink when you stand on them — keep moving!']] },
-  { name: 'Magma Stairs', tag: 'Sinking stones and crumble tiles', focus: ['sink', 'collapse', 'elevator'], hints: [[0, 'Everything is falling or sinking — be quick']] },
-  { name: 'Fire Garden', tag: 'Blades among sliding stones', focus: ['twin', 'slider', 'spinner'], hints: [[0, 'Watch the blades AND the sliding stones']] },
-  { name: 'Ashfall Run', tag: 'Sprint over sinking stones', focus: ['sprint', 'sink', 'moving'], hints: [[0, 'Sprint, jump, don\'t look back!']] },
-  { name: 'Quake Steps', tag: 'Pushers on a shaking mountain', focus: ['pusher', 'sink', 'twin'], hints: [[0, 'The mountain is shaking — hurry!']] },
-  { name: 'Molten Spiral', tag: 'Bounce up the spiral', focus: ['bounce', 'elevator', 'sink', 'slider'], hints: [[0, 'Up, up, up the spiral!']] },
+  { name: 'Red Slopes', tag: 'Climb the burning peak', focus: ['moving', 'twin', 'collapse'], hints: [[0, 'The old balloon is somewhere on the summit']] },
+  { name: 'Sinking Stones', tag: 'New: pumice rafts sink under you', focus: ['sink', 'sink', 'static'], hints: [[0, 'Pumice sinks while you stand on it. Keep moving']] },
+  { name: 'Magma Stairs', tag: 'Sinking stones and crumble tiles', focus: ['sink', 'collapse', 'elevator'], hints: [[0, 'Everything sinks or cracks here. Be quick']] },
+  { name: 'Fire Garden', tag: 'Sweepers among sliding stones', focus: ['twin', 'slider', 'spinner'], hints: [[0, 'Watch the sweepers and the sliding stones']] },
+  { name: 'Ashfall Run', tag: 'Sprint over sinking pumice', focus: ['sprint', 'sink', 'moving'], hints: [[0, 'Sprint, jump, do not look back']] },
+  { name: 'Quake Steps', tag: 'Rams on a shaking mountain', focus: ['pusher', 'sink', 'twin'], hints: [[0, 'The mountain is shaking. Hurry']] },
+  { name: 'Molten Spiral', tag: 'Vents up the spiral', focus: ['bounce', 'elevator', 'sink', 'slider'], hints: [[0, 'Follow the spiral up']] },
   { name: 'The Last Bridge', tag: 'A long bridge of drifting stones', focus: ['slider', 'moving', 'sink', 'collapse'], hints: [[0, 'The last bridge before the crater wall']], long: 1 },
-  { name: 'Crater Wall', tag: 'Everything you learned — fast', focus: ['twin', 'pusher', 'sprint', 'bounce', 'sink'], hints: [[0, 'Almost at the summit!']], long: 1 },
-  { name: 'Summit Escape', tag: 'Reach the balloon and fly home!', focus: ['twin', 'slider', 'sink', 'sprint', 'bounce', 'pusher'], hints: [[0, 'The balloon is at the top. This is it!']], long: 2 },
+  { name: 'Crater Wall', tag: 'Everything you have learned, fast', focus: ['twin', 'pusher', 'sprint', 'bounce', 'sink'], hints: [[0, 'The summit is close']], long: 1 },
+  { name: 'Summit Escape', tag: 'Reach the balloon and fly home', focus: ['twin', 'slider', 'sink', 'sprint', 'bounce', 'pusher'], hints: [[0, 'The balloon waits at the top']], long: 2 },
 ];
 
 const UNLOCK = { static: 1, collapse: 2, moving: 3, elevator: 3, spinner: 4, pusher: 5, bounce: 6, sprint: 7, twin: 12, slider: 15, sink: 22 };
@@ -433,6 +433,10 @@ export function buildLevel(levelNum) {
 
   for (const [stepIdx, text] of def.hints) hints.push({ idx: stepIdx, text });
 
+  // secret route: two hidden basalt ledges beside the path with the level's ember idol on the second
+  // one; the route rejoins the path further on (see placeSecret)
+  const secret = placeSecret(platforms, levelNum, coins);
+
   const finTop = fin.y + fin.h / 2;
   const lavaStart = -6;
   // lava reaches the finish height `lava.time` seconds after it wakes (about 1.7–2.6x the autopilot time)
@@ -455,7 +459,57 @@ export function buildLevel(levelNum) {
     par: PAR[i] || Math.ceil((auto * 1.4 + 2) / 2) * 2,
     chapter: chapterOf(levelNum).num,
     lavaTime,
+    extras: secret ? secret.ledges : [],
+    relic: secret ? secret.relic : null,
   };
+}
+
+// Finds a spot for the secret ledges: beside a fixed island k, two 2.3 m ledges lead forward and
+// rejoin a fixed island j further on. Every jump on the route is a normal running jump (edge gap
+// 1.6–2.8 m, at most 0.5 m up) and the ledges keep 1.2 m clear of every other island.
+const FIXED = ['static', 'checkpoint', 'start'];
+function placeSecret(P, n, coins) {
+  const F2 = [...FIXED, 'spinner', 'pusher', 'bounce'];
+  return trySecret(P, n, coins, FIXED, FIXED, 2.8) || trySecret(P, n, coins, F2, F2, 3.0) || trySecret(P, n, coins, F2, [...F2, 'collapse'], 3.0);
+}
+function trySecret(P, n, coins, FIX, JFIX, maxGap) {
+  const r = rng(n * 4049 + 7);
+  const top = (p) => p.y + p.h / 2;
+  const L = 2.3, H = 1.3;
+  const rectGap = (a, b) => {
+    const dx = Math.max(0, Math.abs(a.x - b.x) - (a.w + b.w) / 2), dz = Math.max(0, Math.abs(a.z - b.z) - (a.d + b.d) / 2);
+    return Math.hypot(dx, dz);
+  };
+  const clear = (q) => P.every((p) => rectGap(q, p) > 0.7 || Math.abs(top(p) - top(q)) > 4.5);
+  const order = [];
+  for (let k = 2; k < P.length - 4; k++) order.push(k);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  for (const k of order) {
+    const pk = P[k];
+    if (!FIX.includes(pk.type)) continue;
+    for (const side of (pk.x >= 0 ? [1, -1] : [-1, 1])) {
+      const g1 = 1.9 + r() * 0.5;
+      const A = { type: 'static', extra: true, w: L, d: L, h: H, seed: r(), x: pk.x + side * (pk.w / 2 + g1 + L / 2), z: pk.z + 0.6 + r() * 0.9 };
+      A.y = top(pk) + 0.25 - H / 2;
+      if (Math.abs(A.x) > 12.5 || !clear(A)) continue;
+      const B = { type: 'static', extra: true, w: L, d: L, h: H, seed: r(), x: A.x + side * 0.4, z: A.z + L + 2.2 + r() * 0.4 };
+      B.y = top(A) + 0.3 - H / 2;
+      if (Math.abs(B.x) > 12.5 || !clear(B)) continue;
+      // rejoin: the first fixed island ahead of B within one running jump
+      let ok = null;
+      for (let j = k + 1; j < Math.min(P.length, k + 7); j++) {
+        const pj = P[j];
+        if (!JFIX.includes(pj.type) && pj.type !== 'finish') continue;
+        const gap = rectGap(B, pj);
+        if (gap >= 1.2 && gap <= maxGap && top(pj) - top(B) <= 0.5 && top(pj) - top(B) >= -2.5 && pj.z > B.z) { ok = pj; break; }
+      }
+      if (!ok) continue;
+      coins.push({ x: A.x, y: top(A) + 0.9, z: A.z });
+      coins.push({ x: (A.x + B.x) / 2, y: top(A) + 1.9, z: (A.z + B.z) / 2 });
+      return { ledges: [A, B], relic: { x: B.x, y: top(B) + 0.55, z: B.z }, from: k, to: P.indexOf(ok) };
+    }
+  }
+  return null;
 }
 
 // Stars: 1 = escaped, 2 = under par time, 3 = at least 80% of coins.

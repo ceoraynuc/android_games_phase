@@ -1,302 +1,257 @@
-// Procedural geometry: rounded bevelled boxes with baked vertex AO, rock undersides, coins with a
-// raised rim and embossed star, faceted gems, rocks and crystals. All built as raw vertex data.
+// Procedural geometry for the volcanic world (v4). Everything is built into one growable buffer
+// (`Geo`) so a whole level's static rock becomes a single mesh per material (few draw calls).
+// Shapes: hexagonal basalt columns, crust slabs, carved rune stones, pumice rafts, lathed props
+// (coins, braziers, volcano cone), crystals, temple pieces.
 import { Mesh, VertexData, Color3 } from '@babylonjs/core';
 
 export function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
 export const hex = (h) => Color3.FromHexString(h);
-
-// Babylon's face winding: normal = cross(p1 - p2, p3 - p2). Make each triangle face along `n`.
-function pushTri(ind, pos, a, b, c, nx, ny, nz) {
-  const ax = pos[a * 3] - pos[b * 3], ay = pos[a * 3 + 1] - pos[b * 3 + 1], az = pos[a * 3 + 2] - pos[b * 3 + 2];
-  const cx = pos[c * 3] - pos[b * 3], cy = pos[c * 3 + 1] - pos[b * 3 + 1], cz = pos[c * 3 + 2] - pos[b * 3 + 2];
-  const fx = ay * cz - az * cy, fy = az * cx - ax * cz, fz = ax * cy - ay * cx;
-  if (fx * nx + fy * ny + fz * nz >= 0) ind.push(a, b, c); else ind.push(a, c, b);
+export function rng(seed) {
+  let a = (seed * 2654435761) >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-function axisCoords(a, r, k) {
+export class Geo {
+  constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }
+  get count() { return this.p.length / 3; }
+  v(x, y, z, nx, ny, nz, u, w, col) {
+    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.uv.push(u, w);
+    this.c.push(col[0], col[1], col[2], col[3] ?? 1);
+    return this.count - 1;
+  }
+  // flat-shaded polygon (convex, ordered counter-clockwise seen from the normal side)
+  poly(pts, col, uvf) {
+    const [a, b, c] = pts;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const base = this.count;
+    pts.forEach((q, k) => { const t = uvf ? uvf(q, k) : [q[0] * 0.5, q[2] * 0.5]; this.v(q[0], q[1], q[2], nx, ny, nz, t[0], t[1], Array.isArray(col[0]) ? col[k] : col); });
+    for (let k = 1; k < pts.length - 1; k++) this.i.push(base, base + k + 1, base + k);
+  }
+  // side quad given top-left, bottom-left, bottom-right, top-right going round a shape counter-clockwise
+  // (seen from above); emitted reversed so the normal faces outwards
+  quad(a, b, c, d, col, uvs) {
+    const cc = Array.isArray(col[0]) ? [...col].reverse() : col;
+    const uu = uvs ? [...uvs].reverse() : null;
+    this.poly([d, c, b, a], cc, uu ? (q, k) => uu[k] : null);
+  }
+  append(g) {
+    const o = this.count;
+    this.p.push(...g.p); this.n.push(...g.n); this.uv.push(...g.uv); this.c.push(...g.c);
+    for (const k of g.i) this.i.push(k + o);
+  }
+  // apply a transform (rotation about y, then translation) to vertices from index `from`
+  transform(from, { x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1, sy = s }) {
+    const cy = Math.cos(ry), sny = Math.sin(ry), cx = Math.cos(rx), snx = Math.sin(rx), cz = Math.cos(rz), snz = Math.sin(rz);
+    const rot = (a, b, c) => {
+      let X = a, Y = b, Z = c;
+      // z, x, y order
+      [X, Y] = [X * cz - Y * snz, X * snz + Y * cz];
+      [Y, Z] = [Y * cx - Z * snx, Y * snx + Z * cx];
+      [X, Z] = [X * cy + Z * sny, -X * sny + Z * cy];
+      return [X, Y, Z];
+    };
+    for (let k = from; k < this.count; k++) {
+      const [X, Y, Z] = rot(this.p[k * 3] * s, this.p[k * 3 + 1] * sy, this.p[k * 3 + 2] * s);
+      this.p[k * 3] = X + x; this.p[k * 3 + 1] = Y + y; this.p[k * 3 + 2] = Z + z;
+      const [NX, NY, NZ] = rot(this.n[k * 3], this.n[k * 3 + 1] * (s / sy), this.n[k * 3 + 2]);
+      const l = Math.hypot(NX, NY, NZ) || 1;
+      this.n[k * 3] = NX / l; this.n[k * 3 + 1] = NY / l; this.n[k * 3 + 2] = NZ / l;
+    }
+  }
+  toMesh(name, scene, { colors = true } = {}) {
+    const m = new Mesh(name, scene);
+    const vd = new VertexData();
+    vd.positions = this.p; vd.normals = this.n; vd.uvs = this.uv; vd.indices = this.i;
+    if (colors) vd.colors = this.c;
+    vd.applyToMesh(m, false);
+    m.isPickable = false;
+    return m;
+  }
+}
+
+const mix = (a, b, t) => a.map((x, k) => x + (b[k] - x) * t);
+const tint = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3] ?? 1];
+
+// ---- one hexagonal basalt column (pointy-top hex), with a chipped bevel, flat-shaded sides -------
+// top at y = top, base at y = bot. Colours: top dusted with ash, bevel lighter (chipped), sides basalt.
+export function hexColumn(g, cx, cz, R, top, bot, seed, pal) {
+  const r = rng(seed);
+  const rot = r() * 0.5;
+  const ring = (rad, y, jitter = 0) => {
+    const out = [];
+    for (let k = 0; k < 6; k++) {
+      const a = rot + k * Math.PI / 3 + Math.PI / 6;
+      const rr = rad * (1 + (r() - 0.5) * jitter);
+      out.push([cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr]);
+    }
+    return out;
+  };
+  const tk = 0.9 + r() * 0.2;
+  const topC = tint(pal.top, tk), bevC = tint(pal.edge, tk), sideC = tint(pal.side, 0.88 + r() * 0.24), lowC = tint(pal.low, 1);
+  const bev = Math.min(0.05, R * 0.08);
+  const t0 = ring(R * 0.93, top, 0.03), t1 = ring(R, top - bev, 0.02), b0 = ring(R * (1.0 + r() * 0.06), bot, 0.05);
+  // top cap (slightly domed centre for a worn look)
+  g.poly([...t0].reverse(), topC, (q) => [q[0] * 0.45, q[2] * 0.45]);
+  // bevel + sides
+  for (let k = 0; k < 6; k++) {
+    const k2 = (k + 1) % 6;
+    g.quad(t0[k], t1[k], t1[k2], t0[k2], bevC, [[k * 0.3, 0], [k * 0.3, 0.06], [k * 0.3 + 0.3, 0.06], [k * 0.3 + 0.3, 0]]);
+    const h = top - bot;
+    g.quad(t1[k], b0[k], b0[k2], t1[k2], [sideC, lowC, lowC, sideC], [[k * 0.35, 0], [k * 0.35, h * 0.35], [k * 0.35 + 0.35, h * 0.35], [k * 0.35 + 0.35, 0]]);
+  }
+}
+
+// ---- a rectangular platform made of tightly packed basalt columns ----------------------------------
+// The columns' tops stay within 3 cm of the walk height inside the w×d footprint.
+export function basaltStack(g, x, y, z, w, d, bot, seed, pal, opts = {}) {
+  const r = rng(seed);
+  const R = opts.R || Math.max(0.5, Math.min(0.78, Math.min(w, d) / 4.2));
+  const dx = Math.sqrt(3) * R, dz = 1.5 * R;
+  const nx = Math.max(1, Math.round(w / dx)), nz = Math.max(1, Math.round((d - 0.5 * R) / dz));
+  const sx = w / nx, sz = d / Math.max(1, nz);
+  let k = 0;
+  for (let j = 0; j < nz; j++) {
+    const off = (j % 2) * 0.5;
+    const cols = off ? nx - 1 : nx;
+    for (let i = 0; i < cols; i++) {
+      const cx = x - w / 2 + sx * (i + 0.5 + off), cz = z - d / 2 + sz * (j + 0.5);
+      const rr = Math.min(sx / Math.sqrt(3), sz / 1.5) * 1.02;
+      const top = opts.vary ? y - r() * opts.vary : y - (opts.flat ? 0 : r() * 0.03);
+      hexColumn(g, cx, cz, rr * 0.985, top, bot - r() * 1.5, seed * 31 + k++, pal);
+    }
+    // fill the half-gaps at the ends of the offset rows
+    if (off) for (const ex of [x - w / 2 + sx * 0.25, x + w / 2 - sx * 0.25]) hexColumn(g, ex, z - d / 2 + sz * (j + 0.5), Math.min(sx / Math.sqrt(3), sz / 1.5) * 0.6, opts.vary ? y - r() * opts.vary : y - r() * 0.03, bot - r(), seed * 31 + k++, pal);
+  }
+  // a broken skirt of lower columns around walkable stacks, so the outline is never a clean
+  // rectangle (they sit clearly lower than the walk height and outside its footprint)
+  if (!opts.vary && opts.skirt !== false) {
+    const per = 2 * (w + d), n = Math.max(2, Math.round(per / (R * 2.6)));
+    for (let s2 = 0; s2 < n; s2++) {
+      if (r() < 0.35) continue;
+      const u = (s2 + r() * 0.6) / n * per;
+      let px, pz;
+      if (u < w) { px = x - w / 2 + u; pz = z - d / 2; } else if (u < w + d) { px = x + w / 2; pz = z - d / 2 + (u - w); } else if (u < 2 * w + d) { px = x + w / 2 - (u - w - d); pz = z + d / 2; } else { px = x - w / 2; pz = z + d / 2 - (u - 2 * w - d); }
+      const rr = R * (0.55 + r() * 0.35);
+      const ox = px < x - w / 2 + 0.01 ? -1 : px > x + w / 2 - 0.01 ? 1 : 0, oz = pz < z - d / 2 + 0.01 ? -1 : pz > z + d / 2 - 0.01 ? 1 : 0;
+      hexColumn(g, px + ox * rr * 0.9, pz + oz * rr * 0.9, rr, y - 0.7 - r() * 1.3, bot - r(), seed * 37 + k++, pal);
+    }
+  }
+}
+
+// ---- generic prism from a 2D outline (xz), with a bevelled top and optional taper --------------------
+export function slab(g, outline, y, h, pal, { bevel = 0.06, taper = 0.85, under = 0, seed = 1 } = {}) {
+  const r = rng(seed);
+  const n = outline.length;
+  const cx = outline.reduce((a, p) => a + p[0], 0) / n, cz = outline.reduce((a, p) => a + p[1], 0) / n;
+  const at = (p, k, yy) => [cx + (p[0] - cx) * k, yy, cz + (p[1] - cz) * k];
+  const top = outline.map((p) => at(p, 1 - bevel * 1.6 / Math.max(0.5, Math.hypot(p[0] - cx, p[1] - cz)), y));
+  const rim = outline.map((p) => at(p, 1, y - bevel));
+  const bot = outline.map((p) => at(p, taper, y - h));
+  g.poly([...top].reverse(), pal.top, (q) => [q[0] * 0.4, q[2] * 0.4]);
+  for (let k = 0; k < n; k++) {
+    const k2 = (k + 1) % n;
+    g.quad(top[k], rim[k], rim[k2], top[k2], pal.edge);
+    g.quad(rim[k], bot[k], bot[k2], rim[k2], [pal.side, pal.low, pal.low, pal.side], [[k * 0.3, 0], [k * 0.3, h * 0.4], [k * 0.3 + 0.3, h * 0.4], [k * 0.3 + 0.3, 0]]);
+  }
+  if (under > 0) {
+    // a tapering drip of rock under the slab (cooled lava stalactite)
+    const tip = [cx + (r() - 0.5) * 0.3, y - h - under, cz + (r() - 0.5) * 0.3];
+    for (let k = 0; k < n; k++) g.poly([bot[(k + 1) % n], bot[k], tip], [pal.low, pal.low, tint(pal.low, 0.6)]);
+  } else g.poly(bot, pal.low);
+}
+
+// irregular rounded outline fitting a w×d rectangle
+export function blobOutline(w, d, n, jitter, seed) {
+  const r = rng(seed);
   const out = [];
-  for (let i = 0; i <= k; i++) out.push(-a + r - r * Math.cos((i / k) * Math.PI / 2));
-  if (a - r > 1e-4) out.push(...[]);
-  for (let i = k; i >= 0; i--) out.push(a - r + r * Math.cos((i / k) * Math.PI / 2));
-  // remove duplicates (when a == r)
-  return out.filter((v, i) => i === 0 || Math.abs(v - out[i - 1]) > 1e-5);
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    const c = Math.cos(a), s = Math.sin(a);
+    // superellipse towards the rectangle
+    const e = 0.45;
+    const px = Math.sign(c) * Math.pow(Math.abs(c), e) * w / 2, pz = Math.sign(s) * Math.pow(Math.abs(s), e) * d / 2;
+    const j = 1 - r() * jitter;
+    out.push([px * j, pz * j]);
+  }
+  return out;
 }
 
-/**
- * Rounded box centred at the origin. colors: { top, side, bottom } Color3; ao: darken towards the
- * bottom; jitter: per-vertex colour variation. uvScale: planar UV tiling (world units per tile).
- */
-export function roundedBox(name, scene, w, h, d, r, colors, opts = {}) {
-  const k = opts.seg ?? 4;
-  const hx = w / 2, hy = h / 2, hz = d / 2;
-  r = Math.min(r, hx, hy, hz);
-  const pos = [], nor = [], col = [], uv = [], ind = [];
-  const uvS = opts.uvScale ?? 2;
-  const jit = opts.jitter ?? 0.06;
-  const ao = opts.ao ?? 0.35;
-  const topLip = opts.topLip ?? 0; // lighter bevel highlight on the top edge
-  const faces = [
-    [0, 1, 0, 'x', 'z'], [0, -1, 0, 'x', 'z'], [1, 0, 0, 'y', 'z'], [-1, 0, 0, 'y', 'z'], [0, 0, 1, 'x', 'y'], [0, 0, -1, 'x', 'y'],
-  ];
-  const half = { x: hx, y: hy, z: hz };
-  const seed = opts.seed ?? 1;
-  for (const [nx, ny, nz, ua, va] of faces) {
-    const us = axisCoords(half[ua], r, k), vs = axisCoords(half[va], r, k);
-    const base = pos.length / 3;
-    for (let j = 0; j < vs.length; j++) {
-      for (let i = 0; i < us.length; i++) {
-        const p = { x: nx * hx, y: ny * hy, z: nz * hz };
-        p[ua] = us[i]; p[va] = vs[j];
-        const ix = Math.max(-hx + r, Math.min(hx - r, p.x));
-        const iy = Math.max(-hy + r, Math.min(hy - r, p.y));
-        const iz = Math.max(-hz + r, Math.min(hz - r, p.z));
-        let dx = p.x - ix, dy = p.y - iy, dz = p.z - iz;
-        let len = Math.hypot(dx, dy, dz);
-        if (len < 1e-6) { dx = nx; dy = ny; dz = nz; len = 1; }
-        dx /= len; dy /= len; dz /= len;
-        const vx = ix + dx * r, vy = iy + dy * r, vz = iz + dz * r;
-        pos.push(vx, vy, vz); nor.push(dx, dy, dz);
-        // colour: blend side->top by normal.y, bottom for downward faces
-        const tt = Math.max(0, Math.min(1, (dy - 0.35) / 0.4));
-        const bb = Math.max(0, Math.min(1, (-dy - 0.3) / 0.5));
-        const c = colors.side.scale(1 - tt).add(colors.top.scale(tt));
-        const c2 = c.scale(1 - bb).add((colors.bottom || colors.side).scale(bb));
-        const hgt = (vy + hy) / h; // 0 bottom .. 1 top
-        let shade = 1 - ao * (1 - hgt) * (1 - tt);
-        if (topLip && dy > 0.2 && dy < 0.92) shade *= 1 + topLip;
-        const n = 1 + (hash(seed + vx * 3.1 + vy * 7.7 + vz * 5.3) - 0.5) * 2 * jit;
-        col.push(c2.r * shade * n, c2.g * shade * n, c2.b * shade * n, 1);
-        // planar uv by dominant normal
-        const ax = Math.abs(dx), ay = Math.abs(dy);
-        if (ay >= ax && ay >= Math.abs(dz)) uv.push(vx / uvS, vz / uvS);
-        else if (ax >= Math.abs(dz)) uv.push(vz / uvS, vy / uvS);
-        else uv.push(vx / uvS, vy / uvS);
-      }
-    }
-    const nu = us.length;
-    for (let j = 0; j < vs.length - 1; j++) {
-      for (let i = 0; i < nu - 1; i++) {
-        const a = base + j * nu + i, b = a + 1, c = a + nu, e = c + 1;
-        pushTri(ind, pos, a, b, e, nx, ny, nz);
-        pushTri(ind, pos, a, e, c, nx, ny, nz);
-      }
-    }
+// chamfered box (carved stone block), centred at x,y(top),z
+export function chamferBox(g, x, yTop, z, w, h, d, c, pal) {
+  const y0 = yTop - h, hw = w / 2, hd = d / 2;
+  const T = [[-hw + c, yTop, -hd + c], [hw - c, yTop, -hd + c], [hw - c, yTop, hd - c], [-hw + c, yTop, hd - c]];
+  const U = [[-hw, yTop - c, -hd], [hw, yTop - c, -hd], [hw, yTop - c, hd], [-hw, yTop - c, hd]];
+  const L = [[-hw, y0 + c, -hd], [hw, y0 + c, -hd], [hw, y0 + c, hd], [-hw, y0 + c, hd]];
+  const B = [[-hw + c, y0, -hd + c], [hw - c, y0, -hd + c], [hw - c, y0, hd - c], [-hw + c, y0, hd - c]];
+  const off = (p) => [p[0] + x, p[1], p[2] + z];
+  const [t, u, l, b] = [T, U, L, B].map((A) => A.map(off));
+  g.poly([t[3], t[2], t[1], t[0]], pal.top, (q) => [q[0] * 0.5, q[2] * 0.5]);
+  g.poly([b[0], b[1], b[2], b[3]], pal.low);
+  for (let k = 0; k < 4; k++) {
+    const k2 = (k + 1) % 4;
+    const sideUV = (q) => [(k % 2 ? q[2] : q[0]) * 0.5, q[1] * 0.5];
+    g.poly([t[k2], u[k2], u[k], t[k]], pal.edge, sideUV);
+    g.poly([u[k2], l[k2], l[k], u[k]], [pal.side, pal.low, pal.low, pal.side], sideUV);
+    g.poly([l[k2], b[k2], b[k], l[k]], pal.low, sideUV);
   }
-  const vd = new VertexData();
-  vd.positions = pos; vd.normals = nor; vd.colors = col; vd.uvs = uv; vd.indices = ind;
-  const m = new Mesh(name, scene);
-  vd.applyToMesh(m);
-  return m;
 }
 
-/** Chunky rock "root" under a floating island: a noisy inverted cone, flat shaded. */
-export function rockUnderside(name, scene, w, d, depth, seed, top, bottom) {
-  const seg = 9, rings = 4;
-  const pos = [], col = [], ind = [];
-  const ringsPts = [];
-  for (let k = 0; k <= rings; k++) {
-    const t = k / rings;
-    const y = -t * depth;
-    const s = Math.pow(1 - t, 0.85) * (1 + (k === 0 ? 0 : 0.08 * Math.sin(seed * 10 + k)));
-    const ring = [];
-    for (let i = 0; i < seg; i++) {
-      const a = (i / seg) * Math.PI * 2 + seed;
-      const n = k === 0 ? 0.96 : 0.82 + hash(seed * 31 + i * 7 + k * 13) * 0.32;
-      const rr = s * n;
-      ring.push([Math.cos(a) * w * 0.5 * rr, y + (k > 0 && k < rings ? (hash(seed + i + k * 3) - 0.5) * depth * 0.12 : 0), Math.sin(a) * d * 0.5 * rr]);
-    }
-    ringsPts.push(ring);
-  }
-  const tip = [(hash(seed * 3) - 0.5) * w * 0.15, -depth * 1.05, (hash(seed * 5) - 0.5) * d * 0.15];
-  const shade = (y) => {
-    const t = Math.min(1, -y / depth);
-    return top.scale(1 - t).add(bottom.scale(t));
-  };
-  const addTri = (p0, p1, p2) => {
-    const b = pos.length / 3;
-    for (const p of [p0, p1, p2]) { pos.push(...p); const c = shade(p[1]); const j = 0.92 + hash(p[0] * 9 + p[2] * 4 + seed) * 0.16; col.push(c.r * j, c.g * j, c.b * j, 1); }
-    // outward: away from axis
-    const mx = (p0[0] + p1[0] + p2[0]) / 3, mz = (p0[2] + p1[2] + p2[2]) / 3;
-    pushTri(ind, pos, b, b + 1, b + 2, mx, -0.3, mz);
-  };
-  for (let k = 0; k < rings; k++) {
-    for (let i = 0; i < seg; i++) {
-      const a = ringsPts[k][i], b = ringsPts[k][(i + 1) % seg], c = ringsPts[k + 1][i], e = ringsPts[k + 1][(i + 1) % seg];
-      addTri(a, b, e); addTri(a, e, c);
+// lathe: profile [[radius, y], ...] from top to bottom around y, `seg` sides
+export function lathe(g, profile, seg, col, { x = 0, y = 0, z = 0, smooth = true, uvScale = 1, jitter = 0, seed = 1 } = {}) {
+  const r = rng(seed);
+  const base = g.count;
+  const jit = [];
+  for (let s = 0; s <= seg; s++) jit.push(s === seg ? jit[0] : 1 + (r() - 0.5) * jitter);
+  for (let j = 0; j < profile.length; j++) {
+    const [rad, py] = profile[j];
+    for (let s = 0; s <= seg; s++) {
+      const a = (s / seg) * Math.PI * 2;
+      // normal from neighbouring profile points
+      const pa = profile[Math.max(0, j - 1)], pb = profile[Math.min(profile.length - 1, j + 1)];
+      let dr = pb[0] - pa[0], dy = pb[1] - pa[1];
+      let nx = dy, ny = -dr; const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      if (dy > 0) { nx = -nx; ny = -ny; }
+      const rr = rad * jit[s];
+      g.v(x + Math.cos(a) * rr, y + py, z + Math.sin(a) * rr, Math.cos(a) * nx, ny, Math.sin(a) * nx, s / seg * uvScale, py * 0.5, Array.isArray(col[0]) ? col[j] : col);
     }
   }
-  for (let i = 0; i < seg; i++) addTri(ringsPts[rings][i], ringsPts[rings][(i + 1) % seg], tip);
-  const vd = new VertexData();
-  vd.positions = pos; vd.colors = col; vd.indices = ind;
-  const nor = []; VertexData.ComputeNormals(pos, ind, nor); vd.normals = nor;
-  const m = new Mesh(name, scene);
-  vd.applyToMesh(m);
-  return m;
+  const row = seg + 1;
+  for (let j = 0; j < profile.length - 1; j++) {
+    for (let s = 0; s < seg; s++) {
+      const a = base + j * row + s, b = a + 1, c = a + row, d = c + 1;
+      g.i.push(a, b, c, b, d, c);
+    }
+  }
+  void smooth;
 }
 
-/** Low-poly boulder (flat shaded, vertex coloured). */
-export function boulder(name, scene, size, seed, c1, c2) {
-  const pos = [], ind = [], col = [];
-  const lat = 4, lon = 6;
+// hexagonal bipyramid crystal
+export function crystal(g, x, y, z, h, rad, col, tilt = 0, ry = 0) {
+  const from = g.count;
   const pts = [];
-  for (let i = 0; i <= lat; i++) {
-    const th = (i / lat) * Math.PI;
-    const row = [];
-    for (let j = 0; j < lon; j++) {
-      const ph = (j / lon) * Math.PI * 2 + (i % 2) * 0.5;
-      const n = 0.78 + hash(seed * 13 + i * 5 + j * 11) * 0.4;
-      row.push([Math.sin(th) * Math.cos(ph) * size * n, Math.cos(th) * size * 0.72 * n, Math.sin(th) * Math.sin(ph) * size * n]);
-    }
-    pts.push(row);
+  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; pts.push([Math.cos(a) * rad, 0, Math.sin(a) * rad]); }
+  const top = [0, h, 0], bot = [0, -h * 0.25, 0];
+  for (let k = 0; k < 6; k++) {
+    const k2 = (k + 1) % 6;
+    const up = pts[k].map((v, i) => (i === 1 ? h * 0.62 : v * 0.92)), up2 = pts[k2].map((v, i) => (i === 1 ? h * 0.62 : v * 0.92));
+    g.poly([pts[k], pts[k2], up2, up].reverse(), col);
+    g.poly([up, up2, top].reverse(), tint(col, 1.25));
+    g.poly([pts[k2], pts[k], bot].reverse(), tint(col, 0.7));
   }
-  const add = (a, b, c) => {
-    const base = pos.length / 3;
-    for (const p of [a, b, c]) {
-      pos.push(...p);
-      const t = Math.max(0, Math.min(1, p[1] / size * 0.7 + 0.5));
-      const cc = c2.scale(1 - t).add(c1.scale(t));
-      col.push(cc.r, cc.g, cc.b, 1);
-    }
-    pushTri(ind, pos, base, base + 1, base + 2, (a[0] + b[0] + c[0]), (a[1] + b[1] + c[1]), (a[2] + b[2] + c[2]));
-  };
-  for (let i = 0; i < lat; i++) for (let j = 0; j < lon; j++) {
-    const a = pts[i][j], b = pts[i][(j + 1) % lon], c = pts[i + 1][j], e = pts[i + 1][(j + 1) % lon];
-    if (i > 0) add(a, b, e);
-    if (i < lat - 1) add(a, e, c);
-  }
-  const vd = new VertexData();
-  vd.positions = pos; vd.indices = ind; vd.colors = col;
-  const nor = []; VertexData.ComputeNormals(pos, ind, nor); vd.normals = nor;
-  const m = new Mesh(name, scene);
-  vd.applyToMesh(m);
-  return m;
+  g.transform(from, { x, y, z, rz: tilt, ry });
 }
 
-/** Coin standing upright (faces ±z): bevelled rim, recessed face, embossed star on both sides. */
-export function coinMesh(name, scene) {
-  const pos = [], ind = [], nor = [];
-  const seg = 28;
-  const R = 0.42, Ri = 0.33, T = 0.075, Ti = 0.045;
-  // profile in (radius, z) going around the outside: front face inner -> rim -> back
-  const prof = [[0, Ti], [Ri, Ti], [Ri + 0.02, T], [R - 0.03, T], [R, T * 0.55], [R, -T * 0.55], [R - 0.03, -T], [Ri + 0.02, -T], [Ri, -Ti], [0, -Ti]];
-  const rows = [];
-  for (const [rr, z] of prof) {
-    const row = [];
-    for (let i = 0; i <= seg; i++) {
-      const a = (i / seg) * Math.PI * 2;
-      row.push(pos.length / 3);
-      pos.push(Math.cos(a) * rr, Math.sin(a) * rr, z);
-    }
-    rows.push(row);
-  }
-  for (let k = 0; k < rows.length - 1; k++) for (let i = 0; i < seg; i++) {
-    const a = rows[k][i], b = rows[k][i + 1], c = rows[k + 1][i], e = rows[k + 1][i + 1];
-    const ang = ((i + 0.5) / seg) * Math.PI * 2;
-    const zr = (prof[k][1] + prof[k + 1][1]) / 2, rr = (prof[k][0] + prof[k + 1][0]) / 2;
-    const nz = Math.abs(prof[k][0] - prof[k + 1][0]) > Math.abs(prof[k][1] - prof[k + 1][1]) ? Math.sign(zr) : 0;
-    const nx = Math.cos(ang) * (nz ? 0.2 : 1) * (rr > 0.01 ? 1 : 0), ny = Math.sin(ang) * (nz ? 0.2 : 1);
-    pushTri(ind, pos, a, b, e, nx, ny, nz || 0.0001);
-    pushTri(ind, pos, a, e, c, nx, ny, nz || 0.0001);
-  }
-  // embossed star on each face
-  for (const side of [1, -1]) {
-    const z0 = Ti * side, z1 = (Ti + 0.03) * side;
-    const pts = [];
-    for (let i = 0; i < 10; i++) {
-      const a = Math.PI / 2 + (i / 10) * Math.PI * 2;
-      const rr = i % 2 === 0 ? 0.22 : 0.095;
-      pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
-    }
-    const c0 = pos.length / 3; pos.push(0, 0, z1);
-    const top = pts.map(([x, y]) => { pos.push(x, y, z1); return pos.length / 3 - 1; });
-    for (let i = 0; i < 10; i++) pushTri(ind, pos, c0, top[i], top[(i + 1) % 10], 0, 0, side);
-    const bot = pts.map(([x, y]) => { pos.push(x, y, z0); return pos.length / 3 - 1; });
-    for (let i = 0; i < 10; i++) {
-      const j = (i + 1) % 10;
-      const mx = (pts[i][0] + pts[j][0]) / 2, my = (pts[i][1] + pts[j][1]) / 2;
-      pushTri(ind, pos, top[i], bot[i], bot[j], mx, my, 0);
-      pushTri(ind, pos, top[i], bot[j], top[j], mx, my, 0);
-    }
-  }
-  const vd = new VertexData();
-  vd.positions = pos; vd.indices = ind;
-  VertexData.ComputeNormals(pos, ind, nor); vd.normals = nor;
-  const m = new Mesh(name, scene);
-  vd.applyToMesh(m);
-  m.convertToFlatShadedMesh();
-  return m;
+// tube along a polyline with a square-ish cross-section (bridges, chains, beams)
+export function beam(g, a, b, wdt, hgt, col) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz);
+  const from = g.count;
+  chamferBox(g, 0, hgt / 2, 0, wdt, hgt, len, Math.min(wdt, hgt) * 0.18, { top: col, edge: tint(col, 1.15), side: col, low: tint(col, 0.75) });
+  const ry = Math.atan2(dx, dz), rx = -Math.atan2(dy, Math.hypot(dx, dz));
+  g.transform(from, { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: (a[2] + b[2]) / 2, ry, rx });
 }
 
-/** Brilliant-cut style gem: 8-sided crown + pavilion, flat shaded. */
-export function gemMesh(name, scene) {
-  const pos = [], ind = [];
-  const n = 8;
-  const ring = (r, y, off) => { const out = []; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + off; out.push(pos.length / 3); pos.push(Math.cos(a) * r, y, Math.sin(a) * r); } return out; };
-  const tableC = pos.length / 3; pos.push(0, 0.34, 0);
-  const table = ring(0.2, 0.34, Math.PI / n);
-  const girdle = ring(0.42, 0.1, 0);
-  const tip = pos.length / 3; pos.push(0, -0.5, 0);
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    pushTri(ind, pos, tableC, table[i], table[j], 0, 1, 0);
-    pushTri(ind, pos, table[i], girdle[i], girdle[j], pos[girdle[j] * 3], 0.6, pos[girdle[j] * 3 + 2]);
-    pushTri(ind, pos, table[i], girdle[j], table[j], pos[girdle[j] * 3], 0.6, pos[girdle[j] * 3 + 2]);
-    pushTri(ind, pos, girdle[i], tip, girdle[j], pos[girdle[i] * 3] + pos[girdle[j] * 3], -0.6, pos[girdle[i] * 3 + 2] + pos[girdle[j] * 3 + 2]);
-  }
-  const vd = new VertexData();
-  vd.positions = pos; vd.indices = ind;
-  const nor = []; VertexData.ComputeNormals(pos, ind, nor); vd.normals = nor;
-  const m = new Mesh(name, scene);
-  vd.applyToMesh(m);
-  m.convertToFlatShadedMesh();
-  return m;
-}
-
-/** Tapered hexagonal crystal (flat shaded). */
-export function crystalMesh(name, scene, h, r) {
-  const pos = [], ind = [];
-  const n = 6;
-  const bot = [], mid = [];
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; bot.push(pos.length / 3); pos.push(Math.cos(a) * r * 0.8, 0, Math.sin(a) * r * 0.8); }
-  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; mid.push(pos.length / 3); pos.push(Math.cos(a) * r, h * 0.7, Math.sin(a) * r); }
-  const tip = pos.length / 3; pos.push(0, h, 0);
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const a = ((i + 0.5) / n) * Math.PI * 2;
-    pushTri(ind, pos, bot[i], mid[i], mid[j], Math.cos(a), 0, Math.sin(a));
-    pushTri(ind, pos, bot[i], mid[j], bot[j], Math.cos(a), 0, Math.sin(a));
-    pushTri(ind, pos, mid[i], tip, mid[j], Math.cos(a), 0.5, Math.sin(a));
-  }
-  const vd = new VertexData();
-  vd.positions = pos; vd.indices = ind;
-  const nor = []; VertexData.ComputeNormals(pos, ind, nor); vd.normals = nor;
-  const m = new Mesh(name, scene);
-  vd.applyToMesh(m);
-  m.convertToFlatShadedMesh();
-  return m;
-}
-
-/** Jagged mountain ring (background silhouette layer) around the origin. */
-export function mountainRing(name, scene, radius, height, count, seed, cTop, cBot) {
-  const pos = [], ind = [], col = [];
-  const n = count * 4;
-  const base = [], peak = [];
-  for (let i = 0; i <= n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const hh = height * (0.35 + 0.65 * Math.pow(Math.abs(Math.sin(i * 0.9 + seed) * Math.cos(i * 0.37 + seed * 2)), 0.7)) * (0.7 + hash(seed + i) * 0.5);
-    base.push(pos.length / 3); pos.push(Math.cos(a) * radius, -40, Math.sin(a) * radius); col.push(cBot.r, cBot.g, cBot.b, 1);
-    const rr = radius * (0.97 + hash(seed * 7 + i) * 0.04);
-    peak.push(pos.length / 3); pos.push(Math.cos(a) * rr, hh, Math.sin(a) * rr); col.push(cTop.r, cTop.g, cTop.b, 1);
-  }
-  for (let i = 0; i < n; i++) {
-    const a = ((i + 0.5) / n) * Math.PI * 2;
-    pushTri(ind, pos, base[i], peak[i], peak[i + 1], -Math.cos(a), 0, -Math.sin(a));
-    pushTri(ind, pos, base[i], peak[i + 1], base[i + 1], -Math.cos(a), 0, -Math.sin(a));
-  }
-  const vd = new VertexData();
-  vd.positions = pos; vd.indices = ind; vd.colors = col;
-  const nor = []; VertexData.ComputeNormals(pos, ind, nor); vd.normals = nor;
-  const m = new Mesh(name, scene);
-  vd.applyToMesh(m);
-  return m;
-}
+export { mix, tint };

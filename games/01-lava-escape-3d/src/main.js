@@ -1,7 +1,8 @@
-import '@fontsource/lilita-one';
-import '@fontsource/nunito/700.css';
-import '@fontsource/nunito/800.css';
-import '@fontsource/nunito/900.css';
+import '@fontsource/cinzel/500.css';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/source-sans-3/400.css';
+import '@fontsource/source-sans-3/600.css';
+import '@fontsource/source-sans-3/400-italic.css';
 import { Engine } from '@babylonjs/core';
 import { App } from '@capacitor/app';
 import { StatusBar } from '@capacitor/status-bar';
@@ -21,12 +22,13 @@ const ui = new UI(uiRoot, audio);
 ui.loading();
 
 function fatal(msg) {
-  uiRoot.innerHTML = `<div class="screen dim"><div class="panel"><h2 class="heading">Can't start</h2><p>${msg}</p></div></div>`;
+  uiRoot.innerHTML = `<div class="screen dim center"><div class="stele"><h2 class="engrave">The game can't start</h2><p>${msg}</p></div></div>`;
 }
 
 let engine;
 try {
   engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true, antialias: true, powerPreference: 'high-performance' }, true);
+  engine.enableOfflineSupport = false;
 } catch (e) {
   fatal('This device does not support WebGL, which the game needs.');
   throw e;
@@ -95,9 +97,12 @@ if (Capacitor.isNativePlatform()) {
 // Boot: fonts + hero model, then the menu over the live 3D scene.
 (async () => {
   ui.progress(0.1);
-  try { await Promise.race([document.fonts.load('64px "Lilita One"'), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fonts optional */ }
+  try { await Promise.race([Promise.all([document.fonts.load('700 40px "Cinzel"'), document.fonts.load('400 16px "Source Sans 3"')]), new Promise((r) => setTimeout(r, 2500))]); } catch (e) { /* fonts optional */ }
   await game.boot((p) => ui.progress(p));
   game.showMenu();
+  // keep the loading screen up until every shader of the menu scene has compiled (no pop-in)
+  ui.progress(0.9);
+  await Promise.race([game.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]);
   startLoop();
   ui.progress(1);
   setTimeout(() => ui.hideSplash(), 250);

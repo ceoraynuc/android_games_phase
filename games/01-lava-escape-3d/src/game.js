@@ -1,28 +1,41 @@
+// Game controller: state machine, lights/shadows/post per quality tier, the cinematic chase camera,
+// run logic (lava, pickups, checkpoints, idols, beacons), auto quality and the test hooks.
 import {
   Scene, Color3, Color4, Vector3, HemisphericLight, DirectionalLight, ShadowGenerator, UniversalCamera,
-  ParticleSystem, DefaultRenderingPipeline, ImageProcessingConfiguration, Matrix, ColorCurves,
+  ParticleSystem, DefaultRenderingPipeline, ImageProcessingConfiguration, Matrix, ColorCurves, SceneInstrumentation,
 } from '@babylonjs/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Capacitor } from '@capacitor/core';
 import { World, makeParticleTextures } from './world.js';
 import { Player } from './player.js';
-import { buildLevel, LEVEL_COUNT, starsFor, CHAPTERS, chapterOf } from './levels.js';
+import { buildLevel, LEVEL_COUNT, starsFor, CHAPTERS } from './levels.js';
 import { Story, STORY_AFTER, CHAPTER_CARD_AT } from './story.js';
 import { autoInput } from './autopilot.js';
-import { BIOMES } from './shaders.js';
+import { THEMES } from './shaders.js';
 import { fmtTime } from './ui.js';
 
 const FIXED = 1 / 60;
 const v3 = (x, y, z) => new Vector3(x, y, z);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const QUALITY_LEVELS = ['auto', 'low', 'medium', 'high'];
+
+// per tier: max device-pixel-ratio, max render width, shadow map, post-processing, particles
+const TIER = {
+  low: { dpr: 1.0, maxW: 960, shadow: 0, post: false, particles: 0.5 },
+  medium: { dpr: 1.25, maxW: 1280, shadow: 512, post: false, particles: 1 },
+  high: { dpr: 1.6, maxW: 1700, shadow: 1024, post: true, particles: 1 },
+};
 
 export class Game {
   constructor(engine, ui, audio, controls, save) {
     this.engine = engine; this.ui = ui; this.audio = audio; this.controls = controls; this.save = save;
     this.state = 'boot';
     this.world = null; this.level = null; this.levelNum = 1;
-    this.camYaw = 0; this.camPitch = 0.36; this.camDist = 7.4;
+    this.camYaw = 0; this.camPitch = 0.3; this.camDist = 6.6;
     this.acc = 0; this.trauma = 0; this.timeScale = 1; this.slowT = 0;
     this.lookIdle = 0;
+    this.qualityLevels = QUALITY_LEVELS;
+    this.fpsWin = { t: 0, frames: 0, low: 0 };
     this._setupScene();
     window.__game = this; // test/debug hook (used by the automated browser test)
   }
@@ -31,42 +44,52 @@ export class Game {
   _setupScene() {
     const scene = new Scene(this.engine);
     this.scene = scene;
-    scene.clearColor = new Color4(0.16, 0.09, 0.27, 1);
-    scene.ambientColor = new Color3(0.3, 0.25, 0.35);
+    scene.clearColor = new Color4(0.08, 0.06, 0.06, 1);
     scene.skipPointerMovePicking = true;
+    scene.autoClear = false; // the sky dome covers the screen
+    scene.autoClearDepthAndStencil = true;
     const ip = scene.imageProcessingConfiguration;
     ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    ip.exposure = 1.25; ip.contrast = 1.18;
+    ip.exposure = 1.05; ip.contrast = 1.12;
+    ip.vignetteEnabled = true; ip.vignetteWeight = 1.6; ip.vignetteColor = new Color4(0.05, 0.02, 0.01, 0); ip.vignetteStretch = 0.4;
 
     const cam = new UniversalCamera('cam', v3(0, 5, -10), scene);
-    cam.minZ = 0.1; cam.maxZ = 2500; cam.fov = 0.92;
+    cam.minZ = 0.1; cam.maxZ = 1200; cam.fov = 0.86;
     cam.inputs.clear();
-    this.camera = cam; this.camPos = cam.position.clone(); this.camTarget = v3(0, 1, 0); this.fov = 0.92;
+    this.camera = cam; this.camPos = cam.position.clone(); this.camTarget = v3(0, 1, 0); this.fov = 0.86;
 
     const hemi = new HemisphericLight('hemi', v3(0.1, 1, -0.2), scene);
-    hemi.intensity = 0.72; hemi.diffuse = Color3.FromHexString('#b8b4ff'); hemi.groundColor = Color3.FromHexString('#ff7a3d');
-    hemi.specular = Color3.Black();
+    hemi.intensity = 0.55; hemi.specular = Color3.Black();
     this.hemi = hemi;
-    const sun = new DirectionalLight('sun', v3(-0.45, -1, 0.42).normalize(), scene);
-    sun.intensity = 1.7; sun.diffuse = Color3.FromHexString('#ffd9a8'); sun.specular = Color3.FromHexString('#ffe7c4');
-    sun.position = v3(20, 40, -20);
-    sun.shadowFrustumSize = 36; sun.shadowMinZ = 1; sun.shadowMaxZ = 120; sun.autoUpdateExtends = false;
+    const sun = new DirectionalLight('sun', v3(-0.45, -0.6, 0.6).normalize(), scene);
+    sun.intensity = 2.2; sun.position = v3(20, 40, -20);
+    sun.shadowMinZ = 1; sun.shadowMaxZ = 90; sun.autoUpdateExtends = false; sun.shadowFrustumSize = 22;
     this.sun = sun;
-    const rim = new DirectionalLight('rim', v3(0.3, -0.35, -1).normalize(), scene);
-    rim.intensity = 0.55; rim.diffuse = Color3.FromHexString('#9d8cff'); rim.specular = Color3.Black();
-    this.rim = rim;
-    const sg = new ShadowGenerator(2048, sun);
-    sg.usePercentageCloserFiltering = true;
-    sg.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
-    sg.bias = 0.0015; sg.normalBias = 0.02; sg.setDarkness(0.25);
-    this.shadowGen = sg;
-
-    // post-processing (High only): FXAA, controlled bloom, ACES grade, vignette
+    this.shadowGen = null;
     this.pipe = null;
+    this.instr = new SceneInstrumentation(scene);
+    this.instr.captureFrameTime = true;
 
     this.ptex = makeParticleTextures(scene);
     this._makeFx();
     scene.onBeforeRenderObservable.add(() => this._frame());
+  }
+
+  _makeShadows(size) {
+    if (this.shadowGen && this.shadowGen.getShadowMap().getSize().width === size) return;
+    const casters = this.shadowGen ? this.shadowGen.getShadowMap().renderList.slice() : [];
+    if (this.shadowGen) { this.shadowGen.dispose(); this.shadowGen = null; }
+    if (!size) { this.sun.shadowEnabled = false; return; }
+    const sg = new ShadowGenerator(size, this.sun);
+    sg.usePercentageCloserFiltering = true;
+    sg.filteringQuality = size >= 1024 ? ShadowGenerator.QUALITY_MEDIUM : ShadowGenerator.QUALITY_LOW;
+    sg.bias = 0.002; sg.normalBias = 0.025; sg.setDarkness(0.35);
+    sg.getShadowMap().refreshRate = 1;
+    for (const m of casters) sg.addShadowCaster(m, false);
+    this.shadowGen = sg;
+    this.sun.shadowEnabled = true;
+    if (this.player && this.player.rig) { for (const m of this.player.rig.meshes.concat(this.player.rig.gear)) sg.addShadowCaster(m, false); }
+    if (this.story) this.story.addCasters(sg);
   }
 
   _makePipeline() {
@@ -74,13 +97,13 @@ export class Game {
     const p = new DefaultRenderingPipeline('pipe', true, this.scene, [this.camera]);
     p.samples = 1;
     p.fxaaEnabled = true;
-    p.bloomEnabled = true; p.bloomThreshold = 1.35; p.bloomWeight = 0.45; p.bloomKernel = 64; p.bloomScale = 0.5;
+    p.bloomEnabled = true; p.bloomThreshold = 0.82; p.bloomWeight = 0.55; p.bloomKernel = 48; p.bloomScale = 0.5;
     p.imageProcessingEnabled = true;
     const ip = p.imageProcessing;
     ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    ip.exposure = 1.25; ip.contrast = 1.18;
-    ip.vignetteEnabled = true; ip.vignetteWeight = 2.4; ip.vignetteStretch = 0.3; ip.vignetteColor = new Color4(0.16, 0.05, 0.2, 0); ip.vignetteCameraFov = 0.9;
-    const cc = new ColorCurves(); cc.globalSaturation = 18; cc.highlightsHue = 40; cc.highlightsDensity = 15; cc.highlightsSaturation = 20;
+    ip.exposure = this.scene.imageProcessingConfiguration.exposure; ip.contrast = 1.14;
+    ip.vignetteEnabled = true; ip.vignetteWeight = 1.8; ip.vignetteStretch = 0.4; ip.vignetteColor = new Color4(0.05, 0.02, 0.01, 0); ip.vignetteCameraFov = 0.86;
+    const cc = new ColorCurves(); cc.globalSaturation = 8; cc.shadowsHue = 20; cc.shadowsDensity = 25; cc.shadowsSaturation = 30; cc.highlightsHue = 35; cc.highlightsDensity = 20; cc.highlightsSaturation = 25;
     ip.colorCurvesEnabled = true; ip.colorCurves = cc;
     this.pipe = p;
   }
@@ -96,42 +119,42 @@ export class Game {
       ps.minEmitPower = power[0]; ps.maxEmitPower = power[1]; ps.gravity = v3(0, grav, 0);
       ps.emitRate = 0; ps.blendMode = blend; ps.manualEmitCount = 0;
       ps.minEmitBox = v3(-0.1, -0.1, -0.1); ps.maxEmitBox = v3(0.1, 0.1, 0.1);
-      ps.minAngularSpeed = -4; ps.maxAngularSpeed = 4;
+      ps.minAngularSpeed = -3; ps.maxAngularSpeed = 3;
       ps.start();
       return ps;
     };
     const C = (h, a = 1) => { const c = Color3.FromHexString(h); return new Color4(c.r, c.g, c.b, a); };
+    const STD = ParticleSystem.BLENDMODE_STANDARD;
     this.fx = {
-      coin: mk('fxCoin', 120, T.star, C('#fffbd0'), C('#5fd8ff'), [0.2, 0.5], [0.25, 0.55], [2, 5], -6),
-      gem: mk('fxGem', 120, T.star, C('#c8fbff'), C('#4fa8ff'), [0.25, 0.6], [0.4, 0.8], [2, 6], -4),
-      dust: mk('fxDust', 120, T.smoke, C('#fff4e0', 0.7), C('#e8c8b0', 0.4), [0.35, 0.8], [0.35, 0.7], [1.2, 3], 0.5, ParticleSystem.BLENDMODE_STANDARD),
-      splash: mk('fxSplash', 120, T.dot, C('#ffb347', 0.9), C('#e8380a', 0.8), [0.15, 0.4], [0.5, 1.0], [5, 10], -20),
-      smoke: mk('fxSmoke', 80, T.smoke, C('#5a4060', 0.7), C('#2a1a30', 0.5), [0.8, 1.8], [0.8, 1.6], [1, 3], 2.5, ParticleSystem.BLENDMODE_STANDARD),
-      cp: mk('fxCp', 160, T.star, C('#d0fff0'), C('#ffd75e'), [0.25, 0.55], [0.6, 1.2], [4, 8], -3),
-      conf1: mk('fxConf1', 150, T.square, C('#ff5fa2'), C('#ffc93c'), [0.15, 0.3], [1.5, 2.6], [7, 13], -8, ParticleSystem.BLENDMODE_STANDARD),
-      conf2: mk('fxConf2', 150, T.square, C('#3fa9ff'), C('#3fe0a8'), [0.15, 0.3], [1.5, 2.6], [7, 13], -8, ParticleSystem.BLENDMODE_STANDARD),
-      bounce: mk('fxBounce', 80, T.star, C('#ffd0ea'), C('#ff5fa2'), [0.25, 0.5], [0.3, 0.6], [3, 7], -6),
+      coin: mk('fxCoin', 80, T.spark, C('#fff2c0'), C('#ffb347'), [0.08, 0.2], [0.25, 0.5], [2, 4.5], -6),
+      gem: mk('fxGem', 80, T.spark, C('#c8fff8'), C('#3fb5b0'), [0.1, 0.25], [0.4, 0.8], [2, 5], -3),
+      relic: mk('fxRelic', 120, T.spark, C('#fff6b0'), C('#e8d35c'), [0.12, 0.3], [0.7, 1.3], [2, 6], -1.5),
+      dust: mk('fxDust', 100, T.smoke, C('#a8a098', 0.55), C('#6f6660', 0.35), [0.3, 0.7], [0.4, 0.8], [0.8, 2.2], 0.3, STD),
+      splash: mk('fxSplash', 120, T.spark, C('#ffd080', 1), C('#ff4a10', 0.9), [0.12, 0.3], [0.5, 1.1], [5, 11], -22),
+      smoke: mk('fxSmoke', 60, T.smoke, C('#4a3a34', 0.7), C('#241a17', 0.5), [0.8, 1.8], [0.8, 1.6], [1, 3], 2.5, STD),
+      cp: mk('fxCp', 120, T.flame, C('#fff0c0'), C('#ff6a1f'), [0.2, 0.45], [0.5, 1.0], [3, 6], 2),
+      embers: mk('fxEmbers', 220, T.spark, C('#ffe0a0'), C('#ff5a1f'), [0.08, 0.22], [1.4, 2.6], [5, 11], -2),
+      steam: mk('fxSteam', 60, T.smoke, C('#f4efe8', 0.55), C('#c8c0b8', 0.3), [0.6, 1.4], [0.6, 1.1], [5, 9], 1, STD),
     };
-    this.fx.dust.direction1 = v3(-1, 0.2, -1); this.fx.dust.direction2 = v3(1, 0.6, 1);
-    this.fx.dust.addSizeGradient(0, 0.6); this.fx.dust.addSizeGradient(1, 1.5);
+    this.fx.dust.direction1 = v3(-1, 0.15, -1); this.fx.dust.direction2 = v3(1, 0.5, 1);
+    this.fx.dust.addSizeGradient(0, 0.6); this.fx.dust.addSizeGradient(1, 1.6);
     this.fx.smoke.addSizeGradient(0, 0.5); this.fx.smoke.addSizeGradient(1, 2);
-    this.fx.cp.direction1 = v3(-1, 0.3, -1); this.fx.cp.direction2 = v3(1, 1.5, 1);
-    for (const k of ['conf1', 'conf2']) { this.fx[k].direction1 = v3(-1, 2, -1); this.fx[k].direction2 = v3(1, 3, 1); }
-    // continuous sprint trail
-    const tr = mk('fxTrail', 60, T.smoke, C('#fff4e0', 0.5), C('#f0d0b8', 0.3), [0.3, 0.6], [0.3, 0.5], [0.3, 0.8], 0.6, ParticleSystem.BLENDMODE_STANDARD);
-    tr.direction1 = v3(-0.3, 0.3, -0.3); tr.direction2 = v3(0.3, 0.8, 0.3);
+    this.fx.steam.direction1 = v3(-0.25, 1, -0.25); this.fx.steam.direction2 = v3(0.25, 1, 0.25); this.fx.steam.addSizeGradient(0, 0.4); this.fx.steam.addSizeGradient(1, 2.2);
+    this.fx.cp.direction1 = v3(-0.4, 1, -0.4); this.fx.cp.direction2 = v3(0.4, 1.6, 0.4);
+    this.fx.embers.direction1 = v3(-1, 1.6, -1); this.fx.embers.direction2 = v3(1, 2.6, 1);
+    const tr = mk('fxTrail', 50, T.smoke, C('#9a928a', 0.4), C('#6a625c', 0.2), [0.3, 0.55], [0.3, 0.5], [0.3, 0.8], 0.5, STD);
+    tr.direction1 = v3(-0.3, 0.3, -0.3); tr.direction2 = v3(0.3, 0.7, 0.3);
     this.fx.trail = tr;
   }
 
   burst(name, pos, count) {
     const ps = this.fx[name];
     ps.emitter = new Vector3(pos.x, pos.y, pos.z);
-    ps.manualEmitCount = Math.round(count * (this.save.settings.graphics === 'low' ? 0.5 : 1));
+    ps.manualEmitCount = Math.round(count * (this.tier ? this.tier.particles : 1));
   }
 
   async boot(onProgress) {
-    this.player = new Player(this.scene, this.shadowGen, this.ptex.dot);
-    this.player.blob.material.diffuseTexture = this.world ? this.world.S.blobTex : this.player.blob.material.diffuseTexture;
+    this.player = new Player(this.scene, null, this.ptex.dot);
     onProgress(0.3);
     try { await this.player.load(); } catch (e) { console.warn('hero model failed to load', e); }
     onProgress(0.6);
@@ -141,15 +164,45 @@ export class Game {
     this.applyQuality();
   }
 
+  // the tier actually in use ('auto' starts on medium and may step down to low)
+  get qualityTier() {
+    const q = this.save.settings.graphics;
+    if (q === 'auto') return this.autoTier || 'medium';
+    return TIER[q] ? q : 'medium';
+  }
+
   applyQuality() {
-    const high = this.save.settings.graphics === 'high';
+    const name = this.qualityTier;
+    const t = TIER[name];
+    this.tier = t;
     const dpr = window.devicePixelRatio || 1;
-    this.engine.setHardwareScalingLevel(high ? 1 / Math.min(dpr, 2) : Math.max(1, 1.3 / Math.min(dpr, 1.5)));
-    this.sun.shadowEnabled = high;
-    if (high) this._makePipeline();
+    const cssW = this.engine.getRenderingCanvas().clientWidth || window.innerWidth || 844;
+    const wantW = Math.min(cssW * Math.min(dpr, t.dpr), t.maxW);
+    // the engine renders at cssW * dpr / level
+    this.engine.setHardwareScalingLevel(Math.max(0.5, (cssW * dpr) / Math.max(320, wantW)));
+    this._makeShadows(t.shadow);
+    if (t.post) this._makePipeline();
     else if (this.pipe) { this.pipe.dispose(); this.pipe = null; }
-    if (this.world) this.world.setQuality(high ? 'high' : 'low');
+    if (this.world) this.world.setQuality(name);
     this.controls.setLayout(this.save.settings.ctlSize ?? 1, this.save.settings.ctlAlpha ?? 0.8);
+  }
+
+  // auto quality: if the frame rate stays low while playing, step down one tier (once per tier)
+  _watchFps(real) {
+    if (this.save.settings.graphics !== 'auto' || this.state !== 'playing') { this.fpsWin.t = 0; this.fpsWin.frames = 0; return; }
+    const w = this.fpsWin;
+    w.t += real; w.frames++;
+    if (w.t < 3) return;
+    const fps = w.frames / w.t;
+    w.t = 0; w.frames = 0;
+    this.lastFps = fps;
+    if (fps < 38) w.low++; else w.low = 0;
+    if (w.low >= 2 && (this.autoTier || 'medium') !== 'low') {
+      w.low = 0;
+      this.autoTier = 'low';
+      this.applyQuality();
+      this.ui.toast('Graphics lowered to keep the climb smooth');
+    }
   }
 
   haptic(kind) {
@@ -169,11 +222,16 @@ export class Game {
     if (this.world) { this.world.dispose(); this.world = null; }
     this.levelNum = n;
     this.level = buildLevel(n);
-    this.world = new World(this.scene, this.level, this.save.settings.graphics, this.shadowGen);
-    this.player.blob.material.diffuseTexture = this.world.S.blobTex;
-    const B = BIOMES[this.level.biome] || BIOMES[0];
-    this.hemi.diffuse = Color3.FromHexString(B.hemi);
-    this.applyQuality();
+    this.world = new World(this.scene, this.level, this.qualityTier, this.shadowGen);
+    this.player.blob.material = this.world.S.blobMat;
+    const Th = THEMES[(this.level.chapter || 1) - 1];
+    this.theme = Th;
+    this.hemi.diffuse = Color3.FromHexString(Th.hemiSky); this.hemi.groundColor = Color3.FromHexString(Th.hemiGround); this.hemi.intensity = Th.hemiK;
+    this.sun.diffuse = Color3.FromHexString(Th.sunCol); this.sun.intensity = Th.sunK;
+    const sd = Th.sunDir; this.sun.direction = v3(-sd[0], -Math.max(0.35, sd[1] + 0.25), -sd[2]).normalize();
+    this.scene.imageProcessingConfiguration.exposure = Th.exposure;
+    if (this.pipe) this.pipe.imageProcessing.exposure = Th.exposure;
+    this.world.setQuality(this.qualityTier);
     if (this.story) this.story.setupLevel(n);
   }
 
@@ -187,10 +245,11 @@ export class Game {
     const n = this.nextLevel();
     if (!this.world || this.levelNum !== n || this._menuDirty) { this.loadLevel(n); this._menuDirty = false; }
     this.player.spawn(this.level.spawn);
-    this.player.facing = Math.PI * 0.85;
+    this.player.facing = -Math.PI * 0.8;
     this.player.setVisible(true);
     this.world.lavaY = this.level.lavaStart;
     if (this.story) this.story.setupMenu(this.save);
+    this.player.rig && this.player.rig.play('FoldArms', { loop: true, speed: 0.8 });
   }
 
   showMenu() {
@@ -215,7 +274,6 @@ export class Game {
         return on;
       },
     });
-    if (from === 'boot' || from === 'victory' || from === 'fail' || from === 'paused') this._menuWaveT = 0.8;
   }
 
   // ---------- story ----------
@@ -225,7 +283,6 @@ export class Game {
     else this.start(n);
   }
 
-  // cutscene in the live scene. Loads the right level world for the scene, then calls done().
   playStory(key, done, replay = false) {
     if (!this.story) { done(); return; }
     this.audio.unlock();
@@ -233,7 +290,7 @@ export class Game {
     if (key === 'opening') { this.loadLevel(1); this._menuDirty = true; }
     this.state = 'story';
     this.timeScale = 1;
-    this.audio.startMusic('menu');
+    this.audio.startMusic('story');
     this.story.stage(key);
     this.story.play(key, () => {
       if (!replay) this.save.markSeen(key);
@@ -254,12 +311,13 @@ export class Game {
     this.ui.settings(this.save, {
       change: (k, v) => {
         this.save.setSetting(k, v);
-        if (k === 'graphics') { this.applyQuality(); this._menuDirty = true; }
+        if (k === 'graphics') { this.autoTier = undefined; this.applyQuality(); this._menuDirty = true; }
         if (k === 'ctlSize' || k === 'ctlAlpha') this.applyQuality();
         this.audio.applySettings();
       },
       back: () => (fromPause ? this.pause(true) : this.showMenu()),
       reset: () => { this.save.reset(); this._menuDirty = true; },
+      tier: () => this.qualityTier,
     }, fromPause);
   }
 
@@ -284,16 +342,28 @@ export class Game {
   _start(n) {
     this.audio.unlock();
     this.loadLevel(n);
+    // hold on a dark veil until the new level's shaders are compiled (no pop-in during the intro)
+    this.state = 'loading';
+    this.controls.unmount(); this.ui.hideHud(); this.ui.clear();
+    this.ui.veil(true);
+    const token = (this._loadToken = (this._loadToken || 0) + 1);
+    let done = false;
+    const go = () => { if (done || token !== this._loadToken || this.state !== 'loading') return; done = true; this.ui.veil(false); this._begin(n); };
+    this.scene.executeWhenReady(go);
+    setTimeout(go, 6000);
+  }
+
+  _begin(n) {
     const L = this.level;
     this.run = {
-      time: 0, coins: 0, gems: 0, lives: L.lives, coinsTotal: L.coins.length,
+      time: 0, coins: 0, gems: 0, relic: false, lives: L.lives, coinsTotal: L.coins.length,
       respawn: { ...L.spawn }, respawnIdx: 0, lavaWait: L.lavaDelay,
       lastGroundIdx: 0, curIdx: 0, fallPlayed: false, dyingT: 0, hintIdx: -1, sprintHinted: false,
     };
     this.world.lavaY = L.lavaStart;
     this.player.spawn(L.spawn);
     this.player.setVisible(true);
-    this.camYaw = 0; this.camPitch = 0.36; this.camDist = 7.4; this.timeScale = 1;
+    this.camYaw = 0; this.camPitch = 0.3; this.camDist = 6.6; this.timeScale = 1;
     this.ui.clear(); this.ui.hideHud();
     this.controls.unmount();
     this.audio.startMusic('game');
@@ -308,9 +378,7 @@ export class Game {
   }
 
   _beginCountdown() {
-    if (this.state !== 'intro' && this.state !== 'boot' && this.state !== 'menu' && this.state !== 'levels' && this.state !== 'victory' && this.state !== 'fail' && this.state !== 'paused') {
-      if (this.state === 'countdown') return;
-    }
+    if (this.state === 'countdown') return;
     const L = this.level;
     if (!this.save.data.introSeen) this.save.data.introSeen = {};
     this.save.data.introSeen[this.levelNum] = true; this.save.persist();
@@ -322,8 +390,8 @@ export class Game {
     this._updateHud();
     this.state = 'countdown';
     this.countT = 0; this.countStep = -1;
-    this.camPos.set(L.spawn.x, L.spawn.y + 8, L.spawn.z - 11);
-    this.ui.banner(L.name.toUpperCase(), `Level ${L.num} · ${L.tag}`);
+    this.camPos.set(L.spawn.x + 1.5, L.spawn.y + 3.2, L.spawn.z - 7.5);
+    this.ui.banner(L.name, `Level ${L.num}: ${L.tag}`);
     if (this.levelNum === 1 && !this.save.data.tutorialDone) { this.ui.tutorial(); this.save.data.tutorialDone = true; this.save.persist(); }
   }
 
@@ -338,7 +406,7 @@ export class Game {
     this.ui.removeCountdown();
     if (this.ui.hud) this.ui.hud.classList.add('hidden');
     this.controls.setHidden(true);
-    this.ui.pause({ ...this.run, coinsTotal: this.world.coins.length }, this.level, {
+    this.ui.pause({ ...this.run, coinsTotal: this.world.coins.length, hasRelic: !!this.level.relic }, this.level, {
       resume: () => this.resume(),
       restart: () => this.start(this.levelNum),
       settings: () => this.showSettings(true),
@@ -381,6 +449,7 @@ export class Game {
     const real = Math.min(0.1, raw);
     if (this.slowT > 0) { this.slowT -= real; if (this.slowT <= 0) this.timeScale = 1; }
     const dt = Math.min(0.05, raw) * this.timeScale;
+    this._watchFps(real);
     if (!this.world || !this.player) return;
     switch (this.state) {
       case 'menu': case 'levels': case 'settings': case 'howto': this._menuFrame(dt); break;
@@ -398,7 +467,7 @@ export class Game {
 
   _shadowFollow() {
     const p = this.player.rpos, d = this.sun.direction;
-    this.sun.position.set(p.x - d.x * 50, p.y - d.y * 50, p.z + 6 - d.z * 50);
+    this.sun.position.set(p.x - d.x * 40, p.y - d.y * 40, p.z + 4 - d.z * 40);
   }
 
   slowmo(scale, dur) { this.timeScale = scale; this.slowT = dur; }
@@ -407,39 +476,43 @@ export class Game {
     this.world.update(dt, this.player);
     this.player.sync(dt, this.world);
     this._menuT = (this._menuT || 0) + dt;
-    if (this._menuWaveT !== undefined) { this._menuWaveT -= dt; if (this._menuWaveT <= 0) { this._menuWaveT = undefined; this.player.wave(); } }
-    if (this._menuT % 9 < dt) this.player.wave();
-    const p = this.player.pos;
-    const yaw = Math.PI * 0.85 + Math.sin(this._menuT * 0.12) * 0.18;
-    this.player.facing = yaw;
-    const rx = -Math.cos(yaw), rz = Math.sin(yaw); // camera right vector
-    const d = 4.9;
-    const pos = v3(p.x + Math.sin(yaw) * d, p.y + 1.75 + Math.sin(this._menuT * 0.2) * 0.12, p.z + Math.cos(yaw) * d);
-    const target = v3(p.x - rx * 1.25, p.y + 1.05, p.z - rz * 1.25);
+    const p = this.player.pos, t = this._menuT;
+    // cinematic vista: the camera looks past Zain (right third, three-quarter view) towards the
+    // chapter landmark (Mount Ember / the canyon / the temple summit), drifting very slowly
+    const lm = this.world.landmark || { x: p.x + 40, z: p.z + 90 };
+    const a = Math.atan2(lm.x - p.x, lm.z - p.z) + Math.sin(t * 0.07) * 0.05;
+    const fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx; // forward to the landmark, screen-right
+    const d = 3.7;
+    const pos = v3(p.x - fx * d - rx * 1.25, p.y + 1.05 + Math.sin(t * 0.13) * 0.05, p.z - fz * d - rz * 1.25);
+    const target = v3(p.x + fx * 5 - rx * 1.6, p.y + 1.55, p.z + fz * 5 - rz * 1.6);
+    // Zain looks out over the lava towards the camera's left, half turned to us
+    this.player.facing = Math.atan2(pos.x - p.x, pos.z - p.z) + 0.95;
     this.camera.position.copyFrom(pos);
     this.camera.setTarget(target);
     this.camPos.copyFrom(pos);
-    this.camera.fov = 0.8;
+    this.camera.fov = 0.72;
   }
 
+  // first play of a level: a flyover from the beacon shrine back along the route to Zain
   _introFrame(dt, real) {
     this.introT += real;
     this.world.update(dt, this.player);
     this.player.sync(dt, this.world);
     const P = this.level.platforms;
-    const dur = 5.2;
+    const dur = 6.2;
     const u = Math.min(1, this.introT / dur);
     const e = u * u * (3 - 2 * u);
     const f = (1 - e) * (P.length - 1);
     const i0 = Math.floor(f), i1 = Math.min(P.length - 1, i0 + 1), k = f - i0;
     const a = P[i0], b = P[i1];
     const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
-    const pos = v3(x + 7 * (1 - e) - 2, y + 6 + 4 * (1 - e), z - 9);
+    const side = Math.sin(this.introT * 0.4) * 4;
+    const pos = v3(x + 6 + side, y + 4.5 + 5 * (1 - e), z - 8 - 3 * e);
     this.camera.position.copyFrom(pos);
-    this.camera.setTarget(v3(x * 0.8, y + 1, z + 4));
-    this.camera.fov = 0.9;
+    this.camera.setTarget(v3(x * 0.9, y + 1.2, z + 5 * (1 - e)));
+    this.camera.fov = 0.8;
     this.camPos.copyFrom(pos);
-    this.ui.subtitle(this.introT < 2.6 ? 'The volcano is waking up — the lava is rising!' : 'Climb to the golden trophy before it catches you!');
+    this.ui.subtitle(this.introT < 3 ? 'The lava is rising.' : 'Reach the beacon before it catches you.');
     if (this.introT >= dur + 0.3) this._beginCountdown();
   }
 
@@ -455,7 +528,7 @@ export class Game {
     if (step !== this.countStep) {
       this.countStep = step;
       if (step < 3) { this.ui.countdown(String(3 - step)); this.audio.beep(false); this.haptic('light'); }
-      else { this.ui.countdown('GO!'); this.audio.beep(true); this.state = 'playing'; this.haptic('medium'); this._hintAt(0); }
+      else { this.ui.countdown('Go'); this.audio.beep(true); this.state = 'playing'; this.haptic('medium'); this._hintAt(0); }
     }
     this.world.update(dt, this.player);
     this.controls.consumeJump();
@@ -469,7 +542,7 @@ export class Game {
     const sens = this.save.settings.camSens || 1;
     if (dx || dy) this.lookIdle = 0; else this.lookIdle += dt;
     this.camYaw += dx * 0.0075 * sens;
-    this.camPitch = Math.max(-0.05, Math.min(1.1, this.camPitch + dy * 0.005 * sens));
+    this.camPitch = clamp(this.camPitch + dy * 0.005 * sens, 0.02, 1.0);
   }
 
   _hintAt(idx) {
@@ -486,7 +559,7 @@ export class Game {
 
     this.acc += dt;
     let jump = this.controls.consumeJump();
-    let auto = this.autoplay ? this.getAutoInput() : null;
+    const auto = this.autoplay ? this.getAutoInput() : null;
     while (this.acc >= FIXED) {
       this.acc -= FIXED;
       w.update(FIXED, p);
@@ -498,15 +571,15 @@ export class Game {
         jumpHeld: auto ? true : (this.controls.jumpHeld || this.controls.keys.has('Space')),
       }, this.camYaw, w.course);
       jump = false; if (auto) auto.jump = false;
-      if (p.jumpedEvent) { this.audio.jump(); p.onJump(); this.burst('dust', p.pos, 6); this.haptic('light'); }
-      if (p.bounceEvent) { this.audio.bounce(); p.onBounce(); this.burst('bounce', p.pos, 30); this.trauma = Math.max(this.trauma, 0.25); this.haptic('medium'); }
+      if (p.jumpedEvent) { this.audio.jump(); p.onJump(); this.burst('dust', p.pos, 5); this.haptic('light'); this.jumpBaseY = p.pos.y; }
+      if (p.bounceEvent) { this.audio.bounce(); p.onBounce(); this.burst('steam', p.pos, 26); this.trauma = Math.max(this.trauma, 0.2); this.haptic('medium'); this.jumpBaseY = p.pos.y; }
       if (p.landedEvent) {
         const k = Math.min(1, p.landSpeed / 20);
-        this.audio.land(k); p.onLand(p.landSpeed); this.burst('dust', p.pos, 6 + k * 14);
-        if (p.landSpeed > 14) this.trauma = Math.max(this.trauma, 0.3 * k);
+        this.audio.land(k); p.onLand(p.landSpeed); this.burst('dust', p.pos, 5 + k * 12);
+        if (p.landSpeed > 16) this.trauma = Math.max(this.trauma, 0.22 * k);
         this.haptic(k > 0.6 ? 'medium' : 'light');
       }
-      if (p.bumpEvent) { this.audio.hit(); this.trauma = Math.max(this.trauma, 0.45); this.haptic('medium'); this.slowmo(0.5, 0.08); }
+      if (p.bumpEvent) { this.audio.hit(); p.onHit(); this.trauma = Math.max(this.trauma, 0.3); this.haptic('medium'); this.slowmo(0.55, 0.08); }
       const s = p.surface;
       if (s) this._onGround(s);
       if (this.state !== 'playing') break;
@@ -514,33 +587,30 @@ export class Game {
     if (this.state !== 'playing') return;
 
     if (!p.grounded && p.vel.y < -14 && !run.fallPlayed) { run.fallPlayed = true; this.audio.fall(); }
-    if (p.grounded) run.fallPlayed = false;
-    // sprint dust trail
+    if (p.grounded) { run.fallPlayed = false; this.jumpBaseY = undefined; }
     const hs = Math.hypot(p.vel.x, p.vel.z);
     const tr = this.fx.trail;
     tr.emitter = new Vector3(p.pos.x, p.pos.y + 0.1, p.pos.z);
-    tr.emitRate = p.grounded && this.controls.sprint && hs > 7 ? 30 : 0;
-    // footstep ticks
-    if (p.grounded && hs > 2) { this._stepT = (this._stepT || 0) - dt * hs; if (this._stepT <= 0) { this._stepT = 2.2; this.audio.footstep(); } }
+    tr.emitRate = p.grounded && this.controls.sprint && hs > 7 ? 24 : 0;
+    if (p.grounded && hs > 2) { this._stepT = (this._stepT || 0) - dt * hs; if (this._stepT <= 0) { this._stepT = 2.0; this.audio.footstep(); } }
 
     this._pickups();
     if (p.pos.y < w.lavaY + 0.05) { this._die(); return; }
 
     const dist = p.pos.y - w.lavaY;
-    const danger = Math.max(0, Math.min(1, 1 - (dist - 1.5) / 7));
+    const danger = clamp(1 - (dist - 1.5) / 7, 0, 1);
     this.audio.setDanger(danger);
     w.lava.material.setFloat('heat', danger);
     this._bubbleT = (this._bubbleT || 0) - dt;
-    if (this._bubbleT <= 0) { this.audio.blorp(danger); this._bubbleT = 0.4 + Math.random() * (1.2 - danger * 0.8); }
+    if (this._bubbleT <= 0) { this.audio.blorp(danger); this._bubbleT = 0.5 + Math.random() * (1.4 - danger * 0.9); }
 
-    // sprint hint before a long gap
     const nxt = L.platforms[Math.min(L.platforms.length - 1, run.lastGroundIdx + 1)];
     if (nxt && nxt.gapSprint && !this.controls.sprint && this.controls.sprintBtn) {
       this.controls.sprintBtn.classList.add('nudge');
-      if (!run.sprintHinted) { run.sprintHinted = true; this.ui.hint('Long gap! Tap SPRINT, then jump at the edge'); }
+      if (!run.sprintHinted) { run.sprintHinted = true; this.ui.hint('Long gap ahead: sprint, then jump at the edge'); }
     } else if (this.controls.sprintBtn) this.controls.sprintBtn.classList.remove('nudge');
 
-    // gentle camera assist: drift behind the path when the player is not steering the camera
+    // gentle camera assist: drift behind the route when the player is not steering the camera
     if (this.lookIdle > 1.5 && hs > 1 && nxt) {
       const want = Math.atan2(nxt.x - p.pos.x, Math.max(2, nxt.z - p.pos.z)) * 0.5;
       this.camYaw += (want - this.camYaw) * Math.min(1, dt * 0.8);
@@ -549,7 +619,7 @@ export class Game {
     const alpha = this.acc / FIXED;
     p.sync(dt, w, alpha);
     w.interpolate(alpha);
-    this._camera(dt, 7);
+    this._camera(dt, 6);
     this._updateHud();
   }
 
@@ -566,9 +636,9 @@ export class Game {
       run.respawn = { x: s.checkpoint.x, y: s.checkpoint.y, z: s.checkpoint.z };
       run.respawnIdx = s.idx;
       this.audio.checkpoint();
-      this.burst('cp', v3(s.x, s.y + s.hy + 0.4, s.z), 90);
-      this.ui.banner('CHECKPOINT!', 'Lava resets here if you fall', 'cp');
-      this.slowmo(0.45, 0.3);
+      this.burst('cp', s.checkpoint.at || v3(s.x, s.y + s.hy + 0.4, s.z), 50);
+      this.ui.banner('Waystone lit', 'You will return here if the lava takes you', 'cp');
+      this.slowmo(0.5, 0.25);
       this.haptic('medium');
     }
     if (s.type === 'finish') this._win();
@@ -593,7 +663,7 @@ export class Game {
         c.taken = true; c.mesh.setEnabled(false);
         this.run.coins++;
         this.audio.coin();
-        this.burst('coin', v3(c.cx, c.cy, c.cz), 14);
+        this.burst('coin', v3(c.cx, c.cy, c.cz), 12);
         const sp = this._screen(v3(c.cx, c.cy + 0.4, c.cz));
         this.ui.popup(sp.x, sp.y, '+1', 'coin');
         this.haptic('light');
@@ -606,10 +676,23 @@ export class Game {
         g.taken = true; g.mesh.setEnabled(false);
         this.run.gems++;
         this.audio.gem();
-        this.burst('gem', v3(g.cx, g.cy, g.cz), 40);
+        this.burst('gem', v3(g.cx, g.cy, g.cz), 34);
         const sp = this._screen(v3(g.cx, g.cy + 0.5, g.cz));
         this.ui.popup(sp.x, sp.y, '+5', 'gem');
         this.haptic('medium');
+      }
+    }
+    for (const r of this.world.relics) {
+      if (r.taken) continue;
+      const dx = r.cx - p.x, dy = r.cy - cy, dz = r.cz - p.z;
+      if (dx * dx + dy * dy + dz * dz < 1.6) {
+        r.taken = true; r.mesh.setEnabled(false);
+        this.run.relic = true;
+        this.audio.relic();
+        this.burst('relic', v3(r.cx, r.cy, r.cz), 70);
+        this.ui.banner('Ember idol found', 'A secret of the old temple', 'relic');
+        this.slowmo(0.5, 0.3);
+        this.haptic('heavy');
       }
     }
   }
@@ -623,9 +706,9 @@ export class Game {
     this.player.die();
     this.audio.sizzle();
     const at = v3(this.player.pos.x, this.world.lavaY + 0.2, this.player.pos.z);
-    this.burst('splash', at, 55); this.burst('smoke', at, 18);
-    this.ui.flash('red');
-    this.trauma = 0.8;
+    this.burst('splash', at, 50); this.burst('smoke', at, 18);
+    this.ui.flash('burn');
+    this.trauma = 0.5;
     this.slowmo(0.35, 0.45);
     this.haptic('heavy');
     this.controls.reset();
@@ -649,8 +732,8 @@ export class Game {
         run.lastGroundIdx = run.respawnIdx; run.curIdx = run.respawnIdx;
         this.controls.consumeJump();
         this.state = 'playing';
-        this.burst('cp', v3(p.pos.x, p.pos.y + 0.5, p.pos.z), 40);
-        this.ui.toast(`${run.lives} ${run.lives === 1 ? 'LIFE' : 'LIVES'} LEFT`);
+        this.burst('cp', v3(p.pos.x, p.pos.y + 0.5, p.pos.z), 30);
+        this.ui.toast(run.lives === 1 ? 'Last life' : `${run.lives} lives left`);
       } else this._fail();
     }
   }
@@ -667,19 +750,23 @@ export class Game {
     const stars = starsFor(this.level, run.time, run.coins, this.world.coins.length);
     const coinsScore = run.coins + run.gems * 5;
     const { newBest } = this.save.recordWin(this.levelNum, run.time, coinsScore, stars, LEVEL_COUNT);
+    if (run.relic) this.save.recordRelic(this.levelNum);
     this._menuDirty = true;
+    // the beacon on the finish shrine catches fire
+    if (this.world.lightBeacon()) { this.audio.ignite(); if (this.world.beaconAt) this.burst('embers', this.world.beaconAt, 160); }
     const p = this.player.pos;
-    this.burst('conf1', v3(p.x, p.y + 3, p.z), 140); this.burst('conf2', v3(p.x, p.y + 3, p.z), 140);
-    this.slowmo(0.3, 0.7);
-    this.trauma = 0.2;
+    this.burst('embers', v3(p.x, p.y + 1, p.z), 90);
+    this.slowmo(0.35, 0.6);
+    this.trauma = 0.12;
     this.haptic('heavy');
     this.player.celebrate();
     this.ui.hideHud();
-    this.ui.banner('ESCAPED!', null, 'win');
+    this.ui.banner('Escaped', null, 'win');
     const res = {
       level: this.levelNum, name: this.level.name, time: run.time, best: this.save.bestTime(this.levelNum), newBest, par: this.level.par,
       coins: run.coins, coinsTotal: this.world.coins.length, gems: run.gems, gemsTotal: this.world.gems.length,
-      lives: run.lives, stars, hasNext: this.levelNum < LEVEL_COUNT,
+      lives: run.lives, stars, hasNext: this.levelNum < LEVEL_COUNT, relic: run.relic, hasRelic: !!this.level.relic,
+      chapter: this.level.chapter,
     };
     this.lastResult = res;
     const storyKey = STORY_AFTER[this.levelNum];
@@ -697,7 +784,7 @@ export class Game {
       if (storyKey && this.story && !this.save.seen(storyKey)) {
         this.playStory(storyKey, () => { this.state = 'victory'; this.endT = 1.3; this.audio.stopMusic(); this.player.celebrate(); showCard(); });
       } else showCard();
-    }, 1500);
+    }, 1600);
   }
 
   _fail() {
@@ -711,13 +798,13 @@ export class Game {
     this.ui.hideHud();
     const res = { level: this.levelNum, name: this.level.name, time: this.run.time, coins: this.run.coins, progress: this._progress() };
     this.lastResult = res;
-    // put the (singed) hero back on the last safe island, shaking his head, for the result scene
+    // Zain back on the last safe island, catching his breath, for the result scene
     const sd = this.world.solids[this.run.respawnIdx] || this.world.solids[0];
     this.player.spawn({ x: sd.x, y: sd.y + sd.hy, z: sd.z });
     this.player.setVisible(true);
     this.player.sulk();
     this.world.lavaY = Math.min(this.world.lavaY, sd.y + sd.hy - 2.5);
-    this.burst('smoke', v3(sd.x, sd.y + sd.hy + 1.2, sd.z), 14);
+    this.burst('smoke', v3(sd.x, sd.y + sd.hy + 1.2, sd.z), 12);
     this._winYaw = undefined;
     this.ui.failure(res, { retry: () => this.start(this.levelNum), menu: () => this.showMenu() });
   }
@@ -726,91 +813,110 @@ export class Game {
     this.endT += dt;
     this.world.update(dt, this.player);
     this.player.sync(dt, this.world);
-    if (this.state === 'victory' || this.state === 'fail') {
-      if (this.endT > 0.4 && this.endT < 2.4 && Math.floor(this.endT * 3) !== Math.floor((this.endT - dt) * 3)) {
-        const p = this.player.pos;
-        this.burst(Math.random() < 0.5 ? 'conf1' : 'conf2', v3(p.x + (Math.random() - 0.5) * 4, p.y + 4, p.z + (Math.random() - 0.5) * 4), 50);
-      }
-      if (this.endT > (this.state === 'fail' ? 0 : 1.2)) {
-        // hero framed on the right third while the result card sits on the left
-        this._winYaw = (this._winYaw ?? this.camYaw + Math.PI) + dt * 0.12;
-        const yaw = this._winYaw, p = this.player.pos;
-        this.player.facing = yaw;
-        const rx = -Math.cos(yaw), rz = Math.sin(yaw);
-        const d = 5.2;
-        const want = v3(p.x + Math.sin(yaw) * d, p.y + 1.9, p.z + Math.cos(yaw) * d);
-        const k = 1 - Math.exp(-3 * dt);
-        this.camPos.x += (want.x - this.camPos.x) * k; this.camPos.y += (want.y - this.camPos.y) * k; this.camPos.z += (want.z - this.camPos.z) * k;
-        const tg = v3(p.x - rx * 1.9, p.y + 1.1, p.z - rz * 1.9);
-        this.camTarget.x += (tg.x - this.camTarget.x) * k; this.camTarget.y += (tg.y - this.camTarget.y) * k; this.camTarget.z += (tg.z - this.camTarget.z) * k;
-        this.camera.position.copyFrom(this.camPos); this.camera.setTarget(this.camTarget);
-        this.camera.fov += (0.8 - this.camera.fov) * k;
-        return;
-      }
-      this.camDist += (6.2 - this.camDist) * Math.min(1, dt * 2);
-      this.camPitch += (0.25 - this.camPitch) * Math.min(1, dt * 2);
-    } else {
-      this.camYaw += dt * 0.2;
-      this.camDist += (10 - this.camDist) * Math.min(1, dt * 2);
+    if (this.endT > (this.state === 'fail' ? 0 : 1.0)) {
+      // slow orbit: Zain on the left third, the result stele on the right
+      this._winYaw = (this._winYaw ?? this.camYaw + Math.PI * 0.85) + dt * 0.1;
+      const yaw = this._winYaw, p = this.player.pos;
+      this.player.facing = yaw;
+      const rx = -Math.cos(yaw), rz = Math.sin(yaw);
+      const d = 4.8;
+      const want = v3(p.x + Math.sin(yaw) * d, p.y + 1.5, p.z + Math.cos(yaw) * d);
+      const k = 1 - Math.exp(-2.5 * dt);
+      this.camPos.x += (want.x - this.camPos.x) * k; this.camPos.y += (want.y - this.camPos.y) * k; this.camPos.z += (want.z - this.camPos.z) * k;
+      const tg = v3(p.x + rx * 1.6, p.y + 1.15, p.z + rz * 1.6);
+      this.camTarget.x += (tg.x - this.camTarget.x) * k; this.camTarget.y += (tg.y - this.camTarget.y) * k; this.camTarget.z += (tg.z - this.camTarget.z) * k;
+      this.camera.position.copyFrom(this.camPos); this.camera.setTarget(this.camTarget);
+      this.camera.fov += (0.78 - this.camera.fov) * k;
+      return;
     }
     this._camera(dt, 3);
   }
 
   _progress() {
     const L = this.level;
-    return Math.max(0, Math.min(1, (this.player.pos.z - L.spawn.z) / (L.finishZ - L.spawn.z)));
+    return clamp((this.player.pos.z - L.spawn.z) / (L.finishZ - L.spawn.z), 0, 1);
   }
 
   _updateHud() {
     const run = this.run, L = this.level;
     const lavaProg = (this.world.lavaY - L.lavaStart) / (L.finishY - L.lavaStart);
     this.ui.updateHud({
-      time: run.time, par: L.par, coins: run.coins, gems: run.gems, lives: run.lives,
-      progress: this._progress(), lavaProgress: Math.max(0, Math.min(1, lavaProg)),
+      time: run.time, par: L.par, coins: run.coins, gems: run.gems, lives: run.lives, relic: run.relic, hasRelic: !!L.relic,
+      progress: this._progress(), lavaProgress: clamp(lavaProg, 0, 1),
+      heroProgress: clamp((this.player.pos.y - L.lavaStart) / (L.finishY - L.lavaStart), 0, 1),
       lavaDist: this.player.pos.y - this.world.lavaY,
     });
   }
 
+  // segment vs. axis-aligned box (course solids) — returns the entry fraction or Infinity
+  _rayBox(o, d, s) {
+    let t0 = 0, t1 = 1;
+    for (const [oa, da, c, h] of [[o.x, d.x, s.x, s.hx], [o.y, d.y, s.y, s.hy], [o.z, d.z, s.z, s.hz]]) {
+      if (Math.abs(da) < 1e-6) { if (oa < c - h || oa > c + h) return Infinity; continue; }
+      let a = (c - h - oa) / da, b = (c + h - oa) / da;
+      if (a > b) [a, b] = [b, a];
+      t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+      if (t0 > t1) return Infinity;
+    }
+    return t0;
+  }
+
+  // cinematic chase camera: low behind Zain, look-ahead, steady framing in jumps, pushed in front of
+  // rock it would clip into, always above the lava, little shake
   _camera(dt, follow) {
     const p = this.player.rpos, v = this.player.vel;
-    // look-ahead: lead the target in the direction of travel
-    const la = 0.28;
-    const target = v3(p.x + v.x * la, p.y + 1.45, p.z + v.z * la);
+    const la = 0.3;
+    // in the air, frame between the take-off height and the current height (no bobbing)
+    const baseY = this.player.grounded || this.jumpBaseY === undefined ? p.y : Math.min(p.y, this.jumpBaseY + 0.6 + Math.max(0, p.y - this.jumpBaseY) * 0.45);
+    const target = v3(p.x + v.x * la, baseY + 1.35, p.z + v.z * la);
     const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
+    const hs = Math.hypot(v.x, v.z);
+    const dist = this.camDist + Math.min(1.2, Math.max(0, hs - 6.5) * 0.35);
     const desired = v3(
-      target.x - Math.sin(this.camYaw) * cp * this.camDist,
-      target.y + sp * this.camDist + 0.5,
-      target.z - Math.cos(this.camYaw) * cp * this.camDist,
+      target.x - Math.sin(this.camYaw) * cp * dist,
+      target.y + sp * dist + 0.55,
+      target.z - Math.cos(this.camYaw) * cp * dist,
     );
-    desired.y = Math.max(desired.y, this.world.lavaY + (this.state === 'dying' ? 3.2 : 1.4));
+    // collision: pull the camera in front of any rock between Zain and the camera
+    const o = v3(target.x, target.y, target.z), d = desired.subtract(o);
+    let hit = 1;
+    if (this.world) for (const s of this.world.course.solids) { if (!s.active || s.isPusher) continue; const t = this._rayBox(o, d, s); if (t < hit) hit = t; }
+    if (hit < 1) { const k = Math.max(0.25, hit - 0.08); desired.copyFrom(o.add(d.scale(k))); desired.y += (1 - k) * 1.2; }
+    desired.y = Math.max(desired.y, this.world.lavaY + (this.state === 'dying' ? 3.2 : 1.3));
     const k = 1 - Math.exp(-follow * dt);
     this.camPos.x += (desired.x - this.camPos.x) * k;
-    this.camPos.y += (desired.y - this.camPos.y) * k;
+    this.camPos.y += (desired.y - this.camPos.y) * k * 0.8;
     this.camPos.z += (desired.z - this.camPos.z) * k;
-    const tk = 1 - Math.exp(-10 * dt);
+    const tk = 1 - Math.exp(-8 * dt);
     this.camTarget.x += (target.x - this.camTarget.x) * tk;
     this.camTarget.y += (target.y - this.camTarget.y) * tk;
     this.camTarget.z += (target.z - this.camTarget.z) * tk;
     this.camera.position.copyFrom(this.camPos);
-    // trauma-based shake
     if (this.trauma > 0) {
-      this.trauma = Math.max(0, this.trauma - dt * 1.6);
-      const s = this.trauma * this.trauma * 0.6, t = performance.now() / 1000;
-      this.camera.position.x += Math.sin(t * 47) * s;
-      this.camera.position.y += Math.sin(t * 59 + 1) * s;
+      this.trauma = Math.max(0, this.trauma - dt * 2.2);
+      const s = this.trauma * this.trauma * 0.35, t = performance.now() / 1000;
+      this.camera.position.x += Math.sin(t * 41) * s;
+      this.camera.position.y += Math.sin(t * 53 + 1) * s;
     }
     this.camera.setTarget(this.camTarget);
-    // FOV kick while sprinting / falling fast
-    const hs = Math.hypot(v.x, v.z);
-    const want = 0.92 + Math.max(0, hs - 7) * 0.03 + (this.state === 'playing' && v.y < -12 ? 0.05 : 0);
-    this.fov += (want - this.fov) * Math.min(1, dt * 4);
+    const want = 0.86 + Math.max(0, hs - 7) * 0.025 + (this.state === 'playing' && v.y < -12 ? 0.04 : 0);
+    this.fov += (want - this.fov) * Math.min(1, dt * 3);
     this.camera.fov = this.fov;
   }
 
-  // ---------- automated-test helper ----------
+  // ---------- automated-test helpers ----------
   getAutoInput() {
     if (!this.world || !this.run) return { x: 0, y: 0, jump: false, sprint: false };
     return autoInput(this.world.course, this.player, this.run, this.camYaw);
+  }
+
+  perf() {
+    const I = this.instr;
+    return {
+      drawCalls: I.drawCallsCounter.current, frameMs: +I.frameTimeCounter.lastSecAverage.toFixed(2),
+      activeMeshes: this.scene.getActiveMeshes().length, meshes: this.scene.meshes.length,
+      materials: this.scene.materials.length, tier: this.qualityTier, renderW: this.engine.getRenderWidth(), renderH: this.engine.getRenderHeight(),
+    };
   }
 
   debugState() {
@@ -818,8 +924,8 @@ export class Game {
       state: this.state, level: this.levelNum,
       pos: this.player ? { x: this.player.pos.x, y: this.player.pos.y, z: this.player.pos.z } : null,
       grounded: this.player?.grounded,
-      run: this.run ? { time: this.run.time, coins: this.run.coins, lives: this.run.lives, idx: this.run.lastGroundIdx } : null,
-      lavaY: this.world?.lavaY, platforms: this.level?.platforms.length, fps: this.engine.getFps(),
+      run: this.run ? { time: this.run.time, coins: this.run.coins, lives: this.run.lives, idx: this.run.lastGroundIdx, relic: this.run.relic } : null,
+      lavaY: this.world?.lavaY, platforms: this.level?.platforms.length, fps: this.engine.getFps(), tier: this.qualityTier,
     };
   }
 }

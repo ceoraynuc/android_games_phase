@@ -45,13 +45,15 @@ const shot = async (name) => { await page.screenshot({ path: path.join(outDir, n
 const state = () => page.evaluate(() => window.__game ? window.__game.debugState() : null);
 const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p) => ({ x: p.x, y: p.y, id: p.id, radiusX: 6, radiusY: 6, force: 1 })) });
 const tapSel = async (sel) => { await page.locator(sel).first().tap(); };
-const skipIntro = async () => { await page.waitForTimeout(600); if (await page.locator('[data-testid=skip]').count()) { await tapSel('[data-testid=skip]'); L('intro skipped'); } };
+const skipIntro = async () => { await waitState((st) => st.state !== 'loading', 20000); await page.waitForTimeout(600); if (await page.locator('[data-testid=skip]').count()) { await tapSel('[data-testid=skip]'); L('intro skipped'); } };
 const waitState = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { const s = await state(); if (s && fn(s)) return s; await page.waitForTimeout(100); } return state(); };
 
 let result = { ok: false };
 try {
   await page.goto('http://localhost:4599/index.html');
   await page.waitForSelector('[data-testid=play]', { timeout: 60000 });
+  // the splash stays until the menu scene's shaders have compiled (v4); wait for it to go
+  await page.waitForFunction(() => !document.querySelector('.splash'), null, { timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(2500);
   await shot('01-main-menu');
 
@@ -192,11 +194,11 @@ try {
   await waitState((st) => st.state === 'playing', 15000);
   for (let k = 0; k < 3; k++) {
     await page.evaluate(() => { const g = window.__game; g.run.lavaWait = 0; g.world.lavaY = g.player.pos.y + 0.5; });
-    await waitState((st) => st.state === 'dying' || st.state === 'fail', 4000);
-    const st2 = await waitState((st) => st.state === 'playing' || st.state === 'fail', 6000);
+    await waitState((st) => st.state === 'dying' || st.state === 'fail', 8000);
+    const st2 = await waitState((st) => st.state === 'playing' || st.state === 'fail', 20000);
     L('lava hit', k + 1, '->', st2.state, 'lives', st2.run.lives);
   }
-  s = await waitState((st) => st.state === 'fail', 5000);
+  s = await waitState((st) => st.state === 'fail', 20000);
   await page.waitForTimeout(800);
   await shot('08-fail');
   L('fail state', s.state);

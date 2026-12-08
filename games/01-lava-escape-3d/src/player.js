@@ -1,8 +1,8 @@
-// The hero (Zain): physics body (physics.js) + the robot rig (rig.js) + a soft contact shadow.
+// The hero (Zain): physics body (physics.js) + the skinned explorer rig (rig.js) + a soft contact shadow.
 // Rendering is interpolated between fixed physics steps so motion stays smooth at any frame rate.
 import { StandardMaterial, Color3, MeshBuilder, Vector3 } from '@babylonjs/core';
 import { Body, PHYS } from './physics.js';
-import { RobotRig, CAST, HERO_H } from './rig.js';
+import { HeroRig, HERO_H } from './rig.js';
 
 export { PHYS };
 
@@ -23,7 +23,7 @@ export class Player extends Body {
   }
 
   async load() {
-    this.rig = await RobotRig.create(this.scene, { id: 'hero', cast: CAST.zain, shadowGen: this.shadowGen });
+    this.rig = await HeroRig.create(this.scene, { id: 'hero', who: 'zain', shadowGen: this.shadowGen });
     this.root = this.rig.root;
     this.heroMats = this.rig.mats;
     this.groups = this.rig.groups;
@@ -32,7 +32,6 @@ export class Player extends Body {
   }
 
   get weights() { return this.rig ? this.rig.w : {}; }
-  get squash() { return this.rig.squash; }
   get tilt() { return this.rig.tilt; }
 
   spawnAt(p) {
@@ -49,7 +48,7 @@ export class Player extends Body {
   spawn(p) {
     this.spawnAt(p);
     this.setVisible(true);
-    if (this.rig) { this.rig.stopOne(true); this.rig.sq.s = 1; this.rig.sq.v = 0; this.rig.setFace(null); }
+    if (this.rig) { this.rig.stopOne(true); this.rig.landClip = null; this.rig.wa = 0; this.rig.takeoff = false; }
     this.pose = null;
     this.sync(1 / 60, null, 1);
   }
@@ -58,13 +57,14 @@ export class Player extends Body {
 
   // events from the game
   onJump() { if (this.rig) this.rig.jumpStart(this.vel.y); }
-  onBounce() { if (this.rig) { this.rig.jumpStart(this.vel.y); this.rig.sq.s = 1.18; this.rig.setFace('Surprised'); } }
-  onLand(speed) { if (this.rig) { this.rig.land(speed); this.rig.setFace(null); } }
+  onBounce() { if (this.rig) this.rig.jumpStart(this.vel.y); }
+  onLand(speed) { if (this.rig) this.rig.land(speed, Math.hypot(this.vel.x, this.vel.z)); }
+  onHit() { if (this.rig && !this.rig.oneShot) this.rig.play('Hit', { to: 0.13, speed: 1.2 }); }
   _one(name, opts) { this.pose = name; if (this.rig) this.rig.play(name, opts); }
-  celebrate() { this._one('Dance', { loop: true }); this.setFace(null); }
-  wave() { if (!this.rig || this.rig.oneShot) return; this._one('Wave', {}); }
-  sulk() { this._one('No', { loop: true, speed: 0.8 }); this.setFace('Sad'); }
-  die() { this._one('Death', { speed: 1.3, hold: true }); this.setFace('Sad'); }
+  celebrate() { this._one('Cheer', { loop: true }); }
+  wave() { if (!this.rig || this.rig.oneShot) return; this._one('Call', {}); }
+  sulk() { this._one('No', { loop: true, speed: 0.8 }); }
+  die() { this._one('Death', { speed: 1.4, hold: true, to: 0.45 }); }
 
   // alpha: 0..1 between the previous and the current physics step
   sync(dt, world, alpha = 1) {

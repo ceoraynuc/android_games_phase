@@ -1,4 +1,4 @@
-// LocalStorage persistence: unlocked levels, best times, stars, coins and settings.
+// LocalStorage persistence: unlocked levels, best times, ratings (ember marks), coins, idols, settings.
 // Same key as v1, so existing progress carries over; new fields get defaults.
 const KEY = 'lavaescape3d.save.v1';
 
@@ -10,7 +10,9 @@ const DEFAULTS = {
   totalCoins: 0,
   tutorialDone: false,
   storySeen: {},
-  settings: { graphics: 'high', music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 },
+  relics: {},
+  v4: true,
+  settings: { graphics: 'auto', music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 },
 };
 
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -29,6 +31,11 @@ export class SaveData {
         // v2 saves had 10 levels: clearing level 10 now opens chapter 2 (level 11)
         if (this.data.best[10] !== undefined && this.data.unlocked < 11) this.data.unlocked = 11;
         if (!this.data.storySeen || typeof this.data.storySeen !== 'object') this.data.storySeen = {};
+        if (!this.data.relics || typeof this.data.relics !== 'object') this.data.relics = {};
+        // v4: every older save moves to the automatic graphics setting once (v3 defaulted to High,
+        // which lagged on phones); later choices are kept
+        if (!parsed.v4) { this.data.settings.graphics = 'auto'; this.data.v4 = true; this.persist(); }
+        if (!['auto', 'low', 'medium', 'high'].includes(this.data.settings.graphics)) this.data.settings.graphics = 'auto';
       }
     } catch (e) { /* storage unavailable or corrupt: keep defaults */ }
   }
@@ -55,6 +62,10 @@ export class SaveData {
     this.persist();
     return { newBest, firstClear: prev === undefined };
   }
+
+  recordRelic(level) { if (!this.data.relics) this.data.relics = {}; this.data.relics[level] = true; this.persist(); }
+  hasRelic(level) { return !!(this.data.relics && this.data.relics[level]); }
+  relicCount() { return Object.keys(this.data.relics || {}).length; }
 
   seen(key) { return !!(this.data.storySeen && this.data.storySeen[key]); }
   markSeen(key) { if (!this.data.storySeen || typeof this.data.storySeen !== 'object') this.data.storySeen = {}; this.data.storySeen[key] = true; this.persist(); }

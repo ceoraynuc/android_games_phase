@@ -1,214 +1,83 @@
-// Level visuals: rounded floating islands, hazards, pickups, checkpoints, finish, lava, sky and
-// background layers. Gameplay state lives in course.js; this file only draws it.
+// Level visuals (v4 "cinematic volcanic"): basalt column stacks, crust slabs, rune stones, pumice
+// rafts, steam vents, temple sweepers and rams, waystones, chapter shrines, sun coins, heartstones,
+// the ember idol, the lava, the sky and three chapter environments (coast, canyon, temple summit).
+//
+// Performance rules: all static rock of a level is merged into one mesh per material; coins are thin
+// instances (one draw call); materials are shared across levels (no shader recompiles); static meshes
+// have frozen world matrices; only moving things cast shadows.
 import {
-  MeshBuilder, StandardMaterial, Color3, Color4, Vector3, DynamicTexture, TransformNode, ParticleSystem,
-  Mesh, VertexBuffer, ReflectionProbe, RenderTargetTexture, FresnelParameters, Texture,
+  TransformNode, MeshBuilder, Mesh, PBRMaterial, StandardMaterial, Color3, Color4, Vector3, Matrix, Quaternion,
+  ParticleSystem, Constants,
 } from '@babylonjs/core';
 import { Course } from './course.js';
-import { roundedBox, rockUnderside, boulder, coinMesh, gemMesh, crystalMesh, mountainRing, hash, hex } from './meshes.js';
-import { lavaMaterial, skyMaterial, BIOMES } from './shaders.js';
+import { Geo, basaltStack, hexColumn, slab, blobOutline, chamferBox, lathe, crystal, beam, rng, hash, tint } from './meshes.js';
+import { lavaMaterial, skyMaterial, lavafallMaterial, LavaGlowPlugin, LAVA_LIGHT, THEMES, envCube } from './shaders.js';
+import { makeTextures } from './textures.js';
 
-export const PAL = {
-  plum: '#2A1745', magma: '#FF6B1F', gold: '#FFC93C', mint: '#3FE0A8', sky: '#3FA9FF', cream: '#FFF4E0',
-};
+const v3 = (x, y, z) => new Vector3(x, y, z);
+const C3 = (h) => Color3.FromHexString(h);
 
-// ---------- canvas textures ----------
-function canvasTex(name, w, h, scene, draw, opts = {}) {
-  const t = new DynamicTexture(name, { width: w, height: h }, scene, opts.mips ?? true);
-  const c = t.getContext();
-  draw(c, w, h);
-  t.update();
-  if (opts.alpha) t.hasAlpha = true;
-  return t;
-}
-
-export function makeParticleTextures(scene) {
-  const dot = canvasTex('pDot', 64, 64, scene, (c, s) => {
-    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g; c.fillRect(0, 0, s, s);
-  }, { mips: false });
-  const star = canvasTex('pStar', 64, 64, scene, (c) => {
-    c.translate(32, 32);
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, 30);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = g;
-    c.beginPath();
-    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; const r = i % 2 ? 6 : 30; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-    c.closePath(); c.fill();
-  }, { mips: false });
-  const smoke = canvasTex('pSmoke', 128, 128, scene, (c) => {
-    for (let k = 0; k < 7; k++) {
-      const x = 64 + Math.cos(k * 2.1) * 22, y = 64 + Math.sin(k * 1.7) * 18, r = 30 + (k % 3) * 8;
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = g; c.fillRect(0, 0, 128, 128);
-    }
-  }, { mips: false });
-  const square = canvasTex('pSquare', 16, 16, scene, (c) => { c.fillStyle = '#fff'; c.fillRect(2, 2, 12, 12); }, { mips: false });
-  for (const t of [dot, star, smoke, square]) t.hasAlpha = true;
-  return { dot, star, smoke, square };
-}
-
-// ---------- shared (cross-level) resources ----------
-function shared(scene) {
-  if (scene._lavaShared) return scene._lavaShared;
-  const S = {};
-  S.ptex = makeParticleTextures(scene);
-  S.detail = canvasTex('detailTex', 256, 256, scene, (c, s) => {
-    c.fillStyle = '#ffffff'; c.fillRect(0, 0, s, s);
-    for (let k = 0; k < 90; k++) {
-      const x = hash(k) * s, y = hash(k + 99) * s, r = 10 + hash(k + 7) * 34;
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(${hash(k + 3) > 0.5 ? '255,255,255' : '200,190,200'},0.35)`); g.addColorStop(1, 'rgba(255,255,255,0)');
-      c.fillStyle = g; c.fillRect(0, 0, s, s);
-    }
-    for (let k = 0; k < 500; k++) { c.fillStyle = `rgba(90,60,90,${0.05 + hash(k + 5) * 0.08})`; c.fillRect(hash(k + 11) * s, hash(k + 13) * s, 2, 2); }
-  });
-  S.detail.wrapU = S.detail.wrapV = Texture.WRAP_ADDRESSMODE;
-  // vertex-coloured toy material for islands
-  const vc = new StandardMaterial('vcMat', scene);
-  vc.diffuseTexture = S.detail;
-  vc.specularColor = new Color3(0.12, 0.1, 0.1); vc.specularPower = 24;
-  vc.emissiveColor = new Color3(0.03, 0.02, 0.05);
-  S.vc = vc;
-  const flat = (n, c, o = {}) => {
-    const m = new StandardMaterial(n, scene);
-    m.diffuseColor = hex(c); m.specularColor = new Color3(o.spec ?? 0.15, o.spec ?? 0.15, o.spec ?? 0.15); m.specularPower = o.pow ?? 32;
-    if (o.em) m.emissiveColor = hex(o.em);
-    if (o.tex) m.diffuseTexture = o.tex;
-    if (o.alpha !== undefined) m.alpha = o.alpha;
+// ------------------------------------------------------------------ shared material library
+let LIB = null;
+function library(scene) {
+  if (LIB && LIB.scene === scene) return LIB;
+  const T = makeTextures(scene);
+  const pbr = (name, { alb, nrm, col = '#ffffff', rough = 0.9, metal = 0, vc = true, emi, emiCol, emiK = 1, glow = true, env = 0.35, bumpK = 1 }) => {
+    const m = new PBRMaterial(name, scene);
+    if (alb) m.albedoTexture = alb;
+    if (nrm) { m.bumpTexture = nrm; m.bumpTexture.level = bumpK; }
+    m.albedoColor = C3(col); m.roughness = rough; m.metallic = metal;
+    m.useAmbientOcclusionFromMetallicTextureRed = false;
+    if (vc) m.useVertexColors = true; // eslint-disable-line
+    if (emi) m.emissiveTexture = emi;
+    if (emiCol) m.emissiveColor = C3(emiCol);
+    m.emissiveIntensity = emiK;
+    m.environmentIntensity = env;
+    m.maxSimultaneousLights = 2;
+    if (glow) new LavaGlowPlugin(m); // eslint-disable-line no-new
     return m;
   };
-  S.flat = flat;
-  // gold for coins: warm diffuse + bright spec + sky reflection, no bloom-level emissive
-  // v3: lemon-gold face + cool cyan rim glint + navy outline, so coins never melt into the orange lava
-  S.gold = flat('goldMat', '#ffdc3a', { spec: 0.75, pow: 64, em: '#3a2c00' });
-  S.gold.emissiveFresnelParameters = new FresnelParameters({ leftColor: new Color3(0.35, 0.85, 1), rightColor: Color3.Black(), power: 2.2, bias: 0.02 });
-  S.goldDark = flat('goldDarkMat', '#d88a12', { spec: 0.6, pow: 32, em: '#3d2000' });
-  S.gem = flat('gemMat', '#4fe8ff', { spec: 1, pow: 96, em: '#0d5a7a' });
-  S.gem.alpha = 0.92;
-  S.stripes = canvasTex('stripeTex', 256, 64, scene, (c) => {
-    c.fillStyle = '#ff4d5e'; c.fillRect(0, 0, 256, 64);
-    c.fillStyle = '#fff4e0';
-    for (let x = -64; x < 256; x += 48) { c.beginPath(); c.moveTo(x, 64); c.lineTo(x + 24, 64); c.lineTo(x + 64 + 24, 0); c.lineTo(x + 64, 0); c.fill(); }
-  });
-  S.bar = flat('barMat', '#ffffff', { spec: 0.4, pow: 40, tex: S.stripes });
-  S.barFres = new FresnelParameters({ leftColor: new Color3(1, 0.5, 0.3), rightColor: Color3.Black(), power: 2 });
-  S.bar.emissiveFresnelParameters = S.barFres;
-  S.stone = flat('stoneMat', '#8b6fa8', { spec: 0.1 });
-  S.pusherTex = canvasTex('pusherTex', 256, 256, scene, (c) => {
-    c.fillStyle = '#ffc93c'; c.fillRect(0, 0, 256, 256);
-    c.fillStyle = '#2a1745';
-    for (let x = -256; x < 256; x += 64) { c.beginPath(); c.moveTo(x, 256); c.lineTo(x + 32, 256); c.lineTo(x + 96, 192); c.lineTo(x + 64, 192); c.fill(); }
-    // angry face
-    c.fillStyle = '#2a1745';
-    c.beginPath(); c.ellipse(80, 108, 20, 26, 0, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.ellipse(176, 108, 20, 26, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(86, 98, 7, 0, 7); c.fill(); c.beginPath(); c.arc(182, 98, 7, 0, 7); c.fill();
-    c.lineWidth = 14; c.lineCap = 'round'; c.strokeStyle = '#2a1745';
-    c.beginPath(); c.moveTo(52, 62); c.lineTo(108, 80); c.stroke(); c.beginPath(); c.moveTo(204, 62); c.lineTo(148, 80); c.stroke();
-    c.beginPath(); c.moveTo(100, 160); c.quadraticCurveTo(128, 145, 156, 160); c.stroke();
-  });
-  S.pusherTex.uOffset = 0.5; S.pusherTex.vOffset = 0.5;
-  S.pusher = flat('pusherMat', '#ffffff', { spec: 0.25, tex: S.pusherTex });
-  S.bounceTex = canvasTex('bounceTex', 256, 128, scene, (c) => {
-    c.fillStyle = '#ff5fa2'; c.fillRect(0, 0, 256, 128);
-    c.fillStyle = '#ffe3f0';
-    for (let k = 0; k < 14; k++) { c.beginPath(); c.arc(hash(k * 3) * 256, hash(k * 5 + 1) * 110, 8 + hash(k) * 10, 0, 7); c.fill(); }
-  });
-  S.bounce = flat('bounceMat', '#ffffff', { spec: 0.5, pow: 40, tex: S.bounceTex, em: '#3a0820' });
-  S.crackTex = canvasTex('crackTex', 256, 256, scene, (c) => {
-    c.clearRect(0, 0, 256, 256);
-    c.strokeStyle = 'rgba(70,25,10,0.9)'; c.lineCap = 'round';
-    const branch = (x, y, a, len, w, d) => {
-      if (d > 4 || len < 6) return;
-      const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
-      c.lineWidth = w; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
-      branch(x2, y2, a + (hash(x2 + d) - 0.5) * 1.2, len * 0.75, w * 0.7, d + 1);
-      if (hash(y2 + d) > 0.45) branch(x2, y2, a + (hash(x2 * 3) > 0.5 ? 1 : -1) * 0.9, len * 0.6, w * 0.6, d + 1);
-    };
-    for (let k = 0; k < 6; k++) branch(128, 128, (k / 6) * Math.PI * 2 + 0.3, 46, 7, 0);
-  });
-  S.crackTex.hasAlpha = true;
-  S.crack = flat('crackMat', '#ffffff', { tex: S.crackTex, spec: 0 });
-  S.crack.useAlphaFromDiffuseTexture = true; S.crack.zOffset = -2;
-  S.flagTex = canvasTex('flagTex', 128, 96, scene, (c) => {
-    c.fillStyle = '#fff4e0'; c.fillRect(0, 0, 128, 96);
-    c.fillStyle = '#ff6b1f';
-    c.beginPath(); c.moveTo(64, 14); c.quadraticCurveTo(96, 46, 82, 70); c.quadraticCurveTo(64, 86, 46, 70); c.quadraticCurveTo(34, 46, 64, 14); c.fill();
-    c.fillStyle = '#ffc93c'; c.beginPath(); c.moveTo(64, 40); c.quadraticCurveTo(78, 58, 70, 70); c.quadraticCurveTo(64, 76, 58, 70); c.quadraticCurveTo(52, 58, 64, 40); c.fill();
-  });
-  S.flag = flat('flagMat', '#ffffff', { tex: S.flagTex, spec: 0.05 }); S.flag.backFaceCulling = false;
-  S.flagOn = flat('flagOnMat', '#ffd75e', { tex: S.flagTex, spec: 0.05, em: '#5a3a00' }); S.flagOn.backFaceCulling = false;
-  S.pole = flat('poleMat', '#fff4e0', { spec: 0.4 });
-  S.ring = flat('ringMat', '#4fe8ff', { em: '#1a7a9a', spec: 0.6 });
-  S.ringOn = flat('ringOnMat', '#ffd75e', { em: '#a06a00', spec: 0.6 });
-  S.beam = flat('beamMat', '#ffd75e', { em: '#ffb000', alpha: 0.25 }); S.beam.disableLighting = true; S.beam.backFaceCulling = false;
-  S.crystal = flat('crystalMat', '#ff8a3c', { em: '#c23a00', spec: 0.8, pow: 64 });
-  S.crystalBlue = flat('crystalBlueMat', '#7fd6ff', { em: '#1d6fae', spec: 0.8, pow: 64 });
-  S.thruster = flat('thrusterMat', '#7ff3ff', { em: '#3fd6ff' }); S.thruster.disableLighting = true;
-  S.trophy = flat('trophyMat', '#ffd04a', { spec: 1, pow: 64, em: '#7a4a00' });
-  S.checker = canvasTex('checkerTex', 128, 128, scene, (c) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { c.fillStyle = (x + y) % 2 ? '#2a1745' : '#fff4e0'; c.fillRect(x * 16, y * 16, 16, 16); } }, { mips: true });
-  S.checkerMat = flat('checkerMat', '#ffffff', { tex: S.checker, spec: 0.05 });
-  S.blobTex = canvasTex('blobTex', 64, 64, scene, (c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(20,5,30,0.75)'); g.addColorStop(0.6, 'rgba(20,5,30,0.35)'); g.addColorStop(1, 'rgba(20,5,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }, { mips: false });
-  S.blobTex.hasAlpha = true;
-  S.smokeMat = null;
-  // coin + gem source meshes (instanced)
-  S.coin = coinMesh('coinSrc', scene); S.coin.material = S.gold; S.coin.isVisible = false; S.coin.isPickable = false;
-  S.coin.renderOutline = true; S.coin.outlineWidth = 0.034; S.coin.outlineColor = hex('#16245c');
-  S.gemSrc = gemMesh('gemSrc', scene); S.gemSrc.material = S.gem; S.gemSrc.isVisible = false; S.gemSrc.isPickable = false;
-  S.gemSrc.renderOutline = true; S.gemSrc.outlineWidth = 0.025; S.gemSrc.outlineColor = hex('#0b2d6b');
-  S.crystalSrc = crystalMesh('crystalSrc', scene, 1, 0.22); S.crystalSrc.material = S.crystal; S.crystalSrc.isVisible = false;
-  // sky + reflection probe (environment made in code)
-  S.sky = MeshBuilder.CreateSphere('sky', { diameter: 1800, segments: 24, sideOrientation: Mesh.BACKSIDE }, scene);
-  S.sky.material = skyMaterial(scene); S.sky.infiniteDistance = true; S.sky.isPickable = false; S.sky.applyFog = false;
-  S.probe = new ReflectionProbe('skyProbe', 128, scene);
-  S.probe.renderList.push(S.sky);
-  S.probe.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
-  S.gold.reflectionTexture = S.probe.cubeTexture; S.gold.reflectionTexture.level = 0.25;
-  S.gold.reflectionFresnelParameters = new FresnelParameters({ leftColor: Color3.White(), rightColor: new Color3(0.35, 0.35, 0.35), power: 1.5 });
-  S.gem.reflectionTexture = S.probe.cubeTexture;
-  S.trophy.reflectionTexture = S.probe.cubeTexture;
-  scene._lavaShared = S;
-  return S;
+  const L = { scene, T };
+  L.basalt = pbr('mBasalt', { alb: T.basalt, nrm: T.basaltN, rough: 0.88, bumpK: 0.9 });
+  L.temple = pbr('mTemple', { alb: T.temple, nrm: T.templeN, rough: 0.92 });
+  L.crust = pbr('mCrust', { alb: T.crust, nrm: T.crustN, rough: 0.8, emi: T.crustGlow, emiCol: '#ff8a40', emiK: 0.9 });
+  L.crustHot = pbr('mCrustHot', { alb: T.crust, nrm: T.crustN, rough: 0.8, emi: T.crustGlow, emiCol: '#ffc070', emiK: 2.6 });
+  L.rune = pbr('mRune', { alb: T.rune, nrm: T.runeN, rough: 0.85, emi: T.runeGlow, emiCol: '#ffffff', emiK: 1.2 });
+  L.pumice = pbr('mPumice', { alb: T.pumice, nrm: T.pumiceN, rough: 0.97 });
+  L.pumiceHot = pbr('mPumiceHot', { alb: T.pumice, nrm: T.pumiceN, rough: 0.97, emiCol: '#ff4a10', emiK: 0.55 });
+  L.obsidian = pbr('mObsidian', { col: '#ffffff', rough: 0.18, metal: 0.1, env: 1.0 });
+  L.bronze = pbr('mBronze', { col: '#9A7040', rough: 0.42, metal: 0.85, vc: false, env: 0.9 });
+  L.bronzeHot = pbr('mBronzeHot', { col: '#9A7040', rough: 0.42, metal: 0.85, vc: false, env: 0.9, emiCol: '#ff5a1f', emiK: 1.6 });
+  L.sulphur = pbr('mSulphur', { col: '#E8D35C', rough: 0.9, vc: false, emiCol: '#4a3c08', emiK: 1 });
+  L.coin = pbr('mCoin', { alb: T.coin, nrm: T.coinN, col: '#FFF1C8', rough: 0.3, metal: 0.65, vc: false, env: 0.8, emiCol: '#5a3c10', emiK: 1, glow: false });
+  L.heart = pbr('mHeart', { col: '#3FB5B0', rough: 0.1, metal: 0.0, vc: false, env: 1.2, emiCol: '#1A8C88', emiK: 1.3, glow: false });
+  L.idol = pbr('mIdol', { alb: T.temple, col: '#D9B54A', rough: 0.35, metal: 0.7, vc: false, env: 1, emiCol: '#6a4a08', emiK: 1.2, glow: false });
+  const unlit = (name, hex, alpha = 1, add = false) => {
+    const m = new StandardMaterial(name, scene);
+    m.disableLighting = true; m.emissiveColor = C3(hex); m.alpha = alpha;
+    if (add) { m.alphaMode = Constants.ALPHA_ADD; m.disableDepthWrite = true; }
+    m.fogEnabled = !add;
+    return m;
+  };
+  L.flame = unlit('mFlame', '#FFB347');
+  L.flameCore = unlit('mFlameCore', '#FFF0C0');
+  L.ember = unlit('mEmberGlow', '#FF5A1F');
+  L.glowAdd = unlit('mGlowAdd', '#FF6A20', 0.5, true);
+  L.glowAdd.opacityTexture = T.dot;
+  L.runeGlowAdd = unlit('mRuneGlowAdd', '#E8D35C', 0.55, true);
+  L.runeGlowAdd.opacityTexture = T.dot;
+  L.dark = unlit('mDarkHole', '#120806');
+  L.blob = new StandardMaterial('mBlob', scene);
+  L.blob.diffuseTexture = T.blob; L.blob.useAlphaFromDiffuseTexture = true; L.blob.disableLighting = true; L.blob.emissiveColor = Color3.White(); L.blob.zOffset = -3;
+  L.lavafall = lavafallMaterial(scene);
+  L.sky = skyMaterial(scene);
+  // freeze everything that never changes at run time
+  for (const k of ['basalt', 'temple', 'rune', 'pumice', 'obsidian', 'bronze', 'sulphur', 'coin', 'heart', 'idol', 'crust']) L[k].freeze();
+  LIB = L;
+  return L;
 }
 
-function ensureUV(mesh) {
-  if (mesh.isVerticesDataPresent(VertexBuffer.UVKind)) return;
-  const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
-  const uv = new Float32Array((pos.length / 3) * 2);
-  for (let i = 0; i < pos.length / 3; i++) { uv[i * 2] = pos[i * 3] / 2.5 + pos[i * 3 + 2] * 0.2; uv[i * 2 + 1] = pos[i * 3 + 1] / 2.5; }
-  mesh.setVerticesData(VertexBuffer.UVKind, uv);
-}
-
-function merge(parts) {
-  for (const m of parts) ensureUV(m);
-  return Mesh.MergeMeshes(parts, true, true);
-}
-
-function paint(mesh, c, shadeBottom = 0) {
-  const n = mesh.getTotalVertices();
-  const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
-  const col = new Float32Array(n * 4);
-  let minY = Infinity, maxY = -Infinity;
-  for (let i = 0; i < n; i++) { minY = Math.min(minY, pos[i * 3 + 1]); maxY = Math.max(maxY, pos[i * 3 + 1]); }
-  for (let i = 0; i < n; i++) {
-    const t = (pos[i * 3 + 1] - minY) / Math.max(1e-4, maxY - minY);
-    const s = 1 - shadeBottom * (1 - t);
-    col[i * 4] = c.r * s; col[i * 4 + 1] = c.g * s; col[i * 4 + 2] = c.b * s; col[i * 4 + 3] = 1;
-  }
-  mesh.setVerticesData(VertexBuffer.ColorKind, col);
-  return mesh;
-}
-
-const TOP = {
-  start: '#47dca0', static: '#47dca0', checkpoint: '#47dca0', spinner: '#47dca0', pusher: '#47dca0', finish: '#5fe6ae',
-  collapse: '#ffad45', moving: '#5cc4ff', elevator: '#b48cff', bounce: '#8a5ac8', sink: '#a88fd6', slider: '#4fe0e0',
-};
-const SIDE = {
-  collapse: '#e48a3e', moving: '#dff1ff', elevator: '#efe4ff', bounce: '#f6d6ff', sink: '#6d5a8c', slider: '#d6fbff',
-};
+const KIND = (p) => (p.elevator ? 'elevator' : p.slider ? 'slider' : p.type);
 
 export class World {
   constructor(scene, level, quality, shadowGen) {
@@ -216,510 +85,642 @@ export class World {
     this.level = level;
     this.quality = quality;
     this.shadowGen = shadowGen;
-    this.S = shared(scene);
+    this.L = library(scene);
+    this.S = { blobTex: this.L.T.blob, blobMat: this.L.blob };
     this.course = new Course(level);
     this.root = new TransformNode('worldRoot', scene);
     this.disposables = [];
-    this.coins = []; this.gems = [];
-    this.vis = []; // per-solid visual nodes
+    this.coins = []; this.gems = []; this.relics = [];
+    this.vis = [];
     this.time = 0;
-    this.biome = BIOMES[level.biome] || BIOMES[0];
-    this._sky();
+    this.chapter = Math.max(1, Math.min(3, level.chapter || 1));
+    this.theme = THEMES[this.chapter - 1];
+    this.volcanoes = [];
+    this.falls = [];
+    this.flames = [];
+    this.static = new Geo(); this.staticTemple = new Geo(); this.staticObs = new Geo();
+    this._atmosphere();
     this._lava();
-    this._scenery();
     this._platforms();
+    this._scenery();
+    this._flushStatic();
     this._pickups();
     this._ambient();
+    this.setQuality(quality);
   }
 
   get solids() { return this.course.solids; }
   get spinners() { return this.course.spinners; }
   get checkpoints() { return this.course.checkpoints; }
   get lavaY() { return this.course.lavaY; }
-  set lavaY(v) { this.course.lavaY = v; }
+  set lavaY(v) { this.course.lavaY = v; LAVA_LIGHT.y = v; }
 
   _track(x) { this.disposables.push(x); return x; }
-  _caster(m) { if (this.shadowGen) this.shadowGen.addShadowCaster(m, false); }
+  // Medium: only the hero casts (added by the game); High: moving pieces cast as well
+  _caster(m) { if (this.shadowGen && this.quality === 'high') this.shadowGen.addShadowCaster(m, false); }
+  _mesh(geo, name, mat, { receive = true, freeze = true } = {}) {
+    if (!geo.count) return null;
+    const m = geo.toMesh(name, this.scene);
+    m.material = mat; m.parent = this.root; m.receiveShadows = receive;
+    if (freeze) { m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true; }
+    this._track(m);
+    return m;
+  }
 
-  _sky() {
-    const B = this.biome, m = this.S.sky.material;
-    m.setColor3('cZenith', hex(B.zenith)); m.setColor3('cMid', hex(B.mid)); m.setColor3('cHorizon', hex(B.horizon));
-    m.setColor3('cBelow', hex(B.below)); m.setColor3('cCloud', hex(B.cloud)); m.setFloat('stars', B.stars);
-    m.setVector3('sunDir', new Vector3(...B.sun)); m.setFloat('time', 0);
-    this.S.probe.cubeTexture.resetRefreshCounter();
-    const sc = this.scene;
-    sc.fogMode = 2; // EXP2
-    sc.fogColor = hex(B.fog); sc.fogDensity = B.fogD;
-    sc.clearColor = Color4.FromColor3(hex(B.horizon), 1);
+  // ------------------------------------------------------------ sky, fog, lights colours
+  _atmosphere() {
+    const Th = this.theme, s = this.scene, L = this.L;
+    const sky = MeshBuilder.CreateSphere('skyDome', { diameter: 900, segments: 12, sideOrientation: Mesh.BACKSIDE }, s);
+    sky.material = L.sky; sky.infiniteDistance = true; sky.isPickable = false; sky.applyFog = false;
+    this.sky = this._track(sky);
+    const m = L.sky;
+    m.setColor3('cZenith', C3(Th.zenith)); m.setColor3('cHorizon', C3(Th.horizon)); m.setColor3('cLow', C3(Th.low));
+    m.setColor3('cSun', C3(Th.sun)); m.setVector3('sunDir', v3(...Th.sunDir)); m.setColor3('cGlow', C3(Th.glow));
+    m.setFloat('eruption', Th.eruption); m.setFloat('time', 0);
+    s.fogMode = 2; s.fogColor = C3(Th.fog); s.fogDensity = Th.fogD;
+    s.clearColor = Color4.FromColor3(C3(Th.horizon), 1);
+    if (!s.environmentTexture || s.environmentTexture.name !== 'envCube' + this.chapter) {
+      if (s.environmentTexture) s.environmentTexture.dispose();
+      s.environmentTexture = envCube(s, Th); s.environmentTexture.name = 'envCube' + this.chapter;
+    }
+    LAVA_LIGHT.color = C3('#FF5A1F').scale(0.95); LAVA_LIGHT.strength = Th.lavaK;
   }
 
   _lava() {
     const s = this.scene;
-    const lava = MeshBuilder.CreateGround('lava', { width: 420, height: 420, subdivisions: this.quality === 'high' ? 90 : 50 }, s);
-    lava.material = this._track(lavaMaterial(s));
+    const sub = this.quality === 'high' ? 72 : this.quality === 'low' ? 28 : 44;
+    const lava = MeshBuilder.CreateGround('lava', { width: 380, height: 380, subdivisions: sub }, s);
+    lava.material = this._track(lavaMaterial(s, this.theme));
     lava.isPickable = false;
     lava.material.setColor3('fogColor', s.fogColor);
     lava.material.setFloat('fogDensity', s.fogDensity * 0.8);
-    lava.material.setFloat('quality', this.quality === 'high' ? 1 : 0);
+    lava.alwaysSelectAsActiveMesh = true;
     this.lava = this._track(lava);
+    LAVA_LIGHT.y = this.course.lavaY;
   }
 
-  _scenery() {
-    const s = this.scene, B = this.biome;
-    const fog = hex(B.fog), dark = hex('#2a1236');
-    // three mountain silhouette rings, colour-faded towards the fog colour for depth
-    this.rings = [];
-    const layers = [[560, 120, 9, 0.78], [400, 80, 12, 0.6], [270, 46, 15, 0.42]];
-    layers.forEach(([r, h, n, f], i) => {
-      const top = Color3.Lerp(dark, fog, f), bot = Color3.Lerp(dark, hex(B.horizon), f * 0.7);
-      const m = mountainRing('mtn' + i, s, r, h, n, i * 3.3 + this.level.num, top, bot);
-      const mat = this._track(new StandardMaterial('mtnMat' + i, s));
-      mat.disableLighting = true; mat.emissiveColor = Color3.White(); mat.diffuseColor = Color3.Black();
-      m.material = mat; m.applyFog = false; m.isPickable = false;
-      this.rings.push(this._track(m));
-    });
-    // volcanoes with glowing craters
-    this.volcanoes = [];
-    const vmat = this._track(new StandardMaterial('volcMat', s));
-    vmat.specularColor = Color3.Black();
-    const craterMat = this._track(new StandardMaterial('craterMat', s));
-    craterMat.disableLighting = true; craterMat.emissiveColor = new Color3(1.4, 0.55, 0.12);
-    const vdefs = [[-120, 150, 70, 46], [140, 210, 95, 60], [-60, 300, 120, 70], [90, 60, 55, 36]];
-    vdefs.forEach(([x, z, h, r], i) => {
-      const cone = MeshBuilder.CreateCylinder('volc' + i, { height: h, diameterTop: r * 0.32, diameterBottom: r * 2, tessellation: 11, subdivisions: 4 }, s);
-      cone.convertToFlatShadedMesh();
-      const top = Color3.Lerp(hex('#3a1e4e'), fog, 0.25 + i * 0.08), bot = Color3.Lerp(hex('#1e0e28'), fog, 0.35);
-      paint(cone, Color3.Lerp(bot, top, 0.6), 0.55);
-      cone.material = vmat; cone.position.set(x, h / 2 - 22, z); cone.isPickable = false;
-      const crater = MeshBuilder.CreateDisc('crater' + i, { radius: r * 0.15, tessellation: 12 }, s);
-      crater.rotation.x = Math.PI / 2; crater.position.set(x, h - 22 + 0.3, z); crater.material = craterMat; crater.isPickable = false;
-      // glowing lava streaks down the side
-      for (let k = 0; k < 2; k++) {
-        const a = -Math.PI / 2 + (k - 0.5) * 0.7 + i;
-        const streak = MeshBuilder.CreateBox('streak', { width: r * 0.08, height: h * 0.8, depth: 0.5 }, s);
-        const rr = r * 0.55;
-        streak.position.set(x + Math.cos(a) * rr, h * 0.45 - 22, z + Math.sin(a) * rr);
-        streak.rotation.y = -a + Math.PI / 2; streak.rotation.z = 0;
-        streak.lookAt(new Vector3(x, h - 22, z)); streak.rotate(new Vector3(1, 0, 0), Math.PI / 2 - Math.atan2(h, r * 0.85));
-        streak.material = craterMat; streak.isPickable = false;
-        this._track(streak);
-      }
-      this._track(cone); this._track(crater);
-      this.volcanoes.push({ x, y: h - 22, z, r });
-    });
-    // distant floating islands (with fog)
-    this.farIslands = [];
-    for (let i = 0; i < 14; i++) {
-      const side = i % 2 ? 1 : -1;
-      const z = -20 + i * 14 + hash(i * 7) * 20;
-      const x = side * (34 + hash(i * 3) * 50);
-      const y = -2 + hash(i * 5) * 18;
-      const w = 4 + hash(i) * 7;
-      const cap = roundedBox('farCap', s, w, 0.9, w * 0.9, 0.35, { top: hex(TOP.static), side: hex('#2fb986'), bottom: hex('#f2d3a2') }, { seg: 2, seed: i });
-      const rock = rockUnderside('farRock', s, w * 0.95, w * 0.85, 3 + w * 0.6, i * 1.7, hex('#f2d3a2'), hex('#4a2e5c'));
-      rock.position.y = -0.3;
-      const m = merge([cap, rock]);
-      m.material = this.S.vc; m.position.set(x, y, z); m.isPickable = false;
-      m.rotation.y = hash(i * 9) * 6;
-      this.farIslands.push({ m, y, ph: hash(i * 13) * 6 });
-      this._track(m);
-    }
-  }
-
-  // ---------- platforms ----------
+  // ------------------------------------------------------------ platforms
   _platforms() {
-    const s = this.scene, S = this.S;
-    const L = this.level;
-    this.course.solids.forEach((sd, idx) => {
-      if (sd.isPusher) return;
-      const p = sd.p;
-      const type = p.elevator ? 'elevator' : p.slider ? 'slider' : p.type;
-      const node = new TransformNode('plat' + idx, s);
-      node.parent = this.root;
+    const P = this.level.platforms, pal = this.theme.stone;
+    const ch = this.chapter;
+    const stoneGeo = ch === 3 ? this.staticTemple : this.static;
+    const bot = this.level.lavaStart - 3;
+    const all = P.concat(this.level.extras || []);
+    all.forEach((p, i) => {
+      const sd = i < P.length ? this.course.solids[i] : null;
+      const top = p.y + p.h / 2;
+      const k = KIND(p);
+      const seed = Math.floor(p.seed * 1e6) + i * 13;
+      const v = { node: null, mesh: null, extra: [] };
+      this.vis[i] = v;
+      if (['static', 'start', 'checkpoint', 'spinner', 'pusher', 'bounce', 'finish'].includes(k) || (p.extra && !sd)) {
+        // fixed ground: basalt column stack rising from the lava (merged into the level mesh)
+        const R = k === 'start' || k === 'finish' ? 0.62 : undefined;
+        if (ch === 3 && (k === 'static' || k === 'checkpoint') && hash(seed) < 0.55) {
+          // temple floor slab on a basalt foundation
+          chamferBox(this.staticTemple, p.x, top, p.z, p.w, 0.55, p.d, 0.08, { top: tint(pal.top, 1.05), edge: pal.edge, side: pal.side, low: pal.low });
+          basaltStack(this.static, p.x, top - 0.55, p.z, p.w * 0.9, p.d * 0.9, bot, seed, THEMES[0].stone, { R: 0.6, skirt: false });
+        } else basaltStack(stoneGeo, p.x, top, p.z, p.w, p.d, bot, seed, ch === 3 ? THEMES[2].stone : pal, { R });
+        if (k === 'bounce') this._vent(p, top, i);
+        if (k === 'spinner') this._sweeper(p, sd, v, top);
+        if (k === 'pusher') this._ram(p, sd, top);
+        if (k === 'checkpoint') this._waystone(p, sd, top);
+        if (k === 'finish') this._shrine(p, top);
+        if (k === 'start' && this.level.num === 1) this._wreck(p, top);
+        return;
+      }
+      // moving / falling pieces get their own node
+      const node = new TransformNode('plat' + i, this.scene); node.parent = this.root;
       node.position.set(p.x, p.y, p.z);
-      const parts = [];
-      const topC = hex(TOP[type] || TOP.static);
-      const sideC = hex(SIDE[type] || '#f2d3a2');
-      const capTop = topC, capSide = topC.scale(0.78);
-      const bodyH = p.h;
-      // body (sand) + frosting cap (coloured, slightly overhanging)
-      const body = roundedBox('body', s, p.w, bodyH, p.d, 0.32, { top: sideC, side: sideC, bottom: hex('#c99a7a') }, { seed: idx + 1, ao: 0.3, uvScale: 2.5 });
-      parts.push(body);
-      const capH = 0.42;
-      const cap = roundedBox('cap', s, p.w + 0.2, capH, p.d + 0.2, 0.19, { top: capTop, side: capSide, bottom: capSide.scale(0.8) }, { seed: idx + 5, ao: 0.15, topLip: 0.12, uvScale: 2.2 });
-      cap.position.y = bodyH / 2 - capH / 2 + 0.06;
-      parts.push(cap);
-      // rock underside
-      const big = ['start', 'static', 'checkpoint', 'finish', 'spinner', 'pusher', 'bounce'].includes(type);
-      const depth = big ? Math.min(7, 1.6 + (p.w + p.d) * 0.36) : 1.3;
-      const rock = rockUnderside('rock', s, p.w * 0.94, p.d * 0.94, depth, p.seed * 10 + idx, hex('#e8c08f'), hex('#3a2250'));
-      rock.position.y = -bodyH / 2 + 0.1;
-      parts.push(rock);
-      // grass tufts / pebbles on the cap edges of solid ground
-      if (big && type !== 'bounce') {
-        const tuftC = topC.scale(0.85);
-        const n = Math.floor(3 + (p.w + p.d) * 0.4);
-        for (let k = 0; k < n; k++) {
-          const a = hash(idx * 31 + k) * Math.PI * 2;
-          const ex = Math.cos(a) * (p.w / 2 - 0.25), ez = Math.sin(a) * (p.d / 2 - 0.25);
-          const cx = Math.max(-p.w / 2 + 0.25, Math.min(p.w / 2 - 0.25, ex)), cz = Math.max(-p.d / 2 + 0.25, Math.min(p.d / 2 - 0.25, ez));
-          if (hash(idx + k * 3) > 0.4) {
-            const bush = boulder('bush', s, 0.2 + hash(k + idx * 2) * 0.12, idx * 11 + k, topC.scale(1.12), topC.scale(0.7));
-            bush.scaling.y = 0.75;
-            bush.position.set(cx, bodyH / 2 + 0.16, cz); bush.bakeCurrentTransformIntoVertices(); parts.push(bush);
-          } else {
-            const peb = boulder('peb', s, 0.12 + hash(k + idx) * 0.1, idx * 7 + k, hex('#fff4e0'), hex('#c9a07a'));
-            peb.position.set(cx, bodyH / 2 + 0.12, cz); parts.push(peb);
-          }
-        }
+      v.node = node;
+      const g = new Geo();
+      let mat;
+      if (k === 'collapse') {
+        slab(g, blobOutline(p.w, p.d, 9, 0.12, seed), p.h / 2, p.h, { top: [1, 1, 1], edge: [0.8, 0.8, 0.8], side: [0.55, 0.5, 0.5], low: [0.35, 0.3, 0.3] }, { under: 1.6, seed, taper: 0.7 });
+        mat = this.L.crust;
+      } else if (k === 'sink') {
+        slab(g, blobOutline(p.w, p.d, 14, 0.18, seed), p.h / 2, p.h * 0.8, { top: [1, 1, 1], edge: [0.92, 0.9, 0.88], side: [0.75, 0.72, 0.7], low: [0.5, 0.48, 0.46] }, { bevel: 0.1, taper: 0.8, seed });
+        mat = this.L.pumice;
+      } else {
+        // rune stone: carved block with a darker underside band; drifts on temple magic
+        chamferBox(g, 0, p.h / 2, 0, p.w, p.h * 0.7, p.d, 0.12, { top: [1, 1, 1], edge: [0.95, 0.93, 0.9], side: [0.85, 0.82, 0.78], low: [0.5, 0.45, 0.42] });
+        slab(g, blobOutline(p.w * 0.8, p.d * 0.8, 8, 0.1, seed), p.h / 2 - p.h * 0.7, p.h * 0.5, { top: [0.5, 0.45, 0.42], edge: [0.5, 0.45, 0.42], side: [0.45, 0.4, 0.37], low: [0.3, 0.27, 0.25] }, { under: 0.9, seed, taper: 0.6 });
+        mat = this.L.rune;
+        const glow = MeshBuilder.CreateGround('runeGlow' + i, { width: p.w * 1.5, height: p.d * 1.5 }, this.scene);
+        glow.material = this.L.runeGlowAdd; glow.parent = node; glow.position.y = -p.h * 0.8; glow.isPickable = false;
+        this._track(glow); v.extra.push(glow);
       }
-      // hanging boulders on big rocks
-      if (big && depth > 3) {
-        for (let k = 0; k < 2; k++) {
-          const b = boulder('hang', s, 0.35 + hash(idx + k) * 0.3, idx * 3 + k, hex('#e8c08f'), hex('#4a2e5c'));
-          const a = hash(idx * 5 + k) * Math.PI * 2;
-          b.position.set(Math.cos(a) * p.w * 0.3, -bodyH / 2 - depth * 0.35, Math.sin(a) * p.d * 0.3);
-          parts.push(b);
-        }
-      }
-      const merged = merge(parts);
-      merged.material = S.vc; merged.parent = node; merged.isPickable = false;
-      merged.receiveShadows = true;
-      this._caster(merged);
-      const v = { node, mesh: merged, type, extra: [] };
-      // glowing crystals poking out of the rock (static scenery islands)
-      if (big && depth > 2.5) {
-        for (let k = 0; k < 2; k++) {
-          const c = S.crystalSrc.createInstance('cry');
-          const a = hash(idx * 17 + k) * Math.PI * 2;
-          c.parent = node; c.position.set(Math.cos(a) * p.w * 0.36, -bodyH / 2 - 0.4 - hash(k + idx) * depth * 0.3, Math.sin(a) * p.d * 0.36);
-          c.rotation.set(Math.cos(a) * 1.9, 0, Math.sin(a) * 1.9 + Math.PI);
-          const sc = 0.5 + hash(idx + k * 9) * 0.6; c.scaling.set(sc, sc, sc);
-          c.isPickable = false;
-        }
-      }
-      const top = bodyH / 2 + 0.06;
-      if (type === 'collapse') {
-        const crack = MeshBuilder.CreateGround('crack', { width: p.w * 0.9, height: p.d * 0.9 }, s);
-        crack.material = S.crack; crack.parent = node; crack.position.y = top + 0.012; crack.isPickable = false;
-        crack.rotation.y = p.seed * 6;
-        this._track(crack);
-      }
-      if (type === 'sink') {
-        const crack = MeshBuilder.CreateGround('sinkMark', { width: p.w * 0.8, height: p.d * 0.8 }, s);
-        crack.material = S.crack; crack.parent = node; crack.position.y = top + 0.012; crack.isPickable = false; crack.rotation.y = p.seed * 6 + 1;
-        this._track(crack);
-      }
-      if (type === 'moving' || type === 'elevator' || type === 'slider') {
-        const th = MeshBuilder.CreateCylinder('thr', { height: 0.5, diameterTop: 0.9, diameterBottom: 0.2, tessellation: 12 }, s);
-        th.material = type === 'elevator' ? S.crystalBlue : S.thruster; th.parent = node; th.position.y = -bodyH / 2 - 1.3; th.isPickable = false;
-        v.extra.push(th);
-        this._track(th);
-      }
-      if (type === 'bounce') this._buildBounce(node, p, v, top);
-      if (type === 'spinner') this._buildSpinner(node, p, sd, v, top);
-      if (type === 'checkpoint') this._buildCheckpoint(node, p, sd, v, top);
-      if (type === 'finish') this._buildFinish(node, p, v, top);
-      if (type === 'start') this._buildStart(node, p, top);
-      if (type === 'static' || type === 'start' || type === 'checkpoint' || type === 'finish' || type === 'spinner' || type === 'pusher') {
-        node.computeWorldMatrix(true);
-        merged.freezeWorldMatrix();
-      }
-      this.vis[idx] = v;
-      this._track(node);
+      const mesh = g.toMesh('platMesh' + i, this.scene);
+      mesh.material = mat; mesh.parent = node; mesh.receiveShadows = true;
+      this._track(mesh); this._track(node);
+      v.mesh = mesh;
+      this._caster(mesh);
     });
-    // pushers
+    // pushers are separate solids appended after the platforms
     for (const ps of this.course.pushers) {
-      const b = roundedBox('pusher', s, ps.hx * 2, ps.hy * 2, ps.hz * 2, 0.22, { top: Color3.White(), side: Color3.White(), bottom: hex('#bbaacc') }, { seed: 3, ao: 0.25, uvScale: ps.hy * 2.05, jitter: 0 });
-      // UVs: map the face texture onto the sides (planar uv already spans one face)
-      b.material = S.pusher; b.isPickable = false; b.parent = this.root;
-      b.receiveShadows = true;
-      this._caster(b);
-      ps.mesh = this._track(b);
+      const g = new Geo();
+      chamferBox(g, 0, ps.hy, 0, ps.hx * 2, ps.hy * 2, ps.hz * 2, 0.1, { top: [0.9, 0.85, 0.78], edge: [1, 0.95, 0.88], side: [0.75, 0.7, 0.64], low: [0.45, 0.4, 0.36] });
+      // carved face on both travel sides: brow + eyes + mouth slabs
+      for (const sx of [-1, 1]) {
+        const f = g.count;
+        chamferBox(g, 0, ps.hy * 1.55, 0, 0.12, 0.18, ps.hz * 1.7, 0.03, { top: [0.6, 0.55, 0.5], edge: [0.7, 0.65, 0.6], side: [0.55, 0.5, 0.45], low: [0.4, 0.35, 0.3] });
+        chamferBox(g, 0, ps.hy * 0.8, 0, 0.1, 0.12, ps.hz * 1.2, 0.03, { top: [0.25, 0.2, 0.18], edge: [0.3, 0.25, 0.22], side: [0.2, 0.16, 0.14], low: [0.15, 0.12, 0.1] });
+        g.transform(f, { x: sx * ps.hx });
+      }
+      const m = g.toMesh('ram', this.scene);
+      m.material = this.L.temple; m.receiveShadows = true; m.parent = this.root;
+      m.position.set(ps.x, ps.y - ps.hy, ps.z);
+      ps.mesh = { position: { set: (x, y, z) => m.position.set(x, y - ps.hy, z) } };
+      this._track(m); this._caster(m);
+      // bronze track groove on the island under it
+      const owner = ps.owner.p;
+      chamferBox(this.static, owner.x, owner.y + owner.h / 2 + 0.02, ps.z, owner.w * 0.94, 0.05, 0.36, 0.01, { top: [0.12, 0.1, 0.09], edge: [0.2, 0.17, 0.15], side: [0.1, 0.08, 0.07], low: [0.1, 0.08, 0.07] });
     }
   }
 
-  _buildStart(node, p, top) {
-    const S = this.S, s = this.scene;
-    const pad = MeshBuilder.CreateGround('startPad', { width: 3, height: 1.2 }, s);
-    pad.material = S.checkerMat; pad.parent = node; pad.position.set(0, top + 0.015, -0.2); pad.isPickable = false;
-    this._track(pad);
+  _vent(p, top, i) {
+    // steam vent: sulphur crust ring around a dark throat; steam puffs; launch burst on use
+    const g = new Geo();
+    lathe(g, [[0.25, 0.02], [0.55, 0.16], [0.95, 0.08], [1.15, -0.02]], 14, [[0.95, 0.85, 0.35], [0.9, 0.8, 0.3], [0.7, 0.6, 0.25], [0.4, 0.35, 0.2]], { x: p.x, y: top, z: p.z, jitter: 0.12, seed: i });
+    const m = this._mesh(g, 'vent' + i, this.L.sulphur, { freeze: true });
+    m.material = this.L.basalt; // basalt material with yellow vertex tint
+    const hole = MeshBuilder.CreateDisc('ventHole' + i, { radius: 0.3, tessellation: 12 }, this.scene);
+    hole.rotation.x = Math.PI / 2; hole.position.set(p.x, top + 0.035, p.z); hole.material = this.L.dark; hole.parent = this.root; hole.isPickable = false;
+    this._track(hole);
+    const ps = new ParticleSystem('steam' + i, 40, this.scene);
+    ps.particleTexture = this.L.T.smoke; ps.emitter = v3(p.x, top + 0.1, p.z);
+    ps.minEmitBox = v3(-0.2, 0, -0.2); ps.maxEmitBox = v3(0.2, 0, 0.2);
+    ps.color1 = new Color4(0.95, 0.92, 0.85, 0.35); ps.color2 = new Color4(0.85, 0.82, 0.75, 0.25); ps.colorDead = new Color4(0.7, 0.65, 0.6, 0);
+    ps.minSize = 0.5; ps.maxSize = 1.1; ps.minLifeTime = 0.9; ps.maxLifeTime = 1.6;
+    ps.direction1 = v3(-0.2, 1, -0.2); ps.direction2 = v3(0.2, 1, 0.2); ps.minEmitPower = 1.2; ps.maxEmitPower = 2.4;
+    ps.emitRate = 9; ps.blendMode = ParticleSystem.BLENDMODE_STANDARD; ps.gravity = v3(0, 0.6, 0);
+    ps.addSizeGradient(0, 0.5); ps.addSizeGradient(1, 1.8);
+    ps.start();
+    this._track(ps);
+    (this.vents = this.vents || []).push({ i, ps, x: p.x, y: top, z: p.z });
   }
 
-  _buildBounce(node, p, v, top) {
-    const s = this.scene, S = this.S;
-    const piv = new TransformNode('bouncePiv', s); piv.parent = node; piv.position.y = top;
-    const stem = MeshBuilder.CreateCylinder('bStem', { height: 0.35, diameter: p.w * 0.5, tessellation: 18 }, s);
-    stem.material = S.pole; stem.parent = piv; stem.position.y = 0.12;
-    const capM = MeshBuilder.CreateSphere('bCap', { diameter: 1, segments: 18, slice: 0.5 }, s);
-    capM.scaling.set(p.w * 0.9, 0.55, p.d * 0.9); capM.material = S.bounce; capM.parent = piv; capM.position.y = 0.22;
-    for (const m of [stem, capM]) { m.isPickable = false; this._caster(m); this._track(m); }
-    v.bouncePiv = piv;
+  _sweeper(p, sd, v, top) {
+    // carved pillar in the middle, bronze beam(s) with a hot leading edge (telegraph)
+    lathe(this.staticTemple.count >= 0 ? this.staticTemple : this.static, [[0.42, 1.25], [0.5, 1.12], [0.38, 1.0], [0.36, 0.15], [0.55, 0.05], [0.62, 0]], 10, [[0.9, 0.85, 0.78], [0.8, 0.75, 0.68], [0.7, 0.66, 0.6], [0.62, 0.58, 0.52], [0.55, 0.5, 0.45], [0.4, 0.36, 0.33]], { x: p.x, y: top, z: p.z });
+    const piv = new TransformNode('spinPiv', this.scene); piv.parent = this.root; piv.position.set(p.x, top, p.z);
+    const bars = this.course.spinners.filter((s) => s.solid === sd);
+    for (const bar of bars) {
+      const arm = new TransformNode('arm', this.scene); arm.parent = piv; arm.rotation.y = bar.angle - (bars[0].angle);
+      const g = new Geo();
+      const len = bar.len, y = (bar.y0 + bar.y1) / 2;
+      beam(g, [-len, y - 0.15, 0], [len, y - 0.15, 0], 0.3, 0.3, [0.95, 0.8, 0.6]);
+      const m = g.toMesh('sweeper', this.scene); m.material = this.L.bronze; m.parent = arm; this._track(m); this._caster(m);
+      // hot leading edges: thin emissive strips on the side that sweeps forward
+      const eg = new Geo();
+      const dir = -(Math.sign(bar.speed) || 1); // the +x half sweeps towards local -z when the angle grows
+      beam(eg, [0.4, y - 0.08, dir * 0.155], [len, y - 0.08, dir * 0.155], 0.035, 0.16, [1, 1, 1]);
+      beam(eg, [-len, y - 0.08, -dir * 0.155], [-0.4, y - 0.08, -dir * 0.155], 0.035, 0.16, [1, 1, 1]);
+      const e = eg.toMesh('sweepEdge', this.scene); e.material = this.L.ember; e.parent = arm; this._track(e);
+      this._track(arm);
+    }
+    v.spinPivot = piv; v.spinner = bars[0];
     this._track(piv);
   }
 
-  _buildSpinner(node, p, sd, v, top) {
-    const s = this.scene, S = this.S;
-    const sp = this.course.spinners.find((x) => x.solid === sd);
-    const hub = MeshBuilder.CreateCylinder('hub', { height: 1.3, diameterTop: 0.8, diameterBottom: 1.2, tessellation: 14 }, s);
-    hub.material = S.stone; hub.parent = node; hub.position.y = top + 0.6; hub.isPickable = false;
-    const pivot = new TransformNode('spinPivot', s);
-    pivot.parent = node; pivot.position.y = top + (sp.y0 + sp.y1) / 2;
-    const bar = MeshBuilder.CreateCapsule('bar', { height: sp.len * 2, radius: sp.ht + 0.02, tessellation: 12, subdivisions: 2 }, s);
-    bar.rotation.z = Math.PI / 2; bar.material = S.bar; bar.parent = pivot; bar.isPickable = false;
-    const cap = MeshBuilder.CreateSphere('hubCap', { diameter: 0.9, segments: 12 }, s);
-    cap.material = S.bar; cap.parent = pivot; cap.isPickable = false;
-    const parts = [hub, bar, cap];
-    if ((p.spin.bars || 1) > 1) {
-      // twin blades: a second bar at 90 degrees (physics adds a matching spinner at angle + PI/2)
-      const bar2 = MeshBuilder.CreateCapsule('bar2', { height: sp.len * 2, radius: sp.ht + 0.02, tessellation: 12, subdivisions: 2 }, s);
-      bar2.rotation.set(Math.PI / 2, 0, 0); bar2.material = S.bar; bar2.parent = pivot; bar2.isPickable = false;
-      parts.push(bar2);
+  _ram(p, sd, top) { void p; void sd; void top; /* the ram block itself is built with the pushers */ }
+
+  _waystone(p, sd, top) {
+    // carved stele with a brazier bowl; ignites when reached
+    const x = p.x + p.w / 2 - 0.9, z = p.z + p.d / 2 - 0.9;
+    chamferBox(this.staticTemple, x, top + 1.7, z, 0.55, 1.7, 0.55, 0.06, { top: [0.85, 0.8, 0.72], edge: [0.95, 0.9, 0.82], side: [0.7, 0.65, 0.58], low: [0.45, 0.4, 0.36] });
+    const bowl = new Geo();
+    lathe(bowl, [[0.08, 2.05], [0.42, 2.0], [0.48, 1.9], [0.3, 1.72], [0.12, 1.7]], 12, [0.9, 0.75, 0.55], { x, y: top, z });
+    const bm = this._mesh(bowl, 'brazier', this.L.bronze);
+    void bm;
+    const fl = this._flame(x, top + 2.0, z, 0.55, false);
+    sd.checkpoint.flame = fl;
+    sd.checkpoint.at = v3(x, top + 2.0, z);
+  }
+
+  // flame: two crossed emissive cones flickering + a glow sprite; `lit` decides if it starts burning
+  _flame(x, y, z, size, lit) {
+    const node = new TransformNode('flame', this.scene); node.parent = this.root; node.position.set(x, y, z);
+    const g = new Geo();
+    lathe(g, [[0, 1.0], [0.18, 0.62], [0.32, 0.28], [0.3, 0.08], [0.0, 0]], 8, [1, 1, 1]);
+    const outer = g.toMesh('flameOuter', this.scene); outer.material = this.L.flame; outer.parent = node; outer.scaling.setAll(size);
+    const inner = outer.clone('flameInner'); inner.material = this.L.flameCore; inner.scaling.setAll(size * 0.55); inner.parent = node;
+    const glow = MeshBuilder.CreatePlane('flameGlow', { size: size * 4 }, this.scene);
+    glow.billboardMode = Mesh.BILLBOARDMODE_ALL; glow.material = this.L.glowAdd; glow.parent = node; glow.position.y = size * 0.4;
+    for (const m of [outer, inner, glow]) { m.isPickable = false; this._track(m); }
+    this._track(node);
+    const f = { node, outer, inner, glow, size, lit, k: lit ? 1 : 0, seed: Math.random() * 10 };
+    node.setEnabled(lit);
+    this.flames.push(f);
+    return f;
+  }
+
+  _shrine(p, top) {
+    const ch = this.chapter, x = p.x, z = p.z + 1.6;
+    const T = this.staticTemple, B = this.static;
+    if (this.level.num === 30) { this.beacon = this._flame(x, top + 0.3, z + 3.5, 0.01, false); return; } // the balloon stands here
+    if (ch === 1) {
+      // beacon cairn: stacked stones, bronze bowl on top
+      const r = rng(p.seed * 1e5);
+      let y = top;
+      for (let k = 0; k < 4; k++) { const w = 1.6 - k * 0.28; const h = 0.45 + r() * 0.15; chamferBox(B, x + (r() - 0.5) * 0.15, y + h, z + (r() - 0.5) * 0.15, w, h, w * 0.9, 0.1, THEMES[0].stone); y += h; }
+      const bowl = new Geo();
+      lathe(bowl, [[0.1, 0.55], [0.85, 0.5], [0.92, 0.38], [0.55, 0.05], [0.2, 0]], 14, [0.9, 0.75, 0.55], { x, y, z });
+      this._mesh(bowl, 'beaconBowl', this.L.bronze);
+      this.beacon = this._flame(x, y + 0.5, z, 1.3, false);
+      this.beaconAt = v3(x, y + 0.5, z);
+    } else if (ch === 2) {
+      // canyon gate: two obsidian pillars, a lintel and a hanging brazier
+      for (const sx of [-1, 1]) hexColumn(this.staticObs, x + sx * 3.2, z + 1, 0.75, top + 6.5, top - 0.5, 77 + sx, { top: [0.4, 0.4, 0.42], edge: [0.6, 0.6, 0.62], side: [0.22, 0.22, 0.24], low: [0.12, 0.12, 0.13] });
+      chamferBox(this.staticObs, x, top + 7.2, z + 1, 8.4, 0.8, 1.3, 0.1, { top: [0.4, 0.4, 0.42], edge: [0.6, 0.6, 0.62], side: [0.25, 0.25, 0.27], low: [0.15, 0.15, 0.16] });
+      for (const sx of [-0.35, 0.35]) beam(B, [x + sx, top + 6.4, z + 1], [x + sx * 0.4, top + 3.9, z + 1], 0.05, 0.05, [0.3, 0.25, 0.2]);
+      const bowl = new Geo();
+      lathe(bowl, [[0.1, 0.45], [0.7, 0.42], [0.75, 0.3], [0.4, 0.02], [0.1, 0]], 12, [0.9, 0.75, 0.55], { x, y: top + 3.4, z: z + 1 });
+      this._mesh(bowl, 'gateBowl', this.L.bronze);
+      this.beacon = this._flame(x, top + 3.85, z + 1, 1.1, false);
+      this.beaconAt = v3(x, top + 3.85, z + 1);
+    } else {
+      // temple altar: three steps, two guardian statues, a fire altar
+      for (let k = 0; k < 3; k++) chamferBox(T, x, top + 0.3 * (k + 1), z + 1 + k * 0.5, 5.2 - k * 1.2, 0.3, 3.2 - k * 0.6, 0.04, THEMES[2].stone);
+      for (const sx of [-1, 1]) this._guardian(T, x + sx * 3.3, top, z + 1.6, 0.55, sx);
+      const bowl = new Geo();
+      lathe(bowl, [[0.1, 0.6], [0.75, 0.56], [0.8, 0.45], [0.45, 0.1], [0.3, 0]], 14, [0.9, 0.75, 0.55], { x, y: top + 0.9, z: z + 1.9 });
+      this._mesh(bowl, 'altarBowl', this.L.bronze);
+      this.beacon = this._flame(x, top + 1.45, z + 1.9, 1.2, false);
+      this.beaconAt = v3(x, top + 1.45, z + 1.9);
     }
-    for (const m of parts) { this._caster(m); this._track(m); }
-    v.spinPivot = pivot; v.spinner = sp;
-    this._track(pivot);
   }
 
-  _buildCheckpoint(node, p, sd, v, top) {
-    const s = this.scene, S = this.S;
-    const ring = MeshBuilder.CreateTorus('cpRing', { diameter: 3.2, thickness: 0.18, tessellation: 32 }, s);
-    ring.material = S.ring; ring.parent = node; ring.position.y = top + 0.06; ring.isPickable = false;
-    const pole = MeshBuilder.CreateCylinder('cpPole', { height: 3.6, diameter: 0.16, tessellation: 8 }, s);
-    pole.material = S.pole; pole.parent = node; pole.position.set(p.w / 2 - 0.6, top + 1.8, p.d / 2 - 0.6); pole.isPickable = false;
-    const knob = MeshBuilder.CreateSphere('cpKnob', { diameter: 0.34, segments: 8 }, s);
-    knob.material = S.trophy; knob.parent = pole; knob.position.y = 1.85;
-    const flag = MeshBuilder.CreatePlane('cpFlag', { width: 1.5, height: 1.0 }, s);
-    const flagPiv = new TransformNode('flagPiv', s); flagPiv.parent = pole; flagPiv.position.y = 1.25;
-    flag.material = S.flag; flag.parent = flagPiv; flag.position.x = -0.78; flag.isPickable = false;
-    const beam = MeshBuilder.CreateCylinder('cpBeam', { height: 14, diameterTop: 2.6, diameterBottom: 3.0, tessellation: 20, cap: Mesh.NO_CAP }, s);
-    beam.material = S.beam; beam.parent = node; beam.position.y = top + 7; beam.isPickable = false; beam.setEnabled(false);
-    for (const m of [ring, pole, knob, flag, beam, flagPiv]) this._track(m);
-    this._caster(pole); this._caster(flag);
-    const cp = sd.checkpoint;
-    cp.ring = ring; cp.flag = flag; cp.flagPiv = flagPiv; cp.beam = beam;
+  // stylised guardian statue (seated figure with a crowned head), size s (1 = ~5 m tall)
+  _guardian(g, x, y, z, s, facing = 1) {
+    const from = g.count;
+    const P = THEMES[2].stone;
+    chamferBox(g, 0, 1.2, 0, 2.2, 1.2, 1.8, 0.12, P); // plinth
+    chamferBox(g, 0, 3.6, 0.1, 1.7, 2.4, 1.3, 0.2, P); // body
+    chamferBox(g, 0, 4.9, 0.15, 1.15, 1.3, 1.05, 0.18, P); // head
+    chamferBox(g, 0, 5.6, 0.15, 1.45, 0.7, 1.2, 0.1, { ...P, top: tint(P.top, 1.1) }); // crown
+    chamferBox(g, 0, 4.45, 0.75, 0.22, 0.5, 0.25, 0.06, P); // nose
+    chamferBox(g, 0, 4.85, 0.7, 0.9, 0.14, 0.18, 0.04, { ...P, side: tint(P.side, 0.6) }); // brow
+    for (const sx of [-0.55, 0.55]) chamferBox(g, sx, 2.6, 0.75, 0.42, 1.2, 0.5, 0.08, P); // fists on knees
+    g.transform(from, { x, y, z, s, ry: facing > 0 ? -0.35 : 0.35 });
   }
 
-  _buildFinish(node, p, v, top) {
-    const s = this.scene, S = this.S;
-    const carpet = MeshBuilder.CreateGround('carpet', { width: 4.4, height: 2.2 }, s);
-    carpet.material = S.checkerMat; carpet.parent = node; carpet.position.set(0, top + 0.015, -p.d / 2 + 1.9); carpet.isPickable = false;
-    // golden arch
-    const arch = MeshBuilder.CreateTorus('arch', { diameter: 6.4, thickness: 0.55, tessellation: 40 }, s);
-    arch.rotation.x = Math.PI / 2; arch.material = S.trophy; arch.parent = node; arch.position.set(0, top, -p.d / 2 + 1.9); arch.isPickable = false;
-    const banner = MeshBuilder.CreatePlane('finBanner', { width: 3.6, height: 0.9 }, s);
-    const bt = new DynamicTexture('finTex', { width: 512, height: 128 }, s, true);
-    const c = bt.getContext();
-    c.fillStyle = '#ff6b1f'; c.fillRect(0, 0, 512, 128);
-    c.fillStyle = '#fff4e0'; c.font = '900 84px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineWidth = 10; c.strokeStyle = '#2a1745'; c.strokeText('ESCAPE!', 256, 68); c.fillText('ESCAPE!', 256, 68);
-    bt.update();
-    const bm = new StandardMaterial('finBannerMat', s); bm.diffuseTexture = bt; bm.emissiveColor = new Color3(0.25, 0.15, 0.1); bm.backFaceCulling = false;
-    banner.material = bm; banner.parent = node; banner.position.set(0, top + 3.1, -p.d / 2 + 1.6); banner.rotation.y = Math.PI; banner.isPickable = false;
-    bm.backFaceCulling = true;
-    const banner2 = banner.clone('finBanner2'); banner2.rotation.y = 0; banner2.position.z += 0.02; this._track(banner2);
-    this._track(bt); this._track(bm);
-    // trophy on a pedestal
-    const trophy = new TransformNode('trophy', s);
-    trophy.parent = node; trophy.position.set(0, top, 1.6);
-    const ped = roundedBox('ped', s, 1.8, 0.7, 1.8, 0.2, { top: hex('#fff4e0'), side: hex('#e8c08f'), bottom: hex('#8a5a6a') }, { seed: 9 });
-    ped.material = S.vc; ped.parent = trophy; ped.position.y = 0.35;
-    const lath = MeshBuilder.CreateLathe('cup', {
-      shape: [new Vector3(0.55, 0, 0), new Vector3(0.5, 0.12, 0), new Vector3(0.14, 0.25, 0), new Vector3(0.12, 0.8, 0), new Vector3(0.3, 0.95, 0), new Vector3(0.72, 1.25, 0), new Vector3(0.82, 2.0, 0), new Vector3(0.7, 2.0, 0), new Vector3(0, 1.4, 0)],
-      tessellation: 28,
-    }, s);
-    lath.material = S.trophy; lath.parent = trophy; lath.position.y = 0.7;
-    const hL = MeshBuilder.CreateTorus('hL', { diameter: 0.7, thickness: 0.13, tessellation: 16 }, s);
-    hL.rotation.z = Math.PI / 2; hL.material = S.trophy; hL.parent = trophy; hL.position.set(-0.85, 2.25, 0);
-    const hR = hL.clone('hR'); hR.parent = trophy; hR.position.x = 0.85;
-    const star = MeshBuilder.CreatePolyhedron('tStar', { type: 1, size: 0.28 }, s);
-    star.material = S.trophy; star.parent = trophy; star.position.y = 3.0;
-    for (const m of [carpet, arch, banner, ped, lath, hL, hR, star]) { m.isPickable = false; this._track(m); this._caster(m); }
-    // flag poles with pennants at the corners
-    const corners = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
-    corners.forEach(([sx, sz], k) => {
-      const pole = MeshBuilder.CreateCylinder('fPole', { height: 3, diameter: 0.12, tessellation: 6 }, s);
-      pole.material = S.pole; pole.parent = node; pole.position.set(sx * (p.w / 2 - 0.7), top + 1.5, sz * (p.d / 2 - 0.7));
-      const pen = MeshBuilder.CreateCylinder('pen', { height: 1.0, diameterTop: 0, diameterBottom: 0.6, tessellation: 3 }, s);
-      pen.rotation.z = Math.PI / 2; pen.scaling.z = 0.1;
-      pen.material = k % 2 ? S.ring : S.flagOn; pen.parent = pole; pen.position.set(-0.5, 1.2, 0);
-      for (const m of [pole, pen]) { m.isPickable = false; this._track(m); }
-    });
-    this.trophy = trophy; this.trophyStar = star;
-    this._track(trophy);
+  _wreck(p, top) {
+    // what is left of the camp at the start of the climb: a collapsed ridge tent (canvas slumped over
+    // one standing pole), two supply crates and a fallen pole
+    const B = this.static;
+    const canvas = [0.42, 0.36, 0.29], canvasLo = [0.3, 0.25, 0.2];
+    const tx = p.x + 1.9, tz = p.z - 2.3;
+    const A = [tx - 1.1, top + 0.05, tz - 0.8], Bq = [tx + 1.0, top + 0.05, tz - 0.9], C = [tx + 1.15, top + 0.05, tz + 0.75], D = [tx - 1.0, top + 0.05, tz + 0.85];
+    const ridge0 = [tx - 0.7, top + 0.55, tz - 0.05], ridge1 = [tx + 0.75, top + 1.05, tz + 0.05];
+    B.poly([A, ridge0, ridge1, Bq], [canvasLo, canvas, canvas, canvasLo]);
+    B.poly([C, ridge1, ridge0, D], [canvasLo, canvas, canvas, canvasLo]);
+    B.poly([Bq, ridge1, C], [canvasLo, canvas, canvasLo]);
+    B.poly([D, ridge0, A], [canvasLo, canvas, canvasLo]);
+    beam(B, [tx + 0.75, top, tz + 0.05], [tx + 0.75, top + 1.08, tz + 0.05], 0.05, 0.05, [0.3, 0.24, 0.18]);
+    beam(B, [p.x - 0.6, top + 0.03, p.z - 3.4], [p.x + 0.9, top + 0.06, p.z - 3.0], 0.05, 0.05, [0.3, 0.24, 0.18]);
+    const wood = { top: [0.5, 0.38, 0.26], edge: [0.58, 0.45, 0.31], side: [0.4, 0.3, 0.2], low: [0.26, 0.19, 0.13] };
+    chamferBox(B, p.x - 2.6, top + 0.5, p.z - 2.4, 0.7, 0.5, 0.5, 0.04, wood);
+    chamferBox(B, p.x - 2.05, top + 0.36, p.z - 3.05, 0.5, 0.36, 0.46, 0.04, wood);
   }
 
-  // ---------- pickups ----------
-  _pickups() {
-    const S = this.S;
-    this.level.coins.forEach((c, i) => {
-      const m = S.coin.createInstance('coin' + i);
-      m.position.set(c.x, c.y, c.z); m.isPickable = false; m.scaling.setAll(1.3);
-      this.coins.push({ ...c, mesh: m, taken: false, phase: i * 0.7, cx: c.x, cy: c.y, cz: c.z });
-      this._track(m);
-    });
-    this.level.gems.forEach((g, i) => {
-      const m = S.gemSrc.createInstance('gem' + i);
-      m.position.set(g.x, g.y, g.z); m.isPickable = false; m.scaling.setAll(1.25);
-      this.gems.push({ ...g, mesh: m, taken: false, phase: i * 1.3, cx: g.x, cy: g.y, cz: g.z });
-      this._track(m);
-    });
-    for (const c of this.coins) this._caster(c.mesh);
-  }
-
-  // ---------- ambient particles ----------
-  _ambient() {
-    const s = this.scene, T = this.S.ptex;
-    const hi = this.quality === 'high';
-    const em = new ParticleSystem('embers', hi ? 260 : 90, s);
-    em.particleTexture = T.dot;
-    em.emitter = new Vector3(0, 0, 0);
-    em.minEmitBox = new Vector3(-30, 0, -10); em.maxEmitBox = new Vector3(30, 0, 50);
-    em.color1 = new Color4(1, 0.75, 0.3, 1); em.color2 = new Color4(1, 0.4, 0.1, 1); em.colorDead = new Color4(0.6, 0.1, 0.05, 0);
-    em.minSize = 0.06; em.maxSize = 0.2; em.minLifeTime = 2.5; em.maxLifeTime = 5;
-    em.emitRate = hi ? 60 : 22; em.blendMode = ParticleSystem.BLENDMODE_ADD;
-    em.direction1 = new Vector3(-0.3, 1, -0.3); em.direction2 = new Vector3(0.3, 1.6, 0.3);
-    em.minEmitPower = 0.8; em.maxEmitPower = 2.2; em.gravity = new Vector3(0.2, 0.3, 0);
-    em.start(); this.embers = this._track(em);
-    // lava bubbles popping (little bright puffs at the surface)
-    const bu = new ParticleSystem('bubbles', hi ? 80 : 30, s);
-    bu.particleTexture = T.dot; bu.emitter = new Vector3(0, 0, 0);
-    bu.minEmitBox = new Vector3(-22, 0, -6); bu.maxEmitBox = new Vector3(22, 0, 40);
-    bu.color1 = new Color4(0.9, 0.6, 0.25, 0.6); bu.color2 = new Color4(0.8, 0.3, 0.05, 0.5); bu.colorDead = new Color4(1, 0.2, 0, 0);
-    bu.minSize = 0.3; bu.maxSize = 0.8; bu.minLifeTime = 0.25; bu.maxLifeTime = 0.6;
-    bu.emitRate = hi ? 26 : 10; bu.blendMode = ParticleSystem.BLENDMODE_ADD;
-    bu.direction1 = new Vector3(0, 1, 0); bu.direction2 = new Vector3(0, 2, 0); bu.minEmitPower = 0.3; bu.maxEmitPower = 1;
-    bu.addSizeGradient(0, 0.3); bu.addSizeGradient(0.5, 1); bu.addSizeGradient(1, 1.4);
-    bu.start(); this.bubbles = this._track(bu);
-    // volcano smoke plumes
-    this.smokes = [];
-    if (hi) {
-      for (const v of this.volcanoes.slice(0, 3)) {
-        const sm = new ParticleSystem('smoke', 60, s);
-        sm.particleTexture = T.smoke; sm.emitter = new Vector3(v.x, v.y + 2, v.z);
-        sm.minEmitBox = new Vector3(-v.r * 0.1, 0, -v.r * 0.1); sm.maxEmitBox = new Vector3(v.r * 0.1, 0, v.r * 0.1);
-        const fc = hex(this.biome.fog);
-        sm.color1 = new Color4(fc.r * 0.55, fc.g * 0.45, fc.b * 0.55, 0.55); sm.color2 = new Color4(fc.r * 0.4, fc.g * 0.3, fc.b * 0.4, 0.45); sm.colorDead = new Color4(fc.r, fc.g, fc.b, 0);
-        sm.minSize = v.r * 0.35; sm.maxSize = v.r * 0.6; sm.minLifeTime = 7; sm.maxLifeTime = 11; sm.emitRate = 5;
-        sm.direction1 = new Vector3(0.3, 1, 0); sm.direction2 = new Vector3(0.8, 1.4, 0.2); sm.minEmitPower = 2; sm.maxEmitPower = 4;
-        sm.addSizeGradient(0, 0.5); sm.addSizeGradient(1, 2.2);
-        sm.minAngularSpeed = -0.2; sm.maxAngularSpeed = 0.2;
-        sm.blendMode = ParticleSystem.BLENDMODE_STANDARD;
-        sm.preWarmCycles = 120; sm.preWarmStepOffset = 5;
-        sm.start(); this.smokes.push(this._track(sm));
+  // ------------------------------------------------------------ chapter environments
+  _scenery() {
+    const P = this.level.platforms;
+    const z0 = -40, z1 = P[P.length - 1].z + 70;
+    const bot = this.level.lavaStart - 3;
+    const r = rng(this.level.num * 7717 + 3);
+    const ch = this.chapter;
+    if (ch === 1) {
+      // coastal basalt cliffs on both sides, taller further out; Mount Ember on the horizon; the Sea Gate
+      // stepped basalt headlands on both sides: low near the route, rising into cliffs further out
+      for (let z = z0; z < z1; z += 11 + r() * 9) {
+        for (const side of [-1, 1]) {
+          if (r() < 0.2) continue;
+          const x = side * (21 + r() * 20);
+          const h = -2.5 + r() * 3 + (Math.abs(x) - 21) * 0.55;
+          basaltStack(this.static, x, h, z, 6 + r() * 7, 5 + r() * 6, bot, 900 + Math.floor(z * 7) + side, THEMES[0].stone, { R: 1.0 + r() * 0.5, vary: 1 + h * 0.3 });
+        }
       }
+      // distant sea stacks
+      for (let k = 0; k < 10; k++) { const x = (r() - 0.5) * 200, z = z1 + 20 + r() * 90; basaltStack(this.static, x, 6 + r() * 18, z, 8, 8, bot, 3000 + k, THEMES[0].stone, { R: 1.4, vary: 8 }); }
+      this._volcano(95, 0, z1 * 0.55 + 140, 85, 70);
+      this.landmark = { x: 95, z: z1 * 0.55 + 140 };
+      // the Sea Gate: two giant pillars the climb passes between (half-way), broken lintel
+      const mid = P[Math.floor(P.length / 2)];
+      const gz = mid.z + 0.5;
+      for (const sx of [-1, 1]) hexColumn(this.static, mid.x + sx * 8.5, gz, 1.8, mid.y + 15, bot, 4000 + sx, THEMES[0].stone);
+      beam(this.static, [mid.x - 10.2, mid.y + 15.4, gz], [mid.x + 2.5, mid.y + 15.9, gz], 2.0, 1.6, [0.24, 0.21, 0.2]);
+      beam(this.static, [mid.x + 6.8, mid.y + 14.8, gz + 0.3], [mid.x + 10.6, mid.y + 15.6, gz], 2.0, 1.6, [0.24, 0.21, 0.2]);
+    } else if (ch === 2) {
+      // canyon walls of columnar basalt, lava falls pouring from them, obsidian bridges overhead
+      for (let z = z0; z < z1; z += 6) {
+        for (const side of [-1, 1]) {
+          const x = side * (15 + Math.sin(z * 0.05 + side) * 2.5 + r() * 1.5);
+          const h = 22 + Math.sin(z * 0.031 + side * 2) * 7 + r() * 5;
+          basaltStack(this.static, x + side * 3, h, z, 6.5, 6.2, bot, 5000 + Math.floor(z) * 3 + side, THEMES[1].stone, { R: 1.0, vary: 6 });
+        }
+      }
+      this.landmark = { x: 0, z: z1 };
+      let side = 1;
+      const fallMeshes = [], glowMeshes = [];
+      this.fallGlowNode = new TransformNode('fallGlows', this.scene); this.fallGlowNode.parent = this.root; this._track(this.fallGlowNode);
+      for (let z = 15; z < z1; z += 26 + r() * 14) {
+        side = -side;
+        const x = side * (13.2 + Math.sin(z * 0.05 + side) * 2.5);
+        const h = 20 + Math.sin(z * 0.031 + side * 2) * 6;
+        const fall = MeshBuilder.CreatePlane('lavafall', { width: 3.2 + r() * 2, height: h - bot }, this.scene);
+        fall.position.set(x, (h + bot) / 2, z); fall.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        fallMeshes.push(fall);
+        const glow = MeshBuilder.CreateGround('fallGlow', { width: 9, height: 9 }, this.scene);
+        glow.position.set(x - side * 1.5, 0, z);
+        glowMeshes.push(glow);
+        this.falls.push({ x, z, h });
+      }
+      if (fallMeshes.length) {
+        const fm = Mesh.MergeMeshes(fallMeshes, true, true); fm.material = this.L.lavafall; fm.parent = this.root; fm.isPickable = false; fm.freezeWorldMatrix(); this._track(fm);
+        const gm = Mesh.MergeMeshes(glowMeshes, true, true); gm.material = this.L.glowAdd; gm.parent = this.fallGlowNode; gm.isPickable = false; this._track(gm);
+      }
+      for (let z = 30; z < z1; z += 42 + r() * 20) {
+        const y = 13 + r() * 5;
+        const pts = [];
+        for (let k = 0; k <= 6; k++) { const u = k / 6; pts.push([-13 + 26 * u, y + Math.sin(u * Math.PI) * 2.2, z + (r() - 0.5) * 0.6]); }
+        for (let k = 0; k < 6; k++) beam(this.staticObs, pts[k], pts[k + 1], 2.2, 0.8, [0.32, 0.3, 0.34]);
+        for (let k = 1; k < 6; k += 2) beam(this.static, [pts[k][0], pts[k][1], z], [pts[k][0], pts[k][1] - 4 - r() * 3, z], 0.07, 0.07, [0.25, 0.2, 0.18]);
+      }
+    } else {
+      // the crater rim far away, temple colonnades along the route, guardian heads half sunk in lava
+      const rim = new Geo();
+      for (let k = 0; k < 40; k++) {
+        const a = (k / 40) * Math.PI * 2 + r() * 0.1;
+        const cz = (z0 + z1) / 2;
+        const R = 170 + r() * 30;
+        const hh = 14 + r() * 22;
+        lathe(rim, [[2 + r() * 3, hh], [12 + r() * 6, hh * 0.65], [26, hh * 0.2], [34, -10]], 6, [[0.34, 0.27, 0.23], [0.24, 0.2, 0.17], [0.16, 0.13, 0.11], [0.1, 0.08, 0.07]], { x: Math.cos(a) * R, y: bot + 2, z: cz + Math.sin(a) * R, jitter: 0.35, seed: k });
+      }
+      this.static.append(rim);
+      for (let z = z0 + 10; z < z1 - 20; z += 13 + r() * 6) {
+        for (const side of [-1, 1]) {
+          if (r() < 0.25) continue;
+          const x = side * (9 + r() * 4);
+          const baseY = 0.5 + (z / Math.max(1, z1)) * (P[P.length - 1].y) * 0.8;
+          basaltStack(this.static, x, baseY, z, 3, 3, bot, 7000 + Math.floor(z) + side, THEMES[0].stone, { R: 0.75, skirt: false });
+          chamferBox(this.staticTemple, x, baseY + 0.4, z, 2.6, 0.4, 2.6, 0.05, THEMES[2].stone);
+          const broken = r();
+          const h = broken < 0.4 ? 2 + r() * 2.5 : 6.5;
+          lathe(this.staticTemple, [[0.68, h], [0.62, h - 0.3], [0.55, h - 0.6], [0.6, 0.4], [0.75, 0.2], [0.8, 0]], 10, [[0.8, 0.72, 0.62], [0.7, 0.62, 0.52], [0.62, 0.55, 0.46], [0.55, 0.48, 0.4], [0.5, 0.43, 0.36], [0.4, 0.34, 0.28]], { x, y: baseY + 0.4, z, jitter: broken < 0.4 ? 0.15 : 0.03, seed: Math.floor(z) });
+          if (broken >= 0.4) chamferBox(this.staticTemple, x, baseY + 0.4 + h + 0.5, z, 1.8, 0.5, 1.8, 0.06, THEMES[2].stone);
+        }
+      }
+      for (let k = 0; k < 3; k++) {
+        const side = k % 2 ? -1 : 1;
+        this._guardian(this.staticTemple, side * (30 + r() * 10), bot + 2, 30 + k * (z1 / 3), 3.2, -side);
+      }
+      this.volcanoes.push({ x: 0, y: P[P.length - 1].y + 60, z: z1 + 120, r: 30 });
+      this.landmark = { x: P[P.length - 1].x, z: P[P.length - 1].z };
     }
-    // occasional sparkles on coins
-    const spk = new ParticleSystem('sparkle', 40, s);
-    spk.particleTexture = T.star; spk.emitter = new Vector3(0, -999, 0);
-    spk.color1 = new Color4(1, 1, 0.85, 1); spk.color2 = new Color4(1, 0.9, 0.5, 1); spk.colorDead = new Color4(1, 0.9, 0.5, 0);
-    spk.minSize = 0.25; spk.maxSize = 0.5; spk.minLifeTime = 0.3; spk.maxLifeTime = 0.6; spk.emitRate = hi ? 10 : 4;
-    spk.minEmitPower = 0; spk.maxEmitPower = 0.1; spk.direction1 = Vector3.Zero(); spk.direction2 = Vector3.Zero();
-    spk.minAngularSpeed = -2; spk.maxAngularSpeed = 2;
-    spk.blendMode = ParticleSystem.BLENDMODE_ADD;
-    spk.startPositionFunction = (wm, pos) => {
-      const live = this.coins.filter((c) => !c.taken);
-      if (!live.length) { pos.set(0, -999, 0); return; }
-      const c = live[Math.floor(Math.random() * live.length)];
-      pos.set(c.cx + (Math.random() - 0.5) * 0.5, c.cy + (Math.random() - 0.5) * 0.5, c.cz);
-    };
-    spk.start(); this.sparkle = this._track(spk);
   }
 
-  // ---------- per-frame ----------
+  _volcano(x, y, z, R, H) {
+    const g = new Geo();
+    // concave cone with a broken crater rim and ridged flanks (high per-segment jitter)
+    lathe(g, [[R * 0.13, H - 4], [R * 0.17, H], [R * 0.24, H - 5], [R * 0.36, H * 0.72], [R * 0.52, H * 0.46], [R * 0.74, H * 0.22], [R, 0], [R * 1.05, -12]], 34,
+      [[0.7, 0.28, 0.15], [0.32, 0.25, 0.22], [0.26, 0.21, 0.19], [0.2, 0.17, 0.15], [0.16, 0.14, 0.12], [0.13, 0.11, 0.1], [0.1, 0.085, 0.075], [0.08, 0.07, 0.06]], { x, y, z, jitter: 0.26, seed: 3 });
+    this.static.append(g);
+    // crater glow + lava rivers down the flank
+    const glow = MeshBuilder.CreateDisc('craterGlow', { radius: R * 0.17, tessellation: 18 }, this.scene);
+    glow.rotation.x = Math.PI / 2; glow.position.set(x, y + H - 1.5, z); glow.material = this.L.ember; glow.parent = this.root; glow.isPickable = false; glow.applyFog = false;
+    this._track(glow);
+    this.volcanoes.push({ x, y: y + H, z, r: R * 0.17 });
+    const smoke = new ParticleSystem('volcanoSmoke', 60, this.scene);
+    smoke.particleTexture = this.L.T.smoke; smoke.emitter = v3(x, y + H + 2, z);
+    smoke.minEmitBox = v3(-6, 0, -6); smoke.maxEmitBox = v3(6, 0, 6);
+    smoke.color1 = new Color4(0.28, 0.22, 0.2, 0.75); smoke.color2 = new Color4(0.2, 0.16, 0.15, 0.65); smoke.colorDead = new Color4(0.3, 0.25, 0.22, 0);
+    smoke.minSize = 22; smoke.maxSize = 40; smoke.minLifeTime = 9; smoke.maxLifeTime = 14;
+    smoke.direction1 = v3(-0.2, 1, -0.1); smoke.direction2 = v3(0.4, 1, 0.2); smoke.minEmitPower = 3; smoke.maxEmitPower = 5;
+    smoke.gravity = v3(1.2, 0.3, 0); smoke.emitRate = 4; smoke.blendMode = ParticleSystem.BLENDMODE_STANDARD;
+    smoke.addSizeGradient(0, 0.6); smoke.addSizeGradient(1, 2.4);
+    smoke.preWarmCycles = 120; smoke.preWarmStepOffset = 5;
+    smoke.start();
+    this._track(smoke);
+    // lava fountain from the crater (big additive blobs arcing out and falling down the flanks)
+    const ft = new ParticleSystem('volcanoFountain', 50, this.scene);
+    ft.particleTexture = this.L.T.spark; ft.emitter = v3(x, y + H - 1, z);
+    ft.minEmitBox = v3(-3, 0, -3); ft.maxEmitBox = v3(3, 0, 3);
+    ft.color1 = new Color4(1, 0.7, 0.3, 1); ft.color2 = new Color4(1, 0.35, 0.08, 1); ft.colorDead = new Color4(0.6, 0.1, 0.02, 0);
+    ft.minSize = 2.2; ft.maxSize = 4.5; ft.minLifeTime = 2.2; ft.maxLifeTime = 3.4;
+    ft.direction1 = v3(-0.5, 1, -0.4); ft.direction2 = v3(0.5, 1.4, 0.4); ft.minEmitPower = 14; ft.maxEmitPower = 22;
+    ft.gravity = v3(0, -14, 0); ft.emitRate = 9; ft.blendMode = ParticleSystem.BLENDMODE_ADD;
+    ft.preWarmCycles = 60; ft.preWarmStepOffset = 4;
+    ft.start();
+    this._track(ft);
+    this.fountain = ft;
+  }
+
+  _flushStatic() {
+    this.groundMesh = this._mesh(this.static, 'basaltMerged', this.L.basalt);
+    this.templeMesh = this._mesh(this.staticTemple, 'templeMerged', this.L.temple);
+    this.obsMesh = this._mesh(this.staticObs, 'obsidianMerged', this.L.obsidian);
+    this.static = this.staticTemple = this.staticObs = null;
+  }
+
+  // ------------------------------------------------------------ pickups
+  _pickups() {
+    const s = this.scene, L = this.L;
+    // sun coin: lathed disc with a raised rim; one thin-instanced mesh for the whole level
+    const g = new Geo();
+    lathe(g, [[0.0, 0.04], [0.21, 0.04], [0.245, 0.05], [0.27, 0.025], [0.27, -0.025], [0.245, -0.05], [0.21, -0.04], [0, -0.04]], 24, [1, 1, 1]);
+    // planar face UVs so the sun emblem maps onto both faces
+    for (let k = 0; k < g.count; k++) { g.uv[k * 2] = g.p[k * 3] / 0.54 + 0.5; g.uv[k * 2 + 1] = g.p[k * 3 + 2] / 0.54 + 0.5; }
+    const coin = g.toMesh('sunCoin', s, { colors: false });
+    coin.rotation.x = Math.PI / 2;
+    coin.bakeCurrentTransformIntoVertices();
+    coin.material = L.coin; coin.parent = null; coin.isPickable = false;
+    coin.alwaysSelectAsActiveMesh = true;
+    this.coinMesh = this._track(coin);
+    const n = this.level.coins.length;
+    this.coinMatrices = new Float32Array(Math.max(1, n) * 16);
+    const self = this;
+    this.level.coins.forEach((c, i) => {
+      const proxy = {
+        _on: true,
+        setEnabled(v) { this._on = v; self._coinDirty = true; },
+        isEnabled() { return this._on; },
+      };
+      this.coins.push({ ...c, cx: c.x, cy: c.y, cz: c.z, mesh: proxy, phase: i * 0.7, idx: i, taken: false });
+    });
+    if (n) coin.thinInstanceSetBuffer('matrix', this.coinMatrices, 16, false);
+    else coin.setEnabled(false);
+    // heartstones: small teal crystal clusters
+    for (const [i, gm] of this.level.gems.entries()) {
+      const cg = new Geo();
+      crystal(cg, 0, 0, 0, 0.62, 0.17, [1, 1, 1]);
+      crystal(cg, 0.16, -0.05, 0.05, 0.38, 0.11, [0.9, 0.9, 0.9], 0.5, 1);
+      crystal(cg, -0.14, -0.05, -0.04, 0.32, 0.1, [0.85, 0.85, 0.85], -0.55, 2);
+      const m = cg.toMesh('heartstone' + i, s, { colors: false });
+      m.material = L.heart; m.parent = this.root; m.isPickable = false;
+      this._track(m);
+      this.gems.push({ ...gm, cx: gm.x, cy: gm.y, cz: gm.z, mesh: m, phase: i * 1.3, taken: false });
+    }
+    // the ember idol (one hidden per level)
+    if (this.level.relic) {
+      const R = this.level.relic;
+      const ig = new Geo();
+      chamferBox(ig, 0, 0.36, 0, 0.36, 0.42, 0.26, 0.05, { top: [1, 1, 1], edge: [1, 1, 1], side: [0.9, 0.9, 0.9], low: [0.7, 0.7, 0.7] }); // face
+      chamferBox(ig, 0, 0.5, 0, 0.5, 0.18, 0.3, 0.04, { top: [1, 1, 1], edge: [1, 1, 1], side: [0.95, 0.95, 0.95], low: [0.7, 0.7, 0.7] }); // headdress
+      chamferBox(ig, 0, 0.27, 0.14, 0.07, 0.14, 0.06, 0.02, { top: [0.8, 0.8, 0.8], edge: [0.8, 0.8, 0.8], side: [0.8, 0.8, 0.8], low: [0.6, 0.6, 0.6] }); // nose
+      for (const sx of [-0.08, 0.08]) chamferBox(ig, sx, 0.33, 0.13, 0.08, 0.04, 0.04, 0.01, { top: [0.2, 0.2, 0.2], edge: [0.2, 0.2, 0.2], side: [0.2, 0.2, 0.2], low: [0.2, 0.2, 0.2] });
+      chamferBox(ig, 0, -0.02, 0, 0.3, 0.1, 0.22, 0.02, { top: [0.7, 0.7, 0.7], edge: [0.7, 0.7, 0.7], side: [0.6, 0.6, 0.6], low: [0.5, 0.5, 0.5] }); // base
+      const m = ig.toMesh('emberIdol', s);
+      m.material = L.idol; m.parent = this.root; m.isPickable = false;
+      this._track(m);
+      const glow = MeshBuilder.CreatePlane('idolGlow', { size: 1.6 }, s);
+      glow.billboardMode = Mesh.BILLBOARDMODE_ALL; glow.material = L.runeGlowAdd; glow.parent = m; glow.position.y = 0.25; glow.isPickable = false;
+      this._track(glow);
+      this.relics.push({ ...R, cx: R.x, cy: R.y, cz: R.z, mesh: m, phase: 0, taken: false });
+    }
+  }
+
+  // ------------------------------------------------------------ ambient particles
+  _ambient() {
+    const s = this.scene, T = this.L.T;
+    const mk = (name, cap, tex, c1, c2, size, life, blend) => {
+      const ps = new ParticleSystem(name, cap, s);
+      ps.particleTexture = tex; ps.emitter = v3(0, 0, 0);
+      ps.color1 = c1; ps.color2 = c2; ps.colorDead = new Color4(c2.r, c2.g, c2.b, 0);
+      ps.minSize = size[0]; ps.maxSize = size[1]; ps.minLifeTime = life[0]; ps.maxLifeTime = life[1];
+      ps.blendMode = blend; ps.start();
+      return this._track(ps);
+    };
+    // embers rising from the lava around the player
+    const e = mk('embers', 110, T.spark, new Color4(1, 0.75, 0.35, 1), new Color4(1, 0.35, 0.08, 0.9), [0.05, 0.14], [2.2, 4.2], ParticleSystem.BLENDMODE_ADD);
+    e.minEmitBox = v3(-22, 0, -10); e.maxEmitBox = v3(22, 0, 34);
+    e.direction1 = v3(-0.4, 1, -0.2); e.direction2 = v3(0.4, 1.6, 0.4); e.minEmitPower = 1.2; e.maxEmitPower = 2.8; e.gravity = v3(0.3, 0.6, 0);
+    e.updateSpeed = 0.02;
+    this.embers = e;
+    // smoke wisps on the lava
+    const sm = mk('lavaSmoke', 40, T.smoke, new Color4(0.35, 0.25, 0.22, 0.35), new Color4(0.22, 0.16, 0.14, 0.25), [3, 6], [3, 5.5], ParticleSystem.BLENDMODE_STANDARD);
+    sm.minEmitBox = v3(-26, 0, -6); sm.maxEmitBox = v3(26, 0, 40);
+    sm.direction1 = v3(-0.2, 1, 0); sm.direction2 = v3(0.3, 1.2, 0.2); sm.minEmitPower = 0.5; sm.maxEmitPower = 1.2; sm.gravity = v3(0.4, 0.2, 0);
+    sm.addSizeGradient(0, 0.5); sm.addSizeGradient(1, 1.6);
+    this.smoke = sm;
+    // ash falling through the air (thicker on the summit)
+    const ash = mk('ashFall', 90, T.flake, new Color4(0.75, 0.7, 0.68, 0.7), new Color4(0.5, 0.46, 0.44, 0.5), [0.05, 0.11], [5, 8], ParticleSystem.BLENDMODE_STANDARD);
+    ash.minEmitBox = v3(-18, 12, -6); ash.maxEmitBox = v3(18, 14, 30);
+    ash.direction1 = v3(-0.3, -1, -0.1); ash.direction2 = v3(0.4, -0.7, 0.2); ash.minEmitPower = 0.6; ash.maxEmitPower = 1.2; ash.gravity = v3(0.2, -0.2, 0);
+    ash.minAngularSpeed = -2; ash.maxAngularSpeed = 2;
+    this.ash = ash;
+    // fire on lit braziers (one system shared by all flames, emits from lit ones)
+    const fire = mk('brazierFire', 120, T.flame, new Color4(1, 0.8, 0.4, 0.9), new Color4(1, 0.35, 0.05, 0.7), [0.25, 0.6], [0.4, 0.8], ParticleSystem.BLENDMODE_ADD);
+    fire.direction1 = v3(-0.2, 1, -0.2); fire.direction2 = v3(0.2, 1.3, 0.2); fire.minEmitPower = 1.2; fire.maxEmitPower = 2.4; fire.gravity = v3(0, 1, 0);
+    fire.addSizeGradient(0, 1); fire.addSizeGradient(1, 0.2);
+    fire.emitRate = 0;
+    fire.startPositionFunction = (wm, pos) => {
+      const lit = this.flames.filter((f) => f.lit && f.size > 0.1);
+      const f = lit[Math.floor(Math.random() * lit.length)];
+      if (!f) { pos.set(0, -999, 0); return; }
+      const p = f.node.position, r = f.size * 0.3;
+      pos.set(p.x + (Math.random() - 0.5) * r, p.y + 0.1, p.z + (Math.random() - 0.5) * r);
+    };
+    this.fire = fire;
+  }
+
+  // ------------------------------------------------------------ per-frame
   update(dt, player, simulate = true) {
     this.time += dt;
     const t = this.time;
     if (simulate) this.course.update(dt);
     const lavaY = this.course.lavaY;
+    LAVA_LIGHT.y = lavaY;
     const px = player ? player.pos.x : 0, pz = player ? player.pos.z : 0;
-    // lava follows the player in xz; the shader pattern is world-space so it does not slide
-    this.lava.position.set(Math.round(px / 4) * 4, lavaY, Math.round(pz / 4) * 4);
+    this.lava.position.set(Math.round(px / 6) * 6, lavaY, Math.round(pz / 6) * 6);
     const lm = this.lava.material;
     lm.setFloat('time', t);
     const cam = this.scene.activeCamera;
-    if (cam) lm.setVector3('camPos', cam.position);
-    this.S.sky.material.setFloat('time', t);
+    if (cam) { lm.setVector3('camPos', cam.position); this.L.lavafall.setVector3('camPos', cam.position); }
+    this.L.lavafall.setFloat('time', t);
+    this.L.lavafall.setColor3('fogColor', this.scene.fogColor); this.L.lavafall.setFloat('fogDensity', this.scene.fogDensity);
+    this.L.sky.setFloat('time', t);
     this.embers.emitter.set(px, lavaY + 0.2, pz);
-    this.bubbles.emitter.set(px, lavaY + 0.1, pz);
-    for (const r of this.rings) { r.position.x = px * 0.6; r.position.z = pz * 0.6; }
-    for (const f of this.farIslands) f.m.position.y = f.y + Math.sin(t * 0.4 + f.ph) * 0.6;
+    this.smoke.emitter.set(px, lavaY + 0.3, pz);
+    this.ash.emitter.set(px, (player ? player.pos.y : 0), pz);
+    if (this.fallGlowNode) this.fallGlowNode.position.y = lavaY + 0.15;
 
     for (const sd of this.course.solids) {
       if (sd.isPusher) { sd.mesh.position.set(sd.x, sd.y, sd.z); continue; }
       const v = this.vis[sd.idx];
       if (!v) continue;
       const p = sd.p;
-      if (p.type === 'moving' || p.type === 'collapse' || p.type === 'sink') {
+      if (v.node && (p.type === 'moving' || p.type === 'collapse' || p.type === 'sink')) {
         v.node.position.set(sd.x + sd.shakeX, sd.y, sd.z + sd.shakeZ);
         if (p.type === 'collapse') {
           v.node.rotation.set(sd.rx, 0, sd.rz);
-          if (!sd.active) v.node.setEnabled(false);
-          else if (!v.node.isEnabled()) v.node.setEnabled(true);
+          if (!sd.active) v.node.setEnabled(false); else if (!v.node.isEnabled()) v.node.setEnabled(true);
           const warn = sd.state === 'shaking' || sd.state === 'falling';
-          v.mesh.renderOverlay = warn;
-          if (warn) { v.mesh.overlayColor = new Color3(1, 0.15, 0.05); v.mesh.overlayAlpha = 0.25 + 0.25 * Math.sin(t * 30); }
+          const want = warn ? this.L.crustHot : this.L.crust;
+          if (v.mesh.material !== want) v.mesh.material = want;
         }
         if (p.type === 'sink') {
-          if (!sd.active) v.node.setEnabled(false);
-          else if (!v.node.isEnabled()) v.node.setEnabled(true);
-          const hot = sd.state === 'sinking';
-          v.mesh.renderOverlay = hot;
-          if (hot) { v.mesh.overlayColor = new Color3(1, 0.35, 0.05); v.mesh.overlayAlpha = Math.min(0.45, 0.1 + sd.timer * 0.12); }
+          if (!sd.active) v.node.setEnabled(false); else if (!v.node.isEnabled()) v.node.setEnabled(true);
+          const want = sd.state === 'sinking' ? this.L.pumiceHot : this.L.pumice;
+          if (v.mesh.material !== want) v.mesh.material = want;
         }
-        for (const e of v.extra) e.scaling.y = 1 + Math.sin(t * 20 + sd.idx) * 0.15;
-      }
-      if (v.bouncePiv) {
-        const k = sd.squash;
-        const sy = 1 - Math.sin((1 - k) * Math.PI * 3) * k * 0.45;
-        v.bouncePiv.scaling.set(1 + (1 - sy) * 0.5, sy, 1 + (1 - sy) * 0.5);
+        if (p.type === 'moving') for (const e of v.extra) e.visibility = 0.75 + Math.sin(t * 2.2 + sd.idx) * 0.25;
       }
       if (v.spinPivot) v.spinPivot.rotation.y = v.spinner.angle;
     }
-    // pickups: spin, bob, follow moving platforms
+    // vents puff harder right after a launch
+    if (this.vents) for (const vt of this.vents) { const sd = this.course.solids[vt.i]; vt.ps.emitRate = sd && sd.squash > 0.2 ? 60 : 9; }
+    // coins: spin + bob, follow their platform; written straight into the thin-instance buffer
+    const M = this.coinMatrices, q = Quaternion.Identity(), sc = v3(1, 1, 1), tr = v3(0, 0, 0), mtx = Matrix.Identity();
     for (const c of this.coins) {
-      if (c.taken) continue;
-      let bx = c.x, by = c.y;
+      let bx = c.x, by = c.y, bz = c.z;
+      let on = !c.taken && c.mesh._on;
       if (c.plat !== undefined) {
         const sl = this.course.solids[c.plat];
-        if (!sl.active) { c.mesh.setEnabled(false); continue; }
-        bx += sl.x - sl.p.x; by += sl.y - sl.p.y;
+        if (!sl.active) on = false;
+        bx += sl.x - sl.p.x; by += sl.y - sl.p.y; bz += sl.z - sl.p.z;
       }
-      c.cx = bx; c.cy = by + Math.sin(t * 2.2 + c.phase) * 0.12; c.cz = c.z;
-      c.mesh.position.set(c.cx, c.cy, c.cz);
-      c.mesh.rotation.y = t * 2.6 + c.phase;
+      c.cx = bx; c.cy = by + Math.sin(t * 2.2 + c.phase) * 0.1; c.cz = bz;
+      Quaternion.RotationYawPitchRollToRef(t * 2.4 + c.phase, 0, 0, q);
+      const k = on ? 1 : 0;
+      sc.set(k, k, k); tr.set(c.cx, c.cy, c.cz);
+      Matrix.ComposeToRef(sc, q, tr, mtx);
+      mtx.copyToArray(M, c.idx * 16);
     }
-    for (const g of this.gems) {
+    if (this.coins.length) this.coinMesh.thinInstanceBufferUpdated('matrix');
+    for (const g of this.gems.concat(this.relics)) {
       if (g.taken) continue;
-      let bx = g.x, by = g.y;
+      let bx = g.x, by = g.y, bz = g.z;
       if (g.plat !== undefined) {
         const sl = this.course.solids[g.plat];
         if (!sl.active) { g.mesh.setEnabled(false); continue; }
-        bx += sl.x - sl.p.x; by += sl.y - sl.p.y;
+        bx += sl.x - sl.p.x; by += sl.y - sl.p.y; bz += sl.z - sl.p.z;
       }
-      g.cx = bx; g.cy = by + Math.sin(t * 2.4 + g.phase) * 0.18; g.cz = g.z;
+      g.cx = bx; g.cy = by + Math.sin(t * 2 + g.phase) * 0.12; g.cz = bz;
       g.mesh.position.set(g.cx, g.cy, g.cz);
-      g.mesh.rotation.y = t * 1.5 + g.phase;
+      g.mesh.rotation.y = t * 1.2 + g.phase;
     }
-    for (const cp of this.course.checkpoints) {
-      if (!cp.flagPiv) continue;
-      cp.flagPiv.rotation.y = Math.sin(t * 3 + cp.z) * 0.25;
-      cp.flag.scaling.y = 1 + Math.sin(t * 6 + cp.z) * 0.04;
-      const k = 1 + Math.sin(t * 4) * 0.05;
-      cp.ring.scaling.set(k, 1, k);
-      if (cp.beam.isEnabled()) { cp.beamT = (cp.beamT || 0) + dt; cp.beam.material.alpha = 0.12 + 0.1 * Math.sin(t * 5); cp.beam.rotation.y = t; if (cp.beamT > 2.2) cp.beam.setEnabled(false); }
+    // flames flicker; ignition grows them in
+    for (const f of this.flames) {
+      if (!f.lit) continue;
+      f.k = Math.min(1, f.k + dt * 2.5);
+      const fl = 1 + Math.sin(t * 17 + f.seed) * 0.08 + Math.sin(t * 31 + f.seed * 2) * 0.05;
+      f.outer.scaling.set(f.size * f.k * (1 + Math.sin(t * 13 + f.seed) * 0.05), f.size * f.k * fl * 1.2, f.size * f.k);
+      f.inner.scaling.set(f.size * 0.55 * f.k, f.size * 0.6 * f.k * fl, f.size * 0.55 * f.k);
+      f.outer.rotation.y = t * 0.8; f.inner.rotation.y = -t * 1.2;
+      f.glow.visibility = (0.55 + Math.sin(t * 9 + f.seed) * 0.1) * f.k;
     }
-    if (this.trophy) { this.trophy.rotation.y = t * 0.7; this.trophyStar.rotation.y = -t * 2; this.trophyStar.position.y = 3.0 + Math.sin(t * 2) * 0.12; }
+    this.fire.emitRate = this.flames.some((f) => f.lit && f.size > 0.1) ? (this.quality === 'low' ? 18 : 40) : 0;
   }
 
-  // render moving solids between the last two physics steps (matches the hero's interpolation)
   interpolate(alpha) {
     const k = 1 - Math.max(0, Math.min(1, alpha));
     for (const sd of this.course.solids) {
       if (!(sd.dx || sd.dy || sd.dz)) continue;
       if (sd.isPusher) { sd.mesh.position.set(sd.x - sd.dx * k, sd.y - sd.dy * k, sd.z - sd.dz * k); continue; }
       const v = this.vis[sd.idx];
-      if (v && sd.p && sd.p.type === 'moving') v.node.position.set(sd.x - sd.dx * k, sd.y - sd.dy * k, sd.z - sd.dz * k);
+      if (v && v.node && sd.p && sd.p.type === 'moving') v.node.position.set(sd.x - sd.dx * k, sd.y - sd.dy * k, sd.z - sd.dz * k);
     }
   }
 
@@ -729,22 +730,30 @@ export class World {
     this.course.restoreCollapsed();
     for (const sd of this.course.solids) {
       const v = this.vis[sd.idx];
-      if (v && sd.p && (sd.p.type === 'collapse' || sd.p.type === 'sink')) { v.node.setEnabled(true); v.node.rotation.set(0, 0, 0); v.mesh.renderOverlay = false; }
+      if (v && v.node && sd.p && (sd.p.type === 'collapse' || sd.p.type === 'sink')) {
+        v.node.setEnabled(true); v.node.rotation.set(0, 0, 0);
+        v.mesh.material = sd.p.type === 'sink' ? this.L.pumice : this.L.crust;
+      }
     }
-    for (const c of this.coins) if (!c.taken) c.mesh.setEnabled(true);
-    for (const g of this.gems) if (!g.taken) g.mesh.setEnabled(true);
+    for (const g of this.gems.concat(this.relics)) if (!g.taken) g.mesh.setEnabled(true);
   }
 
   activateCheckpoint(cp) {
     cp.active = true;
-    if (cp.ring) { cp.ring.material = this.S.ringOn; cp.flag.material = this.S.flagOn; cp.beam.setEnabled(true); cp.beamT = 0; }
+    if (cp.flame) { cp.flame.lit = true; cp.flame.k = 0; cp.flame.node.setEnabled(true); }
+  }
+
+  lightBeacon() {
+    if (this.beacon && !this.beacon.lit) { this.beacon.lit = true; this.beacon.k = 0; this.beacon.node.setEnabled(true); return true; }
+    return false;
   }
 
   setQuality(q) {
-    const hi = q === 'high';
-    this.embers.emitRate = hi ? 60 : 22;
-    this.bubbles.emitRate = hi ? 26 : 10;
-    this.sparkle.emitRate = hi ? 10 : 4;
+    this.quality = q;
+    const lo = q === 'low', hi = q === 'high';
+    this.embers.emitRate = hi ? 34 : lo ? 10 : 20;
+    this.smoke.emitRate = hi ? 6 : lo ? 0 : 3;
+    this.ash.emitRate = (this.chapter === 3 ? 1.6 : 1) * (hi ? 14 : lo ? 4 : 8);
     this.lava.material.setFloat('quality', hi ? 1 : 0);
   }
 
@@ -753,4 +762,10 @@ export class World {
     for (const d of this.disposables) { try { d.dispose(); } catch (_) { /* already gone */ } }
     this.disposables = [];
   }
+}
+
+// particle textures for the game's one-shot effects (kept for game.js)
+export function makeParticleTextures(scene) {
+  const T = makeTextures(scene);
+  return { dot: T.dot, smoke: T.smoke, star: T.spark, square: T.flake, spark: T.spark, flame: T.flame, flake: T.flake };
 }

@@ -2,8 +2,9 @@
 // the volcano wakes up and throws them apart. Zain climbs through 3 chapters, finds Noor (end of
 // chapter 1) and Bilal (end of chapter 2), and all three escape in an old hot-air balloon (level 30).
 // Cutscenes are played in the live 3D scene: a list of beats (camera move + subtitle + actions).
-import { TransformNode, MeshBuilder, StandardMaterial, Color3, Color4, Vector3, DynamicTexture, ParticleSystem } from '@babylonjs/core';
-import { RobotRig, CAST } from './rig.js';
+import { TransformNode, MeshBuilder, StandardMaterial, PBRMaterial, Color3, Color4, Vector3, DynamicTexture, ParticleSystem, Mesh } from '@babylonjs/core';
+import { HeroRig, CAST } from './rig.js';
+import { Geo, lathe, chamferBox, beam } from './meshes.js';
 
 const v3 = (x, y, z) => new Vector3(x, y, z);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -16,41 +17,41 @@ export const CHAPTER_CARD_AT = { 1: 1, 11: 2, 21: 3 };
 
 export const SCRIPTS = {
   opening: [
-    { d: 4.4, who: 'narrator', text: 'Zain, Noor and Bilal went on a camping trip to Mount Ember — a sleepy old volcano.', shot: 'camp' },
-    { d: 3.4, who: 'noor', text: 'What a view! Everybody smile — selfie time!', shot: 'noor', act: 'noorSelfie' },
-    { d: 3.2, who: 'bilal', text: 'Wait… did the ground just shake?', shot: 'wide', act: 'rumble' },
-    { d: 3.8, who: 'narrator', text: 'BOOM! Mount Ember woke up — and the lava started to rise!', shot: 'volcano', act: 'erupt' },
-    { d: 3.6, who: 'narrator', text: 'The ground cracked apart, and the friends were thrown across the islands!', shot: 'scatter', act: 'scatter' },
-    { d: 3.2, who: 'zain', text: 'Noor! Bilal! Where are you?!', shot: 'zainSad' },
-    { d: 4.6, who: 'zain', text: 'We\'re trapped… but I will find you. We will get out of here — together!', ur: 'ہم سب مل کر یہاں سے نکلیں گے!', shot: 'pathReveal', act: 'zainBrave' },
+    { d: 4.6, who: 'narrator', text: 'Three friends camped on the black shore below Mount Ember. The volcano had slept for three hundred years.', shot: 'camp' },
+    { d: 3.4, who: 'noor', text: 'One photo with the volcano behind us. Smile!', shot: 'noor', act: 'noorSelfie' },
+    { d: 3.2, who: 'bilal', text: 'Did you feel that? The ground is shaking.', shot: 'wide', act: 'rumble' },
+    { d: 3.8, who: 'narrator', text: 'Mount Ember woke up, and the sea of lava began to rise.', shot: 'volcano', act: 'erupt' },
+    { d: 3.6, who: 'narrator', text: 'The shore broke apart. The friends were thrown across the basalt stacks.', shot: 'scatter', act: 'scatter' },
+    { d: 3.2, who: 'zain', text: 'Noor! Bilal! Can you hear me?', shot: 'zainSad', act: 'zainCall' },
+    { d: 4.6, who: 'zain', text: 'I will find you both. We are getting out of here together.', ur: 'ہم سب مل کر یہاں سے نکلیں گے!', shot: 'pathReveal', act: 'zainBrave' },
   ],
   noor: [
-    { d: 3.4, who: 'noor', text: 'Zain! You found me! I was so scared up here.', shot: 'meet', act: 'friendHop' },
-    { d: 3.4, who: 'zain', text: 'Are you okay? We still have to find Bilal.', shot: 'meet2' },
-    { d: 4.0, who: 'noor', text: 'I saw him land in the Ash Canyons. And look — an old hot-air balloon, up on the peak!', shot: 'peak' },
-    { d: 3.2, who: 'narrator', text: 'Noor joins Zain. Next stop: the smoky Ash Canyons.', shot: 'meetWide', act: 'friendDance' },
+    { d: 3.4, who: 'noor', text: 'Zain! I lit the beacon fire so someone would see it. You came!', shot: 'meet', act: 'friendHop' },
+    { d: 3.4, who: 'zain', text: 'Are you hurt? We still have to find Bilal.', shot: 'meet2' },
+    { d: 4.0, who: 'noor', text: 'He fell into the Ash Canyons. And up on the summit, by the old temple, there is a balloon.', shot: 'peak' },
+    { d: 3.2, who: 'narrator', text: 'Noor joins the climb. Next: the canyons, where the lava pours down the walls.', shot: 'meetWide', act: 'friendDance' },
   ],
   bilal: [
-    { d: 3.4, who: 'bilal', text: 'There you are! I\'ve been waiting on this ledge for ages!', shot: 'meet', act: 'friendHop' },
-    { d: 3.0, who: 'noor', text: 'Bilal! We\'re all together again!', shot: 'meet2', act: 'noorJoin' },
-    { d: 3.6, who: 'zain', text: 'The balloon is on Inferno Peak. It\'s our way out!', shot: 'peak' },
-    { d: 3.4, who: 'bilal', text: 'Then what are we waiting for? Let\'s climb!', ur: 'چلو، چلتے ہیں!', shot: 'meetWide', act: 'friendDance' },
+    { d: 3.4, who: 'bilal', text: 'Took you long enough. This gate has been my home for a day.', shot: 'meet', act: 'friendHop' },
+    { d: 3.0, who: 'noor', text: 'Bilal! All three of us again.', shot: 'meet2', act: 'noorJoin' },
+    { d: 3.6, who: 'zain', text: 'The balloon is at the temple on Inferno Peak. That is our way home.', shot: 'peak' },
+    { d: 3.4, who: 'bilal', text: 'Then we climb. Stay close.', ur: 'چلو، چلتے ہیں!', shot: 'meetWide', act: 'friendDance' },
   ],
   ending: [
-    { d: 3.6, who: 'narrator', text: 'At the very top of Mount Ember, the old balloon was still there.', shot: 'balloon', act: 'friendDance' },
-    { d: 3.0, who: 'bilal', text: 'Everybody in! Hold on tight!', shot: 'balloonClose', act: 'board' },
-    { d: 5.2, who: 'narrator', text: 'Up, up and away — over the lava, far from the angry volcano.', shot: 'liftoff', act: 'liftoff' },
-    { d: 4.2, who: 'noor', text: 'Best trip ever… but next time, let\'s go to the beach!', shot: 'sky', act: 'liftoff' },
-    { d: 3.6, who: 'end', text: 'THE END — thanks for playing!', shot: 'sky', act: 'liftoff' },
+    { d: 3.6, who: 'narrator', text: 'At the temple gate on the summit, the old balloon was still tied down.', shot: 'balloon', act: 'friendDance' },
+    { d: 3.0, who: 'bilal', text: 'Everyone in. Cut the ropes!', shot: 'balloonClose', act: 'board' },
+    { d: 5.2, who: 'narrator', text: 'The balloon rose through the ash, over the lava, away from Mount Ember.', shot: 'liftoff', act: 'liftoff' },
+    { d: 4.2, who: 'noor', text: 'Next trip, we go to the beach. A normal beach.', shot: 'sky', act: 'liftoff' },
+    { d: 3.6, who: 'end', text: 'The end. Thank you for playing.', shot: 'sky', act: 'liftoff' },
   ],
 };
 
 export const WHO = {
-  narrator: { name: '', color: '#2a1745' },
-  zain: { name: 'Zain', color: CAST.zain.body, acc: CAST.zain.acc.scarf },
-  noor: { name: 'Noor', color: CAST.noor.body, acc: CAST.noor.acc.beanie },
-  bilal: { name: 'Bilal', color: CAST.bilal.body, acc: CAST.bilal.acc.cap },
-  end: { name: '', color: '#2a1745' },
+  narrator: { name: '', color: '#3A3330' },
+  zain: { name: 'Zain', color: CAST.zain.color, acc: CAST.zain.accent },
+  noor: { name: 'Noor', color: CAST.noor.color, acc: CAST.noor.accent },
+  bilal: { name: 'Bilal', color: CAST.bilal.color, acc: CAST.bilal.accent },
+  end: { name: '', color: '#3A3330' },
 };
 
 class Buddy {
@@ -94,63 +95,79 @@ export class Story {
   }
 
   async init() {
-    const sc = this.g.scene, sg = this.g.shadowGen;
-    this.noor = new Buddy(await RobotRig.create(sc, { id: 'noor', cast: CAST.noor, shadowGen: sg }));
-    this.bilal = new Buddy(await RobotRig.create(sc, { id: 'bilal', cast: CAST.bilal, shadowGen: sg }));
+    const sc = this.g.scene;
+    this.noor = new Buddy(await HeroRig.create(sc, { id: 'noor', who: 'noor' }));
+    this.bilal = new Buddy(await HeroRig.create(sc, { id: 'bilal', who: 'bilal' }));
     this._makeProps();
+  }
+
+  addCasters(sg) {
+    for (const b of [this.noor, this.bilal]) for (const m of b.rig.meshes.concat(b.rig.gear)) sg.addShadowCaster(m, false);
+    for (const m of this.casters || []) sg.addShadowCaster(m, false);
   }
 
   _mat(name, hex, em) { const m = new StandardMaterial(name, this.g.scene); m.diffuseColor = Color3.FromHexString(hex); m.specularColor = new Color3(0.15, 0.15, 0.15); if (em) m.emissiveColor = Color3.FromHexString(em); return m; }
 
+  _pbr(name, hex, rough = 0.9, metal = 0) { const m = new PBRMaterial(name, this.g.scene); m.albedoColor = Color3.FromHexString(hex); m.roughness = rough; m.metallic = metal; m.environmentIntensity = 0.5; return m; }
+
   _makeProps() {
     const s = this.g.scene;
-    // campsite: tent + campfire (opening)
+    this.casters = [];
+    // campsite: an A-frame canvas tent, packs, a stone-ring campfire
     const camp = new TransformNode('camp', s);
-    const tent = MeshBuilder.CreateSphere('tent', { diameter: 2.6, segments: 16, slice: 0.5 }, s);
-    tent.scaling.set(1, 0.85, 1); tent.position.set(-2.3, 0, 2.4);
-    tent.material = this._mat('tentMat', '#ff9a3c');
-    const door = MeshBuilder.CreateDisc('tentDoor', { radius: 0.55, tessellation: 3 }, s);
-    door.material = this._mat('doorMat', '#2a1745'); door.parent = camp; door.position.set(-1.62, 0.42, 1.52); door.rotation.set(0, Math.PI + 0.75, -Math.PI / 2);
-    const pole = MeshBuilder.CreateCylinder('flagPole', { height: 1.2, diameter: 0.05 }, s);
-    pole.position.set(-2.3, 1.55, 2.4); pole.material = this._mat('poleMat2', '#fff4e0');
-    const flag = MeshBuilder.CreatePlane('campFlag', { width: 0.5, height: 0.3, sideOrientation: 2 }, s);
-    flag.position.set(-2.05, 1.98, 2.4); flag.material = this._mat('campFlagMat', '#3fe0a8');
-    for (const m of [pole, flag]) { m.parent = camp; m.isPickable = false; }
-    const logs = MeshBuilder.CreateCylinder('logs', { height: 0.9, diameter: 0.18, tessellation: 8 }, s);
-    logs.rotation.z = Math.PI / 2; logs.position.set(0, 0.12, 0.2); logs.material = this._mat('logMat', '#7a4a2a');
-    const logs2 = logs.clone('logs2'); logs2.rotation.y = Math.PI / 2;
-    const fire = MeshBuilder.CreateCylinder('fire', { height: 0.7, diameterTop: 0, diameterBottom: 0.5, tessellation: 8 }, s);
-    fire.position.set(0, 0.45, 0.2); fire.material = this._mat('fireMat', '#ffb030', '#ff8a20');
-    for (const m of [tent, logs, logs2, fire]) m.parent = camp;
-    for (const m of [tent, door, logs, logs2, fire]) m.isPickable = false;
-    if (this.g.shadowGen) this.g.shadowGen.addShadowCaster(tent, false);
+    const canvas = this._pbr('tentCanvas', '#8C6A48', 0.95);
+    const tg = new Geo();
+    const W = 1.9, Hh = 1.5, D = 2.4;
+    const A = [-W / 2, 0, -D / 2], B = [W / 2, 0, -D / 2], C = [0, Hh, -D / 2], A2 = [-W / 2, 0, D / 2], B2 = [W / 2, 0, D / 2], C2 = [0, Hh, D / 2];
+    tg.poly([A, C, C2, A2], [0.95, 0.95, 0.95]); tg.poly([B2, C2, C, B], [0.8, 0.8, 0.8]);
+    tg.poly([A2, C2, B2], [0.7, 0.7, 0.7]); tg.poly([B, C, A], [0.85, 0.85, 0.85]);
+    const tent = tg.toMesh('tent', s); tent.material = canvas; canvas.backFaceCulling = false; canvas.useVertexColors = true;
+    tent.parent = camp; tent.position.set(-2.4, 0, 2.2); tent.rotation.y = 0.5;
+    const flap = MeshBuilder.CreatePlane('tentDoor', { width: 0.7, height: 1.0 }, s); flap.material = this._pbr('tentDark', '#2A1D14');
+    flap.parent = tent; flap.position.set(0, 0.5, -D / 2 - 0.01);
+    const rg = new Geo();
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; chamferBox(rg, Math.cos(a) * 0.55, 0.16, 0.2 + Math.sin(a) * 0.55, 0.26, 0.16, 0.22, 0.04, { top: [0.4, 0.37, 0.34], edge: [0.5, 0.47, 0.43], side: [0.25, 0.23, 0.21], low: [0.15, 0.13, 0.12] }); }
+    beam(rg, [-0.35, 0.08, 0.0], [0.35, 0.12, 0.4], 0.12, 0.12, [0.35, 0.22, 0.12]);
+    beam(rg, [0.3, 0.08, -0.05], [-0.25, 0.12, 0.45], 0.12, 0.12, [0.3, 0.2, 0.11]);
+    const ring = rg.toMesh('fireRing', s); ring.material = this._pbr('ringStone', '#ffffff'); ring.material.useVertexColors = true; ring.parent = camp;
+    const fg = new Geo();
+    lathe(fg, [[0, 0.75], [0.12, 0.45], [0.22, 0.2], [0.2, 0.05], [0, 0]], 8, [1, 1, 1]);
+    const fire = fg.toMesh('fire', s); fire.position.set(0, 0.12, 0.2); fire.parent = camp;
+    const fm = new StandardMaterial('campFire', s); fm.disableLighting = true; fm.emissiveColor = Color3.FromHexString('#FFB347'); fire.material = fm;
+    const packs = this._pbr('campPack', '#6C6358');
+    for (const [x, z, r] of [[1.6, 1.4, 0.3], [1.95, 1.0, -0.4]]) { const b = MeshBuilder.CreateBox('campBag', { width: 0.45, height: 0.6, depth: 0.28 }, s); b.material = packs; b.parent = camp; b.position.set(x, 0.3, z); b.rotation.y = r; this.casters.push(b); }
+    for (const m of camp.getChildMeshes()) m.isPickable = false;
+    this.casters.push(tent, ring);
     camp.setEnabled(false);
     this.camp = camp; this.fire = fire;
-    // hot-air balloon (ending): striped envelope, basket, ropes
+    // hot-air balloon (ending): stitched canvas envelope in ash, rust and ochre gores; wicker basket
     const bal = new TransformNode('balloon', s);
     const tex = new DynamicTexture('balTex', { width: 512, height: 256 }, s, true);
     const c = tex.getContext();
-    const cols = ['#ff4f8b', '#ffc93c', '#3b7bff', '#fff4e0', '#8a5cff', '#3fe0a8'];
-    for (let i = 0; i < 12; i++) { c.fillStyle = cols[i % cols.length]; c.fillRect(i * 512 / 12, 0, 512 / 12 + 1, 256); }
+    const cols = ['#B9B0A8', '#8E3B22', '#C89B4A', '#B9B0A8', '#5E4A3A', '#C89B4A'];
+    for (let i = 0; i < 12; i++) { c.fillStyle = cols[i % cols.length]; c.fillRect(i * 512 / 12, 0, 512 / 12 + 1, 256); c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(i * 512 / 12, 0, 2, 256); }
+    for (let y = 0; y < 256; y += 32) { c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, y, 512, 2); }
     tex.update();
-    const env = MeshBuilder.CreateSphere('envelope', { diameter: 4.6, segments: 24 }, s);
-    env.scaling.set(1, 1.18, 1); env.position.y = 5.4; env.parent = bal;
-    const em = new StandardMaterial('envMat', s); em.diffuseTexture = tex; em.specularColor = new Color3(0.2, 0.2, 0.2); em.emissiveColor = new Color3(0.12, 0.08, 0.1);
+    const env = MeshBuilder.CreateSphere('envelope', { diameter: 4.8, segments: 20 }, s);
+    env.scaling.set(1, 1.15, 1); env.position.y = 5.6; env.parent = bal;
+    const em = new PBRMaterial('envMat', s); em.albedoTexture = tex; em.roughness = 0.95; em.metallic = 0; em.environmentIntensity = 0.4;
     env.material = em;
-    const neck = MeshBuilder.CreateCylinder('neck', { height: 1.0, diameterTop: 2.2, diameterBottom: 1.1, tessellation: 16 }, s);
-    neck.position.y = 2.75; neck.parent = bal; neck.material = em;
-    const basket = MeshBuilder.CreateBox('basket', { width: 2.3, height: 0.95, depth: 2.3 }, s);
-    basket.position.y = 0.48; basket.parent = bal; basket.material = this._mat('basketMat', '#b8743a');
-    const rim = MeshBuilder.CreateTorus('rim', { diameter: 3.1, thickness: 0.16, tessellation: 4 }, s);
-    rim.rotation.y = Math.PI / 4; rim.position.y = 0.95; rim.parent = bal; rim.material = this._mat('rimMat', '#7a4a2a');
-    const ropeM = this._mat('ropeMat', '#fff4e0');
+    const neck = MeshBuilder.CreateCylinder('neck', { height: 1.1, diameterTop: 2.3, diameterBottom: 1.0, tessellation: 16 }, s);
+    neck.position.y = 2.95; neck.parent = bal; neck.material = em;
+    const wicker = this._pbr('wicker', '#8A5E34', 0.95);
+    const basket = MeshBuilder.CreateBox('basket', { width: 2.2, height: 0.95, depth: 2.2 }, s);
+    basket.position.y = 0.48; basket.parent = bal; basket.material = wicker;
+    const rim = MeshBuilder.CreateTorus('rim', { diameter: 3.05, thickness: 0.14, tessellation: 4 }, s);
+    rim.rotation.y = Math.PI / 4; rim.position.y = 0.95; rim.parent = bal; rim.material = this._pbr('leatherRim', '#4A2E1A', 0.7);
+    const ropeM = this._pbr('ropeMat', '#B9A88A');
     for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const r = MeshBuilder.CreateCylinder('rope', { height: 2.1, diameter: 0.05, tessellation: 4 }, s);
-      r.position.set(x * 0.85, 1.95, z * 0.85); r.rotation.set(-z * 0.12, 0, x * 0.12); r.parent = bal; r.material = ropeM;
+      const r = MeshBuilder.CreateCylinder('rope', { height: 2.3, diameter: 0.04, tessellation: 4 }, s);
+      r.position.set(x * 0.85, 2.05, z * 0.85); r.rotation.set(-z * 0.12, 0, x * 0.12); r.parent = bal; r.material = ropeM;
     }
-    const burner = MeshBuilder.CreateCylinder('burner', { height: 0.5, diameterTop: 0, diameterBottom: 0.5, tessellation: 8 }, s);
-    burner.position.y = 2.1; burner.rotation.x = Math.PI; burner.parent = bal; burner.material = this.fire.material;
-    for (const m of bal.getChildMeshes()) { m.isPickable = false; if (this.g.shadowGen) this.g.shadowGen.addShadowCaster(m, false); }
+    const burner = MeshBuilder.CreateCylinder('burner', { height: 0.4, diameterTop: 0.3, diameterBottom: 0.5, tessellation: 10 }, s);
+    burner.position.y = 2.25; burner.parent = bal; burner.material = this._pbr('burnerMetal', '#6A5A48', 0.4, 0.8);
+    const bf = fire.clone('burnerFlame'); bf.parent = bal; bf.position.set(0, 2.45, 0); bf.scaling.setAll(0.8);
+    for (const m of bal.getChildMeshes()) { m.isPickable = false; if (m !== bf) this.casters.push(m); }
     bal.setEnabled(false);
     this.balloon = bal;
     // eruption: lava fountain + ash column (big, short-lived)
@@ -200,7 +217,7 @@ export class Story {
   setupMenu(save) {
     this.hideAll();
     const p = this.g.player.pos;
-    const f = Math.PI * 0.85; // menu camera yaw: camera sits at p + C * 4.9, screen-right is R
+    const f = -Math.PI * 0.8; // menu camera yaw: camera sits at p + C * 4.9, screen-right is R
     const C = { x: Math.sin(f), z: Math.cos(f) }, R = { x: -Math.cos(f), z: Math.sin(f) };
     const at = (r, c) => [p.x + R.x * r + C.x * c, p.y, p.z + R.z * r + C.z * c];
     // rescued friends hang out behind Zain, to his left (Zain stays the biggest figure)
@@ -231,7 +248,7 @@ export class Story {
       if (this.waveT <= 0) {
         this.waveT = 4 + Math.random() * 3;
         const b = Math.random() < 0.5 ? this.noor : this.bilal;
-        if (b.visible && !b.path) b.rig.play('Wave', {});
+        if (b.visible && !b.path && !b.rig.oneShot) b.rig.play('Call', {});
       }
       // friends on a goal island look at Zain
       const p = this.g.player.pos;
@@ -333,7 +350,7 @@ export class Story {
       case 'noorSelfie':
         // everyone turns to the camera for the photo
         P.facing = Math.PI + 0.25; this.noor.facing = Math.PI - 0.3; this.bilal.facing = Math.PI;
-        this.noor.rig.play('ThumbsUp', {}); P.rig.play('Wave', {}); break;
+        this.noor.rig.play('Phone', { loop: true }); P.rig.play('Cheer', {}); this.bilal.rig.play('FoldArms', { loop: true }); break;
       case 'rumble': g.trauma = 0.45; A.quake(); for (const r of [P.rig, this.noor.rig, this.bilal.rig]) r.setFace('Surprised'); break;
       case 'erupt': {
         const vol = this._vol();
@@ -346,12 +363,14 @@ export class Story {
       case 'scatter':
         g.trauma = 0.5; A.whoosh();
         this.noor.fly(16, 7, 34, 2.4, 6); this.bilal.fly(-15, 8, 30, 2.6, 7);
+        for (const r of [P.rig, this.noor.rig, this.bilal.rig]) r.stopOne(true);
         P.rig.jumpStart(8); this.camp.setEnabled(false); g.burst('smoke', v3(0, 0.5, 0.4), 20);
         break;
-      case 'zainBrave': P.rig.play('Yes', {}); P.rig.setFace(null); break;
+      case 'zainCall': P.rig.play('Call', { loop: true }); break;
+      case 'zainBrave': P.rig.play('Cheer', {}); break;
       case 'friendHop': { const f = this.friend; if (f) { f.rig.setFace(null); f.fly(f.pos.x, f.pos.y, f.pos.z, 0.6, 1.2); A.cheer(); } P.rig.play('Wave', {}); break; }
       case 'noorJoin': { this.noor.place(this.bilal.pos.x + 1.5, this.bilal.pos.y, this.bilal.pos.z - 0.6, 0); this.noor.faceTo(P.pos.x, P.pos.z); this.noor.rig.play('Wave', {}); break; }
-      case 'friendDance': for (const b of [this.noor, this.bilal]) if (b.visible) b.rig.play('Dance', { loop: true }); P.rig.play('Dance', { loop: true }); A.cheer(); break;
+      case 'friendDance': for (const b of [this.noor, this.bilal]) if (b.visible) b.rig.play('Cheer', { loop: true }); P.rig.play('Cheer', { loop: true }); A.cheer(); break;
       case 'board': {
         for (const b of [this.noor, this.bilal]) b.rig.stopOne();
         this.zainInBasket = true; P.rig.stopOne();
@@ -359,7 +378,7 @@ export class Story {
         break;
       }
       case 'liftoff':
-        if (!this.rise) { this.rise = { t: 0 }; A.whoosh(); for (const r of [P.rig, this.noor.rig, this.bilal.rig]) r.play('Wave', { loop: true }); }
+        if (!this.rise) { this.rise = { t: 0 }; A.whoosh(); for (const r of [P.rig, this.noor.rig, this.bilal.rig]) r.play('Cheer', { loop: true }); }
         break;
       default: break;
     }
