@@ -1,0 +1,32 @@
+shot 01-main-menu 10.7s
+shot 02-floors 17.0s
+shot 03-wardrobe 24.2s
+shot 03b-settings 32.1s
+screens ok
+shot 04a-intro 39.2s
+shot 04b-tutorial 45.7s
+state after tutorial play
+joystick drag moved z by 3.25
+camera swipe yaw change 0.528
+jump rose by 0.86
+touch checks true falls so far 0
+shot 06-pause 71.0s
+paused, switched to LOW graphics, resumed -> play low
+play 82.3s play t 3.0 idx 0 pos 1.77 0.90 3.04 coins 1 falls 0
+shot 05-gameplay-1 84.4s
+play 84.8s play t 5.2 idx 2 pos 1.70 1.64 16.47 coins 5 falls 0
+shot 05-gameplay-2 104.0s
+play 104.2s play t 7.4 idx 5 pos 1.65 4.10 30.00 coins 9 falls 0
+shot 05-gameplay-3 126.2s
+play 126.3s play t 9.6 idx 7 pos 2.19 5.32 43.62 coins 12 falls 0
+play 126.6s play t 11.8 idx 10 pos 1.70 5.30 57.22 coins 15 falls 0
+end of climb result time 13.4 falls 0 coins 18
+TEST EXCEPTION page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+    at shot (/home/runner/work/android_games_phase/android_games_phase/tools/capture-05-tower-climber.mjs:46:43)
+    at /home/runner/work/android_games_phase/android_games_phase/tools/capture-05-tower-climber.mjs:161:9
+shot 99-exception 184.3s

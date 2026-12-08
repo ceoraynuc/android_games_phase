@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "errors": [
+    "exception: page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
+  ]
+}
