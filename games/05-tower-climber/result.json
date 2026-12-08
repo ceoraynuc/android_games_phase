@@ -1,6 +1,22 @@
 {
-  "ok": false,
-  "errors": [
-    "exception: page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n  - waiting for fonts to load...\n  - fonts loaded\n"
-  ]
+  "ok": true,
+  "touchOk": true,
+  "pauseOk": true,
+  "won": true,
+  "runRes": {
+    "win": true,
+    "floor": 1,
+    "time": 13.30619999999996,
+    "par": 22,
+    "falls": 0,
+    "coins": 18,
+    "total": 18,
+    "seals": 3,
+    "newBest": true,
+    "last": false,
+    "purse": 18
+  },
+  "failOk": true,
+  "unlocked": 2,
+  "errors": []
 }

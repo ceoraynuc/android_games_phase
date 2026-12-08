@@ -1,37 +1,32 @@
-shot 01-main-menu 8.8s
-shot 02-floors 13.5s
-shot 03-wardrobe 19.9s
-shot 03b-settings 25.9s
+shot 01-main-menu 8.2s
+shot 02-floors 13.1s
+shot 03-wardrobe 20.0s
+shot 03b-settings 26.0s
 screens ok
 shot 04a-intro 32.1s
-shot 04b-tutorial 36.9s
+shot 04b-tutorial 36.6s
 state after tutorial play
-joystick drag moved z by 2.66
+joystick drag moved z by 2.60
 camera swipe yaw change 0.528
-jump rose by 0.00
-touch checks false falls so far 0
-shot 06-pause 57.4s
+jump rose by 0.96
+touch checks true falls so far 0
+shot 06-pause 59.8s
 paused, switched to LOW graphics, resumed -> play low
-play 67.4s play t 2.7 idx 0 pos 1.78 0.00 2.36 coins 0 falls 0
-shot 05-gameplay-1 69.0s
-play 69.4s play t 4.9 idx 2 pos 1.71 2.40 15.80 coins 4 falls 0
-shot 05-gameplay-2 85.7s
-play 86.0s play t 7.1 idx 5 pos 1.61 3.23 29.35 coins 9 falls 0
-shot 05-gameplay-3 103.3s
-play 103.4s play t 9.3 idx 7 pos 2.12 5.53 42.96 coins 12 falls 0
-play 103.6s play t 11.5 idx 10 pos 1.70 5.30 56.56 coins 15 falls 0
+play 69.1s play t 2.7 idx 0 pos 1.78 0.00 2.28 coins 0 falls 0
+shot 05-gameplay-1 71.5s
+play 71.7s play t 4.9 idx 2 pos 1.71 2.58 15.72 coins 4 falls 0
+shot 05-gameplay-2 87.9s
+play 88.1s play t 7.1 idx 5 pos 1.63 3.23 29.27 coins 9 falls 0
+shot 05-gameplay-3 105.3s
+play 105.4s play t 9.3 idx 7 pos 2.11 5.53 42.89 coins 12 falls 0
+play 105.6s play t 11.5 idx 10 pos 1.70 5.30 56.49 coins 15 falls 0
 end of climb result time 13.3 falls 0 coins 18
-shot 07-victory 150.0s
-result {"win":true,"floor":1,"time":13.274466666666646,"par":22,"falls":0,"coins":18,"total":18,"seals":3,"newBest":true,"last":false,"purse":18}
+shot 07-victory 151.5s
+result {"win":true,"floor":1,"time":13.30619999999996,"par":22,"falls":0,"coins":18,"total":18,"seals":3,"newBest":true,"last":false,"purse":18}
 after fall 1 play
 after fall 2 play
 after fall 3 result
-TEST EXCEPTION page.screenshot: Timeout 30000ms exceeded.
-Call log:
-  - taking page screenshot
-  - waiting for fonts to load...
-  - fonts loaded
-
-    at shot (/home/runner/work/android_games_phase/android_games_phase/tools/capture-05-tower-climber.mjs:46:43)
-    at /home/runner/work/android_games_phase/android_games_phase/tools/capture-05-tower-climber.mjs:178:9
-shot 99-exception 197.1s
+shot 08-fail 198.1s
+fail banner true
+shot 09-menu-after 202.4s
+save {"unlocked":2,"best":{"1":13.30619999999996},"seals":{"1":3},"purse":18}

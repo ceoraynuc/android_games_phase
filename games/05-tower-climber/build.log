@@ -49,4 +49,4 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[36miesTextureLoader-BTeI8FD5.js                       [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
 [2mdist/[22m[2massets/[22m[36mexrTextureLoader-hcUAX07s.js                       [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
 [2mdist/[22m[2massets/[22m[36mindex-BxGuRWU_.js                                  [39m[1m[2m5,216.02 kB[22m[1m[22m[2m │ gzip: 1,169.03 kB[22m
-[32m✓ built in 7.44s[39m
+[32m✓ built in 6.89s[39m
