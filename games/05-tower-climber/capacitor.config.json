@@ -1,0 +1,16 @@
+{
+  "appId": "com.ceoraynuc.games.towerclimber",
+  "appName": "Tower Climber",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#2D4C9C",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#2D4C9C",
+      "showSpinner": false
+    }
+  }
+}
