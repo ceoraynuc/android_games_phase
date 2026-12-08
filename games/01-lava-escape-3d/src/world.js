@@ -143,7 +143,7 @@ export class World {
       if (s.environmentTexture) s.environmentTexture.dispose();
       s.environmentTexture = envCube(s, Th); s.environmentTexture.name = 'envCube' + this.chapter;
     }
-    LAVA_LIGHT.color = C3('#FF5A1F').scale(0.95); LAVA_LIGHT.strength = Th.lavaK;
+    LAVA_LIGHT.color = C3('#FF5A1F').scale(0.95); LAVA_LIGHT.strength = Th.lavaK; LAVA_LIGHT.fall = Th.lavaFall || 0.42;
   }
 
   _lava() {
@@ -722,6 +722,12 @@ export class World {
       const v = this.vis[sd.idx];
       if (v && v.node && sd.p && sd.p.type === 'moving') v.node.position.set(sd.x - sd.dx * k, sd.y - sd.dy * k, sd.z - sd.dz * k);
     }
+  }
+
+  // pickups hidden while the level is only the menu backdrop
+  setPickupsVisible(v) {
+    this.coinMesh.setEnabled(v && this.coins.length > 0);
+    for (const g of this.gems.concat(this.relics)) if (!g.taken) g.mesh.setEnabled(v);
   }
 
   triggerCollapse(sd) { return this.course.triggerCollapse(sd); }

@@ -102,7 +102,13 @@ if (Capacitor.isNativePlatform()) {
   game.showMenu();
   // keep the loading screen up until every shader of the menu scene has compiled (no pop-in)
   ui.progress(0.9);
-  await Promise.race([game.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]);
+  // (render a few frames behind the splash so every shader is compiled; at most 8 s)
+  const t0 = performance.now();
+  for (let f = 0; performance.now() - t0 < 8000; f++) {
+    game.scene.render();
+    if (f >= 4 && game._shadersReady()) break;
+    await new Promise((r) => setTimeout(r, 30));
+  }
   startLoop();
   ui.progress(1);
   setTimeout(() => ui.hideSplash(), 250);

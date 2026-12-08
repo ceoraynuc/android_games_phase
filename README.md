@@ -8,7 +8,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 
 | # | Game | Status | Built on | Folder | APK |
 |---|------|--------|----------|--------|-----|
-| 1 | Lava Escape 3D | ✅ v3 Dec 6: story mode, 30 levels | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
+| 1 | Lava Escape 3D | ✅ v4 Dec 8: cinematic volcanic redesign (story mode, 30 levels) | Dec 6, 2026 | [`games/01-lava-escape-3d/`](games/01-lava-escape-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) |
 | 2 | Ball Run 3D | ✅ v2 Dec 8: cyberpunk redesign "Night Trials", 15 levels, 8 balls | Dec 6, 2026 | [`games/02-ball-run-3d/`](games/02-ball-run-3d/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/02-ball-run-3d) |
 | 3 | Floor Is Disappearing | ✅ built Dec 7: 12 episodes, 3 sets, 8 costumes | Dec 7, 2026 | [`games/03-floor-is-disappearing/`](games/03-floor-is-disappearing/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/03-floor-is-disappearing) |
 | 4 | Mini Golf World | ✅ built Dec 8: 18 holes in 2 courses | Dec 8, 2026 | [`games/04-mini-golf-world/`](games/04-mini-golf-world/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) |
@@ -24,6 +24,23 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 ## Build log
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
+
+### Dec 8, 2026 — Game 1: Lava Escape 3D v4 "Cinematic volcanic" ✅ (full redesign)
+
+**APK:** same release [`01-lava-escape-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) (rebuilt by GitHub Actions; installs over v1–v3 and keeps progress, settings move to Auto once).
+
+A complete visual, presentation and UI overhaul to Rayyan's [TRANSFORMATION_BRIEF.md](games/01-lava-escape-3d/TRANSFORMATION_BRIEF.md), with its own art direction ([ART_DIRECTION.md](games/01-lava-escape-3d/ART_DIRECTION.md)): an explorer climbs out of a waking volcano through the ruins of its temple. Semi-realistic, warm-dark, lit by the lava.
+
+![v3 vs v4](games/01-lava-escape-3d/media/before-after.jpg)
+
+- **World:** hexagonal basalt column stacks instead of boxes; each mechanic has its own material (glowing crust, carved rune stones, sinking pumice, steam vents, bronze sweepers with a hot leading edge, carved rams, waystones, chapter shrines); three chapter environments (basalt coast + erupting Mount Ember, lava-lit canyon with lava falls, temple summit); a hidden side route with an ember idol on every level.
+- **Lava:** crust-dominant shader (black plates, glowing cracks, open molten pools, heat pulses) and lava light on every rock; ash-cloud sky.
+- **Hero:** Zain, a semi-realistic explorer (teal jacket, pack, lantern, goggles, scarf) on CC0 Quaternius bodies with the full Universal Animation Library set, phase-locked to real speed (no foot sliding); Noor and Bilal re-dressed from the same bodies.
+- **UI:** carved basalt steles, bronze hairlines, hexagon stones, Cinzel + Source Sans 3, ember marks instead of stars, heat-gauge HUD, a lava crack on the primary button; no pop-in (shader-ready loading).
+- **Performance (Rayyan's lag report):** Auto/Low/Medium/High (default Auto → Medium, drops to Low by itself); 3–5× fewer draw calls than v3 on every tier (L1 Medium 34 vs v3 Low 91); no canvas MSAA (one FXAA pass), Poisson shadows on Medium, only moving things cast shadows. Numbers: [game README](games/01-lava-escape-3d/README.md#performance-rayyan-it-lags-on-my-phone).
+- **Tested:** all 30 levels pass `tools/sim-levels.mjs`; headless touch test ok:true (level 1 cleared by touch, 3 marks, 0 console errors) locally and in CI; diversity sheet + review updated ([docs/diversity/REVIEW.md](docs/diversity/REVIEW.md)).
+- **Media:** stills in [`media/`](games/01-lava-escape-3d/media/), video [`media/gameplay.mp4`](games/01-lava-escape-3d/media/gameplay.mp4), v3 media kept in [`media/v3/`](games/01-lava-escape-3d/media/v3/).
+- **Known issues:** not tested on a real phone; dark scenes can be hard to read on a dim screen; videos are silent.
 
 ### Dec 8, 2026 — Game 2: Ball Run 3D v2 "Night Trials" ✅ (cyberpunk redesign)
 

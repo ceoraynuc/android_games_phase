@@ -115,12 +115,12 @@ export class Story {
     this.casters = [];
     // campsite: an A-frame canvas tent, packs, a stone-ring campfire
     const camp = new TransformNode('camp', s);
-    const canvas = this._pbr('tentCanvas', '#8C6A48', 0.95);
+    const canvas = this._pbr('tentCanvas', '#4E3E2E', 0.95);
     const tg = new Geo();
     const W = 1.9, Hh = 1.5, D = 2.4;
     const A = [-W / 2, 0, -D / 2], B = [W / 2, 0, -D / 2], C = [0, Hh, -D / 2], A2 = [-W / 2, 0, D / 2], B2 = [W / 2, 0, D / 2], C2 = [0, Hh, D / 2];
-    tg.poly([A, C, C2, A2], [0.95, 0.95, 0.95]); tg.poly([B2, C2, C, B], [0.8, 0.8, 0.8]);
-    tg.poly([A2, C2, B2], [0.7, 0.7, 0.7]); tg.poly([B, C, A], [0.85, 0.85, 0.85]);
+    tg.poly([A, C, C2, A2], [0.42, 0.42, 0.42]); tg.poly([B2, C2, C, B], [0.34, 0.34, 0.34]);
+    tg.poly([A2, C2, B2], [0.28, 0.28, 0.28]); tg.poly([B, C, A], [0.36, 0.36, 0.36]);
     const tent = tg.toMesh('tent', s); tent.material = canvas; canvas.backFaceCulling = false; canvas.useVertexColors = true;
     tent.parent = camp; tent.position.set(-2.4, 0, 2.2); tent.rotation.y = 0.5;
     const flap = MeshBuilder.CreatePlane('tentDoor', { width: 0.7, height: 1.0 }, s); flap.material = this._pbr('tentDark', '#2A1D14');
@@ -132,8 +132,21 @@ export class Story {
     const ring = rg.toMesh('fireRing', s); ring.material = this._pbr('ringStone', '#ffffff'); ring.material.useVertexColors = true; ring.parent = camp;
     const fg = new Geo();
     lathe(fg, [[0, 0.75], [0.12, 0.45], [0.22, 0.2], [0.2, 0.05], [0, 0]], 8, [1, 1, 1]);
-    const fire = fg.toMesh('fire', s); fire.position.set(0, 0.12, 0.2); fire.parent = camp;
-    const fm = new StandardMaterial('campFire', s); fm.disableLighting = true; fm.emissiveColor = Color3.FromHexString('#FFB347'); fire.material = fm;
+    const fire = fg.toMesh('fire', s); fire.position.set(0, 0.12, 0.2); fire.parent = camp; fire.scaling.setAll(0.75);
+    const fm = new StandardMaterial('campFire', s); fm.disableLighting = true; fm.emissiveColor = Color3.FromHexString('#FF7A22'); fm.alpha = 0.55; fm.disableDepthWrite = true; fire.material = fm;
+    const core = fg.toMesh('fireCore', s); core.parent = fire; core.scaling.set(0.5, 0.62, 0.5);
+    const cm = new StandardMaterial('campFireCore', s); cm.disableLighting = true; cm.emissiveColor = Color3.FromHexString('#FFE2A0'); cm.alpha = 0.8; core.material = cm;
+    // licking flames + sparks over the logs (only while the camp is shown)
+    const cf = new ParticleSystem('campFlames', 60, s);
+    cf.particleTexture = this.g.ptex.flame; cf.emitter = new Vector3(0, -999, 0);
+    cf.minEmitBox = new Vector3(-0.18, 0, -0.18); cf.maxEmitBox = new Vector3(0.18, 0.05, 0.18);
+    cf.color1 = new Color4(1, 0.78, 0.4, 0.9); cf.color2 = new Color4(1, 0.4, 0.08, 0.75); cf.colorDead = new Color4(0.5, 0.1, 0.02, 0);
+    cf.minSize = 0.22; cf.maxSize = 0.5; cf.minLifeTime = 0.35; cf.maxLifeTime = 0.7;
+    cf.direction1 = new Vector3(-0.15, 1, -0.15); cf.direction2 = new Vector3(0.15, 1.3, 0.15); cf.minEmitPower = 0.8; cf.maxEmitPower = 1.6;
+    cf.gravity = new Vector3(0, 1.2, 0); cf.emitRate = 0; cf.blendMode = ParticleSystem.BLENDMODE_ADD;
+    cf.addSizeGradient(0, 1); cf.addSizeGradient(1, 0.25);
+    cf.start();
+    this.campFlames = cf;
     const packs = this._pbr('campPack', '#6C6358');
     for (const [x, z, r] of [[1.6, 1.4, 0.3], [1.95, 1.0, -0.4]]) { const b = MeshBuilder.CreateBox('campBag', { width: 0.45, height: 0.6, depth: 0.28 }, s); b.material = packs; b.parent = camp; b.position.set(x, 0.3, z); b.rotation.y = r; this.casters.push(b); }
     for (const m of camp.getChildMeshes()) m.isPickable = false;
@@ -255,6 +268,7 @@ export class Story {
       for (const b of [this.noor, this.bilal]) if (b.visible && !this.menuMode && !this.inBasket) b.faceTo(p.x, p.z);
     }
     this.noor.tick(dt); this.bilal.tick(dt);
+    if (this.campFlames) { const on = this.camp.isEnabled(); this.campFlames.emitRate = on ? 45 : 0; if (on) { const fp = this.fire.getAbsolutePosition(); this.campFlames.emitter = new Vector3(fp.x, fp.y + 0.05, fp.z); } }
     if (this.fire && this.camp.isEnabled()) { const k = 1 + Math.sin(performance.now() / 70) * 0.12; this.fire.scaling.set(k, 1 + Math.sin(performance.now() / 55) * 0.2, k); }
   }
 

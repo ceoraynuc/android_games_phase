@@ -104,7 +104,7 @@ const ALL = (v) => Object.fromEntries([...Array(30).keys()].map((k) => [k + 1, v
 const SEEN = { opening: true, chapter1: true, chapter2: true, chapter3: true, noor: true, bilal: true, ending: true };
 const BEST = Object.fromEntries([...Array(23).keys()].map((k) => [k + 1, 12 + k * 1.3]));
 const STARS = Object.fromEntries([...Array(23).keys()].map((k) => [k + 1, [3, 2, 3, 3, 2][k % 5]]));
-const FULL = { unlocked: 24, best: BEST, bestCoins: {}, stars: STARS, totalCoins: 1412, tutorialDone: true, storySeen: SEEN, introSeen: ALL(1), settings: { graphics: GFX, music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 } };
+const FULL = { v4: true, unlocked: 24, best: BEST, bestCoins: {}, stars: STARS, totalCoins: 1412, tutorialDone: true, storySeen: SEEN, introSeen: ALL(1), settings: { graphics: GFX, music: true, sfx: true, haptics: true, camSens: 1, ctlSize: 1, ctlAlpha: 0.8 } };
 
 // jump the hero onto the finish island (story scenes after levels 10/20/30 play on the first win)
 async function warpWin(page) {
@@ -143,7 +143,10 @@ async function stills() {
   if (want('victory')) {
     await page.evaluate(() => window.__game.start(13));
     await driver(page, true);
-    await stepUntil(page, (s) => s.state === 'victory', 2400);
+    await stepUntil(page, (s) => s.state === 'playing', 300);
+    await step(page, 40);
+    await warpWin(page);
+    await stepUntil(page, (s) => s.state === 'victory', 400);
     await setRate(S, 1);
     await step(page, 60); await settle(page, 2900); await step(page, 30); await settle(page, 400);
     await shot('10-victory');
@@ -197,6 +200,7 @@ async function stills() {
     S = await open({ ...FULL, introSeen: {}, tutorialDone: false });
     await setRate(S, 1);
     await tap(S.page, '[data-testid=play]');
+    await stepUntil(S.page, (q) => q.state === 'intro', 600, 2); // the level loads behind the veil first
     await step(S.page, 50); await settle(S.page, 700);
     await S.page.screenshot({ path: path.join(out, '12-intro.png') }); console.log('still 12-intro');
     await tap(S.page, '[data-testid=skip]');
@@ -241,7 +245,7 @@ async function video() {
   await driver(page, true);
   await rec(30 * 22, async () => { const s = await st(page); if (s.state === 'victory') throw new Error('victory'); }).catch((e) => { if (e.message !== 'victory') throw e; });
   await rec(30 * 3.2); // victory card + dance
-  for (const [lv, secs] of [[12, 5.5], [15, 5.5], [22, 5.5], [28, 6]]) {
+  for (const [lv, secs] of [[12, 4.5], [15, 4.5], [22, 4.5], [28, 5]]) {
     await page.evaluate((n) => { const g = window.__game; g.save.data.introSeen[n] = true; g.save.data.storySeen['chapter' + Math.ceil(n / 10)] = true; g.start(n); }, lv);
     await driver(page, true);
     await rec(Math.round(30 * secs));

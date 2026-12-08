@@ -229,7 +229,7 @@ export function skyMaterial(scene) {
 }
 
 // ---------------------------------------------------------------- lava light on every rock material
-export const LAVA_LIGHT = { y: -6, color: new Color3(1.0, 0.32, 0.08), strength: 1.0 };
+export const LAVA_LIGHT = { y: -6, color: new Color3(1.0, 0.32, 0.08), strength: 1.0, fall: 0.42 };
 
 export class LavaGlowPlugin extends MaterialPluginBase {
   constructor(material) {
@@ -240,12 +240,13 @@ export class LavaGlowPlugin extends MaterialPluginBase {
   getClassName() { return 'LavaGlowPlugin'; }
   getUniforms() {
     return {
-      ubo: [{ name: 'lavaGlowY', size: 1, type: 'float' }, { name: 'lavaGlowCol', size: 3, type: 'vec3' }],
-      fragment: '#ifdef LAVAGLOW\nuniform float lavaGlowY;\nuniform vec3 lavaGlowCol;\n#endif',
+      ubo: [{ name: 'lavaGlowY', size: 1, type: 'float' }, { name: 'lavaGlowCol', size: 3, type: 'vec3' }, { name: 'lavaGlowFall', size: 1, type: 'float' }],
+      fragment: '#ifdef LAVAGLOW\nuniform float lavaGlowY;\nuniform vec3 lavaGlowCol;\nuniform float lavaGlowFall;\n#endif',
     };
   }
   bindForSubMesh(ubo) {
     ubo.updateFloat('lavaGlowY', LAVA_LIGHT.y);
+    ubo.updateFloat('lavaGlowFall', LAVA_LIGHT.fall);
     const c = LAVA_LIGHT.color, s = LAVA_LIGHT.strength;
     ubo.updateFloat3('lavaGlowCol', c.r * s, c.g * s, c.b * s);
   }
@@ -257,7 +258,7 @@ export class LavaGlowPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_BEFORE_FOG: `
 #ifdef LAVAGLOW
       float lgH = max(vPositionW.y - lavaGlowY, 0.0);
-      float lgK = exp(-lgH * 0.42) * (0.62 - 0.5 * normalW.y);
+      float lgK = exp(-lgH * lavaGlowFall) * (0.62 - 0.5 * normalW.y);
       finalColor.rgb += lavaGlowCol * lgK * (0.35 + 0.65 * surfaceAlbedo.rgb * 2.5);
 #endif
 `,
@@ -298,7 +299,7 @@ export const THEMES = [
     name: 'Ash Canyons',
     zenith: '#1E1716', horizon: '#7A3826', low: '#3A140A', sun: '#E07A4A', sunDir: [0.3, 0.55, 0.78], glow: '#FF3A10', eruption: 0.55,
     fog: '#5A2E20', fogD: 0.0135, hemiSky: '#7E6A62', hemiGround: '#FF5418', hemiK: 0.8, sunK: 1.25, sunCol: '#FFA070', lavaK: 1.35,
-    lavaDeep: '#7A1204', crust: 0.85, exposure: 1.12,
+    lavaDeep: '#7A1204', crust: 0.85, lavaFall: 0.11, exposure: 1.12,
     stone: { top: [0.5, 0.47, 0.45], edge: [0.62, 0.58, 0.54], side: [0.17, 0.155, 0.15], low: [0.07, 0.055, 0.05] },
   },
   { // 3 · Inferno Peak — erupting summit, sulphur light, temple stone

@@ -2,6 +2,25 @@
 
 Contact sheet: [`contact-sheet.jpg`](contact-sheet.jpg) (built by `python3 docs/diversity/make_sheet.py`).
 
+## Dec 8, 2026 — Lava Escape 3D v4 "Cinematic volcanic" (Game 1 redesign)
+
+Rows: 1 Lava Escape 3D **v4**, 2 Ball Run 3D v2, 3 Floor Is Disappearing, 4 Mini Golf World.
+Game 1 before/after: [`games/01-lava-escape-3d/media/before-after.jpg`](../../games/01-lava-escape-3d/media/before-after.jpg).
+
+| Question | Answer |
+|---|---|
+| Can I tell which game this is without the title? | **Game 1: yes.** Black hexagonal basalt columns over cracked, glowing lava crust, an ash sky, a semi-realistic explorer with a backpack, carved-stone panels with bronze hairlines and Cinzel inscriptions, ember marks instead of stars. |
+| Different world? | Yes: a volcanic coast, a lava-lit canyon and a temple summit, lit from below by the lava. Ball Run is a cool neon night city; 3 is a bright toy studio; 4 is a storybook forest. |
+| Different characters/objects? | Yes: three human explorers on CC0 Quaternius bodies (used by no other game), basalt stacks, crust, rune stones, pumice, bronze sweepers, waystones and shrines. No shared model or material. |
+| Different UI and menus? | Yes: inscription menu over a live vista, a switchback "climb" of hexagon stones for level select, a heat gauge HUD, steles for pause/results, three ember marks, a lava crack on the primary button. No pills, no icon row, no broadcast plates, no book pages. **One overlap:** Ball Run v2's Jump button is also a hexagon outline (bottom right). In Game 1 the hexagon is the core motif (basalt columns: jump, sprint, pause, level stones); in Game 2 it is a single button. Recommendation: Game 2 swaps its jump hexagon for its own shape (e.g. a skewed broadcast plate) in the Dec 10 audit. |
+| Different atmosphere? | Yes: dark, warm, heavy and cinematic (rumbles, frame drum, bells). Games 1 and 2 are both dark, but 1 is warm stone and fire, 2 is cold neon and chrome. |
+| Separate store products? | Yes, all four. |
+
+**Verdict:** Game 1 v4 passes; it is no longer a recolour of Game 2 and shares no UI kit with any
+game. Honest weak spots: in very dark scenes (canyon, victory at dusk) small details are hard to see
+on a dim screen; the friends' faces are similar to Zain's (same base bodies); the stills are at
+High, Medium (the default) has no bloom.
+
 ## Dec 8, 2026 — Ball Run 3D v2 "Night Trials" (Game 2 redesign)
 
 Side-by-side: [`game1-vs-game2.jpg`](game1-vs-game2.jpg) (built by `python3 docs/diversity/make_game1_vs_game2.py`):

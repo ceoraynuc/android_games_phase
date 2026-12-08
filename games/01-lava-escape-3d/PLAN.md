@@ -85,3 +85,27 @@ Done in v3: hero identity (scarf/backpack, item 5). Still open: items 1, 2 (part
 5. **Hero identity:** the CC0 robot is recoloured but generic. Options: add a scarf/backpack accessory mesh in palette colours, or a skin picker using coins (also gives coins a purpose).
 6. **Audio by ear:** the mix was never listened to (no audio device here). Rayyan's feedback on the music loop and SFX levels needed.
 7. Performance: freeze static materials, merge more static decoration, check draw calls on L10.
+
+---
+
+# v4 — Cinematic volcanic transformation (Dec 7–8, TRANSFORMATION_BRIEF.md)
+
+## Plan
+| # | Item | Test |
+|---|---|---|
+| 1 | Audit v3 (code, media, Ball Run's media so we never resemble it); write ART_DIRECTION.md (identity, world, palette, architecture, hero, lighting, UI, animation, sound, mechanics, wireframes) | doc review against the repo's ART_DIRECTION.md row 1 |
+| 2 | World: basalt stacks, crust, rune stones, pumice, vents, sweepers, rams, waystones, shrines, chapter environments + landmarks, secret route + idol per level | screenshots per chapter at 844×390; sim-levels 30/30 |
+| 3 | Lava + sky + lava light | screenshots |
+| 4 | Hero: CC0 Quaternius base body + animation library, code-made gear, phase-locked locomotion | close-up stills, video |
+| 5 | UI in carved stone/ember (frontend-design skill: plan → review → build → critique) | every screen at 844×390 |
+| 6 | Performance tiers + auto downgrade; measure v3 vs v4 | scripts/perf.mjs |
+| 7 | Headless test + CI (Build APKs, Test games) | ok:true, result.json |
+| 8 | Proof media, before/after, diversity sheet + review, README | look at them |
+
+## v4 loop log
+| Loop | What changed | Test result |
+|---|---|---|
+| 0 (Dec 7 run) | ART_DIRECTION.md; new world/meshes/textures/shaders, hero + friends from Quaternius CC0 bodies, phase-locked rig, Cinzel/Source Sans UI, sound identity, secret routes, quality tiers. The run stopped before committing. | — |
+| 1 (Dec 8) | Audit of the leftover work found: basalt read as **wooden posts** (texture had 9 vertical sine streaks per tile + brown tint) → new basalt texture (grain, vesicles, broken horizontal cross-joints); lava read as **water caustics** (strong domain warp) → crust-dominant shader (plates, cracks of varying width, rim heat, open pools); flat orange sky → ash-cloud sky with under-lit clouds and a muted sun; hero pack rendered **white** (gear vertex colours written in sRGB, PBR reads linear) → linear colours, slimmer pack; scarf looked like an inflatable ring → slimmer, darker; **pop-in**: world invisible for ~20 frames while shaders compile → splash waits for `scene.whenReadyAsync`, levels load behind a veil until `executeWhenReady`; menu camera now frames Zain on the right third against the chapter landmark (Mount Ember got a jagged cone and a lava fountain; its flow planes drew a dark stick across the sky → removed); camp wreck rebuilt as a collapsed tent; walkable tops ash-dusted and lighter; a broken skirt of lower columns around every stack; all level hints/tags rewritten in the v4 vocabulary (they still said "orange tiles", "pink pads", "the flag") | sim-levels 30/30 + curve OK; capture.mjs **ok:true** (level 1 by touch 14.0 s, 3 marks, 0 errors) after making it wait for the splash/veil and widening the death→respawn window for slow CI frames; pushed 05cbe4f → CI Build APKs ✅ Test games ✅ |
+| 2 | Perf: draw counter read 0 (wrong API) → SceneInstrumentation; live-loop FPS in headless software GL was noisy → perf.mjs now times 12 stepped frames with a GPU readback each. Found Medium 690 ms vs High 155 ms: **PCF shadows** without the post pipeline → Medium uses Poisson shadows; drawing straight to the multisampled canvas was the other slow path → canvas without MSAA, every tier goes through one FXAA pass (High adds bloom); Low renders at 0.85×. UI: panels were light grey felt → dark basalt; lava-crack edge on the primary slab; fail title on one line; result camera puts Zain on the left third. Canyon lava light falls off slower (walls lit), menu hides the level's pickups | v4 Low 120–142 ms, Medium 157–222 ms (v3 Low 110–166 ms, v3 High 165–197 ms); draw calls v4 24–71 vs v3 91–204 (table in README) |
+| 3 | Proof media at 2× (High). Found while reviewing: level-1 coins floating over the story camp (now hidden), campfire was a solid yellow cone and the tent a pale sheet (layered additive flame + particles, darker canvas), countdown overlapped the level banner (moved), the first video showed the loading veil for ~6 s after every level start: `scene.isReady()` never turns true because particle systems without particles always report not ready, so the veil only lifted on its timeout (and the boot splash waited its full 8 s) → readiness now checks the compiled shader effects of the meshes after a few frames (levels open after 3 frames, boot test 300 s → 125 s); the media save lacked the v4 flag and migrated to Auto ("Graphics lowered" toast in the video) | stills + 57 s video clean; capture.mjs ok:true again; before/after + diversity sheet + REVIEW.md written |

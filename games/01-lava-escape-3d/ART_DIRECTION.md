@@ -135,3 +135,21 @@ heartstones, and a chapter-specific ending shrine.
 | UI | carved stone, bronze hairlines, hexagons, Cinzel + Source Sans 3 | race broadcast, skewed plates, Chakra Petch + Barlow Condensed | bubbly caption cards, Titan One + Baloo 2 |
 | Rating | ember marks | (its own) | applause meter / podium |
 | Sound | rumbles, drums, bells | synth bass, rain | crowd, boings |
+
+## 12. Decisions made while building (Dec 8 review loop)
+- **The one memorable UI element** is the primary slab button: a carved basalt slab with a lava crack
+  along its lower edge that flares when pressed. Everything else in the UI stays quiet (dark basalt
+  steles, 1 px bronze lines, sentence-case copy, no tracked caps labels, no "A · B" strings).
+- Panels are dark basalt (`#2C2623` → `#161211`) with a faint stone grain; an early pass was light
+  grey and read as felt, not stone.
+- Basalt texture: grain, vesicles and broken horizontal cross-joints only. Vertical streaks made the
+  columns read as wooden posts and were removed. Walkable tops are ash-dusted and lighter than the
+  sides so the path reads at a glance; every stack gets a broken skirt of lower columns so no
+  platform outline is a rectangle.
+- Lava is crust-dominant (most of the surface is black, the light is in the cracks); a swirly
+  domain-warped version read as water caustics.
+- Chapter II's lava light falls off slower (the canyon is lit from below all the way up).
+- Menu camera: a vista past Zain (right third, three-quarter view) towards the chapter landmark;
+  results: Zain on the left third, seen from the side, the stele on the right.
+- Performance is part of the look: no canvas MSAA, one FXAA pass on every tier, bloom only on High,
+  Poisson shadows on Medium, only moving things cast shadows.

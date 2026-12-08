@@ -1,66 +1,113 @@
-# Lava Escape 3D (v3 — Story mode, 30 levels)
+# Lava Escape 3D (v4 — Cinematic volcanic)
 
-**The Volcano Trip.** Zain, Noor and Bilal went camping on Mount Ember, a sleepy old volcano. Then it
-woke up. The ground cracked, the friends were thrown across the islands, and the lava started to
-rise. Play as Zain: climb 30 levels in 3 chapters, find your friends, and escape together in the old
-hot-air balloon on the summit.
+**The Volcano Trip.** Zain, Noor and Bilal went camping on Mount Ember. Then it woke up. Play as
+Zain, a young volcano guide: climb out of the waking volcano through the ruins of the temple that
+once worshipped it, find your friends, and escape in the old balloon on the summit. 30 levels in
+3 chapters, story mode, one hidden ember idol on every level.
 
-## Art direction — "Volcano Toybox"
+**v4 (Dec 7–8) is a full visual, gameplay-presentation and UI overhaul**, made to Rayyan's
+[TRANSFORMATION_BRIEF.md](TRANSFORMATION_BRIEF.md). Its own art direction, written before the code:
+[ART_DIRECTION.md](ART_DIRECTION.md). Loop log: [PLAN.md](PLAN.md).
 
-Stylised toy / soft-clay look: rounded, bevelled islands with chunky rock undersides lit orange from
-below by the lava, a dusk sky, chunky rounded UI.
+| Menu | Gameplay, chapter I | Gameplay, chapter II |
+|---|---|---|
+| ![Menu](media/01-main-menu.png) | ![Ember Shore](media/03-gameplay-ember-steps.png) | ![Ash Canyons](media/04-gameplay-ch2-twin-blades.png) |
+
+**Before / after (v3 → v4):** [`media/before-after.jpg`](media/before-after.jpg) · v3 media kept in [`media/v3/`](media/v3/)
+· v4 gameplay video: [`media/gameplay.mp4`](media/gameplay.mp4)
+
+- **App ID:** `com.ceoraynuc.games.lavaescape` (installs over v1–v3 and keeps progress)
+- **APK:** [release `01-lava-escape-3d`](https://github.com/ceoraynuc/android_games_phase/releases/tag/01-lava-escape-3d) (rebuilt by GitHub Actions on every push)
+- **Engine:** Babylon.js 7.54 + Vite, Capacitor 6 (Android)
+- **Credits:** [CREDITS.md](CREDITS.md) — CC0 Quaternius base characters + animation library (used by this game only), OFL fonts; everything else is made in code
+
+## Art direction in one line
+
+An explorer climbs out of a waking volcano through the ruins of its temple. Semi-realistic and
+warm-dark like a film still: black basalt and obsidian lit from below by the lava, ash in the air;
+the only bright things are molten rock, fire and the hero's teal jacket.
 
 | Role | Colour |
 |---|---|
-| Night plum — sky top, UI panels, outlines | `#2A1745` |
-| Magma orange — lava, danger, level badges | `#FF6B1F` |
-| Sun gold — titles, stars, Zain's backpack | `#FFC93C` |
-| Mint — safe ground, PLAY / primary buttons | `#3FE0A8` |
-| Sky blue — drifting islands, secondary buttons | `#3FA9FF` |
-| Cream — rock, text, robot joints | `#FFF4E0` |
-| **Coin lemon-gold** (v3) — coin face; cool cyan rim glint `#5FD8FF`; navy outline `#16245C` | `#FFDC3A` |
-| **Zain cobalt** (v3) — hero shell; hot-pink scarf `#FF4F8B`; sun-gold backpack with cobalt flap | `#3B7BFF` |
-| **Noor pink** (v3) — friend; violet beanie `#8A5CFF` with cream pom-pom | `#FF6FB0` |
-| **Bilal violet** (v3) — friend; sun-gold cap with pink brim | `#8A5CFF` |
-| Teal sliding stones / lilac sinking stones (v3) | `#4FE0E0` / `#A88FD6` |
+| Obsidian — darkest values, UI ground | `#14100F` |
+| Basalt — platforms, canyon walls, UI panels | `#3A3330` |
+| Molten — lava, danger, the crack on the primary button | `#FF5A1F` |
+| Ember — fire, braziers, focus, ember marks | `#FFB347` |
+| Ash — fog, smoke, secondary text, dusted stone tops | `#B9B0A8` |
+| Sulphur — idols, vents, rune glow, Zain's scarf | `#E8D35C` |
+| Hero teal — Zain's jacket and the heartstones only | `#2B676C` |
 
-Why the v3 colours: v2 coins were warm gold (`#F5B324`) with a brown outline and read as orange dots
-on the orange lava. Coins are now a lighter, cooler lemon-gold with a navy outline and a cyan rim, so
-they stay readable on lava, mint islands and the plum sky. The hero keeps blue (the strongest
-contrast against lava) but gets a pink scarf and a yellow backpack, which is what you see most from
-the follow camera.
+Fonts: **Cinzel** (inscriptions: titles, level names, numbers) + **Source Sans 3** (everything you
+read while playing). No other game in the set uses them.
 
-Fonts: **Lilita One** (titles, numbers, buttons) and **Nunito** (body), both OFL and bundled.
+## What changed from v3
 
-| Menu | Gameplay | Victory |
+| Area | v3 "Volcano Toybox" | v4 "Cinematic volcanic" |
 |---|---|---|
-| ![Menu](media/01-main-menu.png) | ![Gameplay](media/04-gameplay-ch2-twin-blades.png) | ![Victory](media/10-victory.png) |
+| World | rounded mint islands on a plum dusk sky | hexagonal basalt column stacks (ash-dusted tops, a broken skirt of lower columns so no platform is a rectangle), chapter environments: basalt coast + Mount Ember with lava fountain (I), lava-lit canyon with lava falls and an obsidian gate (II), temple colonnades, guardian statues and the crater rim (III) |
+| Lava | glowing seams on orange | crust-dominant shader: cooled black plates drifting on molten rock, glowing cracks of varying width, heat bleeding into plate rims, open churning pools, hot pulses; lava light on every rock material (strength and fall-off per chapter); rising embers, smoke, ash fall |
+| Mechanics' look | coloured tiles (orange/blue/pink/teal/grey) | each mechanic has a material: glowing crust cracks (crumble), carved rune stones with glyph glow (drift/lift/slide), pumice that turns red-hot while sinking, sulphur steam vents (bounce), bronze sweepers with a hot leading edge (spinner telegraph), carved rams (pushers), waystones whose braziers ignite (checkpoints), chapter shrines whose beacon lights when you arrive (finish) |
+| Hero | recoloured CC0 robot | Zain: semi-realistic explorer (teal field jacket, cargo trousers, boots, gloves, sulphur scarf, canvas pack with bedroll and brass lantern, goggles), skinned with the full Universal Animation Library set: idle, walk, jog, sprint (phase-locked to real speed, no foot sliding), jump start/air/land, roll on hard landings, hit, death, cheer, dance, call, sit, talk. Noor and Bilal are re-dressed from the same bodies |
+| Secrets | none | a hidden side route on every level: two basalt ledges with sun coins lead to the level's ember idol and rejoin the path further on (30 idols, counted on the menu and level select) |
+| Camera | follow camera | low cinematic chase with look-ahead, jump framing (frames take-off to landing, no bobbing), pushed in front of rock it would clip, stays above the lava, shake only on hard landings and hits; menu vista towards the chapter landmark; first-play flyover from the beacon back to Zain; result screens orbit Zain on the left third |
+| UI | chunky Lilita One pills | carved basalt steles with bronze hairlines, hexagon buttons from the basalt columns, a lava crack along the primary button that flares when pressed, three ember marks instead of stars, heat gauge (you vs the lava) on the HUD, shader-ready loading veil |
+| Sound | arcade music | low and physical (all synthesised): sub-bass rumble, lava crackle and blorps, drone in D Phrygian, frame drum + low toms that speed up as the lava closes in, temple bells for idols and waystones, bronze tinks for coins, steam hiss, gravel footsteps |
 
-- **App ID:** `com.ceoraynuc.games.lavaescape`
-- **Engine:** Babylon.js 7.54 (bundled with Vite) · JavaScript ES modules · Capacitor 6 (Android)
-- **Credits:** see [CREDITS.md](CREDITS.md) (CC0 Quaternius hero, OFL fonts; everything else made in code)
+## Performance (Rayyan: "it lags on my phone")
+
+New quality tiers in Settings: **Auto** (default: starts on Medium and drops to Low by itself if the
+frame rate stays under 38 FPS for 6 s while playing), **Low**, **Medium**, **High**.
+
+| Tier | Render scale | Shadows | Post | Particles |
+|---|---|---|---|---|
+| Low | 0.85 × device pixels, max 900 px wide | none | FXAA only | half |
+| Medium (default) | up to 1.25 × device pixels, max 1280 px wide | 512 px map, Poisson filter, only Zain casts | FXAA only | full |
+| High | up to 1.6 ×, max 1700 px | 1024 px PCF, moving pieces cast too | FXAA + bloom + colour grading | full |
+
+How the cost came down: all static rock of a level is merged into one mesh per material; coins
+are one thin-instanced mesh (no per-coin outline pass); materials are shared between levels and
+frozen; static meshes have frozen world matrices; only dynamic objects cast shadows; the canvas has
+no MSAA (one FXAA pass instead); Medium uses Poisson-filtered shadows (PCF measured ~5× slower when
+drawing straight to the canvas).
+
+Measured with `scripts/perf.mjs` (SceneInstrumentation draw calls; frame time = 12 stepped frames,
+each forced to finish with a GPU readback, in the same headless software renderer as CI — compare
+the numbers with each other, not with a phone):
+
+| Build / tier | Level 1 | Level 15 | Level 25 |
+|---|---|---|---|
+| v3 Low (649×300): draw calls · active meshes · ms/frame | 91 · 133 · 110 | 116 · 177 · 166 | 127 · 197 · 134 |
+| v3 High (844×390) | 148 · 133 · 165 | 187 · 177 · 197 | 204 · 197 · 189 |
+| **v4 Low** (717×331) | **24 · 23 · 128** | **41 · 40 · 142** | **46 · 45 · 120** |
+| **v4 Medium** (844×390) | **34 · 23 · 157** | **51 · 40 · 222** | **56 · 45 · 179** |
+| v4 High (844×390) | 38 · 23 · 203 | 63 · 40 · 297 | 71 · 45 · 200 |
+
+v4 draws 3–5× fewer calls and 4–6× fewer active meshes than v3 on every tier, while showing far more
+detail. **On a phone, use Auto (or Medium); if it still stutters, pick Low.** Real-device FPS could
+not be measured here.
 
 ## How to play
 
 | Action | Touch | Keyboard (desktop testing) |
 |---|---|---|
-| Move | Drag on the **left side** (floating joystick) | WASD / arrows |
-| Look around | Swipe on the **right side** | Q / E |
-| Jump | Big mint **JUMP** button (hold for a higher jump) | Space |
-| Sprint | Blue **SPRINT** button (tap to toggle; glows gold when on, pulses before long gaps) | Shift |
-| Pause | Round pause button top right, or the Android back button | Esc / P |
+| Move | Drag on the left half (floating joystick) | WASD / arrows |
+| Look around | Swipe on the right half | Q / E |
+| Jump | Hexagon **Jump** button (hold for a higher jump) | Space |
+| Sprint | Hexagon **Sprint** button (tap to toggle; pulses before long gaps) | Shift |
+| Pause | Hexagon pause button, or the Android back button | Esc / P |
 
-Reach the trophy island before the lava catches you. Checkpoints (cyan rings) save your spot and push
-the lava back when you respawn. You have 3 lives per run.
+Reach the chapter shrine and light its beacon before the lava catches you. Waystones save your
+place and push the lava back when you return. Three lives per run.
 
-**Stars:** ★ escape · ★ finish under the par time · ★ collect at least 80% of the coins.
+**Ember marks:** 1 escape · 2 under the par time · 3 at least 80% of the sun coins. Heartstones are
+worth 5 coins; the ember idol on the secret route is counted separately.
 
 ## Story
 
 | When | Scene |
 |---|---|
 | First PLAY | **Opening cutscene** (about 26 s, SKIP or tap to advance): the camp, Noor's selfie, the ground shakes, Mount Ember erupts (lava fountain + ash column), the friends are thrown across the islands, Zain promises to find them ("ہم سب مل کر یہاں سے نکلیں گے!") |
-| Before levels 1, 11, 21 | **Chapter card**: 1 Ember Shore · 2 Ash Canyons · 3 Inferno Peak |
+| Before levels 1, 11, 21 | **Chapter card**: I Ember Shore, II Ash Canyons, III Inferno Peak |
 | Level 10 | Noor waits and waves on the finish island → **rescue scene** after the first win |
 | Level 20 | Bilal waits on the far ledge → **rescue scene** (Noor joins in) |
 | Level 30 | The balloon (with Noor and Bilal in the basket) waits on the summit → **ending**: everyone climbs in and the balloon lifts off over the lava → THE END |
@@ -68,15 +115,15 @@ the lava back when you respawn. You have 3 lives per run.
 
 All scenes are played in the live 3D scene (camera moves, character animation, letterbox, speaker
 portraits, simple-English subtitles, an optional Urdu line). Every scene can be skipped. The
-characters are original: the CC0 robot body recoloured, with code-made accessories.
+characters are original explorers built on CC0 Quaternius base bodies (see CREDITS.md).
 
 ## Levels — 30 levels in 3 chapters, each one harder than the last
 
 | Chapter | Levels | New ideas |
 |---|---|---|
-| 1 · Ember Shore | 1–10 (hand-designed) | run & jump · crumbling tiles · drifting islands & lifts · spinners · pushers · bounce pads · sprint gaps · mixes · **rescue Noor** |
-| 2 · Ash Canyons | 11–20 | **twin spinners** (L12, two bars at 90°) · **sliding stones** (L15, slide towards/away from you) · faster blades, smaller islands · **rescue Bilal** |
-| 3 · Inferno Peak | 21–30 | **sinking stones** (L22, sink into the lava while you stand on them) · remixes of everything · **balloon escape** |
+| 1 · Ember Shore | 1–10 (hand-designed) | run and jump, glowing crust, drifting and rising rune stones, sweepers, rams, steam vents, sprint gaps, mixes, **rescue Noor** |
+| 2 · Ash Canyons | 11–20 | **twin sweepers** (L12, two beams at 90°), **sliding rune stones** (L15), faster sweepers, smaller stacks, **rescue Bilal** |
+| 3 · Inferno Peak | 21–30 | **pumice rafts** that sink while you stand on them (L22), remixes of everything, **balloon escape** |
 
 Levels 11–30 are built from a short brief per level (name, focus ideas) by a seeded level designer
 in `src/levels.js`, with pacing rules (a breather island between blade/pusher islands, never the
@@ -96,64 +143,19 @@ Par times are about 1.4× the autopilot time.
 | Lava time to finish | 32.5 s | 70.4 s | 82.6 s | 69.4 s |
 | Closest the lava gets to the autopilot | 6.0 m | (1 fall) | 4.6 m | 2.1 m |
 
-## What's in it
+## v4 test results (Dec 8)
 
-- **Look:** rounded-box islands with baked vertex AO and bevel highlights, noisy rock undersides with
-  glowing crystals, round bushes and pebbles; flowing lava shader (dark crust plates drifting on
-  molten rock, glowing seams, waves, heat pulse when the lava is close); gradient sky shader with
-  clouds and stars and a code-made reflection probe for the gold; three background layers (mountain
-  rings, smoking volcanoes with glowing craters, distant floating islands); five sky moods across the
-  levels.
-- **Lighting:** hemispheric light (cool sky / warm lava bounce), warm key light with PCF soft shadows,
-  cool rim light; ACES tone mapping; on High: FXAA, bloom with a high threshold (only the lava seams
-  glow), vignette and colour grading.
-- **Hero (v3 animation):** CC0 Quaternius robot, recoloured in code, with a scarf and backpack.
-  The robot's own Running clip is a huge leaping cartoon sprint; at the game's 6.5 m/s it either
-  slid (v2) or would have to play 2.75× faster. v3 replaces the legs with a **procedural run cycle**:
-  2-bone leg IK with feet planted on the ground while they touch it (stride and cadence follow the
-  real speed: 3.7 steps/s at run speed), arms hanging at the sides and counter-swinging, a small
-  body bob in the flight phase. The Idle clip is the base layer and the Jump clip is the air layer,
-  whose frame follows the vertical speed (no restarting, no pausing); layer weights always add up to
-  1, so the robot never snaps towards its bind pose (the v2 "panic" on every landing). Calmer
-  squash spring, smoothed lean and banking, and rendering is interpolated between physics steps.
-  Measured with `scripts/anim-clip.mjs`: foot slide while planted ≈ 0.02 m/s when running steadily
-  (v2: the feet slid at nearly the full run speed).
-- **Juice:** look-ahead follow camera with auto-assist, trauma-based shake, FOV kick when sprinting or
-  falling fast, slow-mo on checkpoints, hits, deaths and victory; particles for jumps, landings,
-  sprint trail, coins, gems, bounce pads, checkpoints, lava splash and confetti; "+1" / "+5" popups;
-  coyote time, jump buffering and variable jump height; Capacitor Haptics on jump, land, hit,
-  collect, checkpoint and death.
-- **UI:** splash with loading bar; main menu over the live 3D scene (tilted title, big PLAY, icon
-  row, stars and coins); level select cards with stars, best times and locks; settings (music, sound,
-  vibration, graphics Low/High, camera speed, control size and opacity, reset with confirm); how to
-  play; first-play intro flyover with subtitles and SKIP, area banner and a sticky-note goals card;
-  first-play touch tutorial; HUD with level progress (you, the lava and the checkpoints), timer
-  (turns red after par), coins, gems, lives and one-line hints; lava danger vignette; pause with
-  goals; results with counters rolling up, stars stamping in one by one and a NEW BEST stamp;
-  fail card with how far you got and a tip. All panels pop in, buttons squish.
-- **Audio (Web Audio, no samples):** layered music (pad, bass, drums, arpeggio) that speeds up and
-  gets busier as the lava gets close, lava rumble and bubbles, pitch-varied jumps and landings, coin
-  pitch that climbs while you chain coins, bounce, crack, hit, sizzle, checkpoint chime, star stamps,
-  countdown, victory and failure jingles.
-- **Saving:** LocalStorage, same key as v1/v2 (old progress carries over): unlocked levels, best
-  times, stars, coins, settings, seen story scenes. A v2 save that cleared level 10 opens chapter 2.
-- **Android:** landscape, fullscreen, back button (pause / back out of menus / exit), auto-pause when
-  the app goes to the background, Low graphics for weaker phones (no shadows/post, lower resolution).
+- `node ../../tools/sim-levels.mjs .` → **ALL LEVELS OK** (30/30 with 3 lives) and **DIFFICULTY CURVE OK**.
+- Headless touch test (`node ../../tools/capture.mjs . <out>`, run locally and in CI): level 1 cleared by touch in 14.0 s, 3 ember marks, no lives lost, fail screen after 3 lava hits, **ok:true, 0 console errors**. CI results: `ci-results/games/01-lava-escape-3d/result.json`.
+- Visual review at 844×390 on Low/Medium/High: menu, level select, settings, pause, every chapter, victory, fail, story scenes (stills in `media/`).
 
-## v3 test results (Dec 6)
+## Known issues (v4)
 
-- `node ../../tools/sim-levels.mjs .` → **ALL LEVELS OK** (30/30 with 3 lives; 3 autopilot falls in total, on spinner islands) and **DIFFICULTY CURVE OK**.
-- Headless touch test (`tools/capture.mjs`) on GitHub Actions run [47646165656](https://github.com/ceoraynuc/android_games_phase/actions/runs/47646165656): level 1 cleared by touch in 13.7 s, 3 stars, no lives lost, real-touch move 3.7 m and jump 1.5 m, **ok:true, 0 console errors**. APK built in run 47646165525 and attached to the release.
-- Movement: `media/movement-before-after.mp4` (same camera and moves, v2 left / v3 right); planted-foot slide at steady run ≈0.02 m/s.
-- Frame rate (local software renderer, same as CI): v2 High 6.5–6.7 / Low 8.5–9.9 FPS, v3 High 6.5–7.0 / Low 8.7–9.9 FPS — no regression.
-
-## Known issues (v3)
-
-- Not played on a real phone yet: real FPS, touch feel and the audio mix are unknown.
-- Spinners still have no warning glow (the knockback is gentler now). Distant coins at the far end of long levels were not checked one by one.
-- The Urdu lines use the phone's own Urdu font (no Nastaliq font is bundled), so they will look different on different phones.
-- Levels 11–30 come from the level designer; they are all beatable, but a human playtest may still find spots that feel unfair.
-- The videos are silent (captured frame by frame).
+- Not played on a real phone yet: real FPS, touch feel and the audio mix are unknown. Start on Auto; tell me the phone model and what the Settings screen says next to Graphics ("now medium" / "now low").
+- The canyon walls in chapter II read as dark silhouettes; the chapter's light comes from the lava and the falls.
+- Noor's and Bilal's outfits are re-paints of the same base bodies as Zain (different hair, colours and gear); their faces are similar.
+- The Urdu story lines use the phone's own Urdu font.
+- Videos are silent (captured frame by frame); the music and sound effects only play in the game.
 
 ## Run in a browser
 
@@ -163,7 +165,8 @@ npm run dev        # http://localhost:5173
 npm run build      # production bundle in dist/
 node ../../tools/sim-levels.mjs .      # simulate all 30 levels with the test autopilot (+ difficulty curve check)
 node ../../tools/sim-levels.mjs . --times   # autopilot times with the lava asleep (fills AUTO_TIMES)
-node scripts/anim-clip.mjs out --name=after --fov=0.45   # close-up movement test clip + foot-slide number
+node scripts/perf.mjs out.json --levels=1,15,25 --q=low,medium,high   # draw calls, meshes, frame time per tier
+node scripts/media.mjs out all --dsf=2   # proof stills + frame-stepped gameplay video
 ```
 
 ## Build the Android APK
@@ -191,10 +194,11 @@ src/levels.js     chapters, 10 hand-designed levels + the level designer for 11-
 src/course.js     pure course state: collision boxes, movers, sliders, crumble, sinking stones, spinners, pushers (no Babylon)
 src/physics.js    pure player physics: coyote time, jump buffer, variable jump, bounce pads
 src/autopilot.js  test-only autopilot used by the headless test and the level simulation
-src/world.js      level visuals: islands, hazards, pickups, checkpoints, finish, lava, sky, scenery
-src/meshes.js     procedural geometry: rounded boxes, rock undersides, coins, gems, crystals, mountains
-src/shaders.js    lava and sky GLSL, sky moods per level
-src/rig.js        robot rig: palette + accessories, layered animation, procedural legs (IK) and arms
+src/world.js      level visuals: basalt stacks, crust, rune stones, pumice, vents, sweepers, rams, waystones, shrines, idols, chapter scenery
+src/meshes.js     procedural geometry: hexagonal basalt columns, slabs, carved blocks, lathed props, crystals
+src/textures.js   code-made albedo + normal maps (basalt, crust + glow, pumice, temple stone, rune glyphs, coin)
+src/shaders.js    lava, lava-fall and ash-sky GLSL, the lava under-light plugin, chapter looks
+src/rig.js        skinned explorers: code-made gear, phase-locked locomotion, jump/land/one-shot layers
 src/player.js     hero = physics body + rig + contact shadow + render interpolation
 src/story.js      story mode: friends, campsite, balloon, cutscene scripts and player
 src/controls.js   virtual joystick, camera swipe, JUMP / SPRINT buttons, keyboard

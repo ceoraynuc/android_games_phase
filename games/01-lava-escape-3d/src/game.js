@@ -250,6 +250,7 @@ export class Game {
     this.player.facing = -Math.PI * 0.8;
     this.player.setVisible(true);
     this.world.lavaY = this.level.lavaStart;
+    this.world.setPickupsVisible(false);
     if (this.story) this.story.setupMenu(this.save);
     this.player.rig && this.player.rig.play('FoldArms', { loop: true, speed: 0.8 });
   }
@@ -289,7 +290,7 @@ export class Game {
     if (!this.story) { done(); return; }
     this.audio.unlock();
     this.controls.unmount(); this.ui.hideHud(); this.ui.removeCountdown();
-    if (key === 'opening') { this.loadLevel(1); this._menuDirty = true; }
+    if (key === 'opening') { this.loadLevel(1); this.world.setPickupsVisible(false); this._menuDirty = true; }
     this.state = 'story';
     this.timeScale = 1;
     this.audio.startMusic('story');
@@ -348,11 +349,25 @@ export class Game {
     this.state = 'loading';
     this.controls.unmount(); this.ui.hideHud(); this.ui.clear();
     this.ui.veil(true);
-    const token = (this._loadToken = (this._loadToken || 0) + 1);
-    let done = false;
-    const go = () => { if (done || token !== this._loadToken || this.state !== 'loading') return; done = true; this.ui.veil(false); this._begin(n); };
-    this.scene.executeWhenReady(go);
-    setTimeout(go, 6000);
+    // checked every frame in _loadingFrame (isReady() also kicks off compilation); 4 s fallback
+    this.loadT = 0; this._loadN = n;
+  }
+
+  _loadingFrame(real) {
+    this.loadT += real;
+    this.loadFrames = (this.loadFrames || 0) + 1;
+    this.world.update(0, this.player);
+    if ((this.loadFrames >= 4 && this._shadersReady()) || this.loadT > 4) { this.loadFrames = 0; this.ui.veil(false); this._begin(this._loadN); }
+  }
+
+  // every shader effect used by the meshes rendered so far has finished compiling (particle systems
+  // with no particles yet never report ready, so scene.isReady() cannot be used here)
+  _shadersReady() {
+    for (const m of this.scene.meshes) {
+      if (!m.isEnabled() || !m.material || !m.subMeshes) continue;
+      for (const sm of m.subMeshes) { const e = sm.effect; if (e && !e.isReady()) return false; }
+    }
+    return true;
   }
 
   _begin(n) {
@@ -434,6 +449,7 @@ export class Game {
       case 'pauseSettings': this.pause(true); return true;
       case 'levels': case 'settings': case 'howto': case 'victory': case 'fail': this.showMenu(); return true;
       case 'story': if (this.story) this.story.skip(); return true;
+      case 'loading': case 'card': return true; // ignore back while a level loads
       default: return false;
     }
   }
@@ -461,6 +477,7 @@ export class Game {
       case 'dying': this._dyingFrame(dt, real); break;
       case 'victory': case 'fail': this._endFrame(dt); break;
       case 'story': case 'card': this._storyFrame(dt, real); break;
+      case 'loading': this._loadingFrame(real); break;
       default: break;
     }
     if (this.story) this.story.tick(dt);
