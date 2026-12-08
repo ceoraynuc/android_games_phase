@@ -124,7 +124,7 @@ export class Game {
   _pipeline() {
     const ipc = this.scene.imageProcessingConfiguration;
     ipc.toneMappingEnabled = true; ipc.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    ipc.exposure = 1.08; ipc.contrast = 1.12;
+    ipc.exposure = 1.1; ipc.contrast = 1.14;
     ipc.vignetteEnabled = true; ipc.vignetteWeight = 1.1; ipc.vignetteColor = new Color4(0.12, 0.16, 0.28, 0); ipc.vignetteStretch = 0.4;
     this.pipeline = new DefaultRenderingPipeline('post', false, this.scene, [this.camera]);
     this.pipeline.samples = 1;
@@ -165,7 +165,7 @@ export class Game {
   _placeSquireAtStart() {
     const p = this.level.spawn;
     this.body.spawnAt(p); this.body.pos.z = 0.6; this.body.pos.x = 2.2;
-    this.body.facing = Math.PI / 2;
+    this.body.facing = 0;
     this._syncSquire(0);
   }
 
@@ -382,7 +382,7 @@ export class Game {
       // Wren lifts the Sun Cup
       const cup = this.view.cup;
       cup.parent = this.squire.arms[1].elbow;
-      cup.position.set(0, -0.15, 0); cup.rotation.set(Math.PI, 0, 0); cup.scaling.setAll(0.32);
+      cup.position.set(0, -0.1, 0.05); cup.rotation.set(Math.PI, 0, 0); cup.scaling.setAll(0.42);
       this.squire.holdingCup = cup; this.cupHeld = true;
     }
     const time = r.time;
@@ -451,10 +451,10 @@ export class Game {
       tgt = P.add(new Vector3(0, 0.85, 0)).add(f.t.scale(-1.6));
     } else if (this.state === 'menu') {
       // slow drift around Wren, framed right of centre (the banner hangs on the left)
-      const a = Math.sin(this.time * 0.1) * 0.1 + 0.75;
+      const a = Math.sin(this.time * 0.1) * 0.06 + 1.0;
       const th = towerAngle(b.pos.z, this.angle0), f = frameAt(th);
-      pos = P.add(f.n.scale(Math.cos(a) * 11)).add(f.t.scale(Math.sin(a) * 11)).add(new Vector3(0, 0.4 + Math.sin(this.time * 0.2) * 0.2, 0));
-      tgt = P.add(new Vector3(0, 4.2, 0)).add(f.t.scale(-3.4)).add(f.n.scale(-0.5));
+      pos = P.add(f.n.scale(Math.cos(a) * 6.8 + 1.2)).add(f.t.scale(Math.sin(a) * 6.8)).add(new Vector3(0, 1.0 + Math.sin(this.time * 0.2) * 0.15, 0));
+      tgt = P.add(new Vector3(0, 2.4, 0)).add(f.t.scale(-1.0)).add(f.n.scale(2.6));
     } else if (this.state === 'intro') {
       // swoop down from a wide shot of the floor to Wren, staying outside the tower (cylindrical path)
       const k = clamp(this.introT / 2.4, 0, 1), e = k * k * (3 - 2 * k);

@@ -43,7 +43,7 @@ export class Environment {
     scene.ambientColor = new Color3(0.35, 0.38, 0.42);
 
     this.sun = new DirectionalLight('sun', this.sunDir.clone(), scene);
-    this.sun.intensity = 2.1;
+    this.sun.intensity = 1.55;
     this.sun.diffuse = this.sunColor.clone();
     this.sun.specular = new Color3(0.3, 0.28, 0.25);
     this.sky = new HemisphericLight('skyLight', new Vector3(0.1, 1, 0.2), scene);
@@ -89,18 +89,18 @@ export class Environment {
 
   _valley() {
     const s = this.scene, q = this.quality;
-    const ground = MeshBuilder.CreateDisc('valley', { radius: 1800, tessellation: 64 }, s);
-    ground.rotation.x = Math.PI / 2; ground.position.y = GROUND_Y;
+    const ground = MeshBuilder.CreateGround('valley', { width: 3600, height: 3600, subdivisions: 4 }, s);
+    ground.position.y = GROUND_Y;
     const gm = new StandardMaterial('valleyMat', s);
     gm.diffuseTexture = valley(s, q === 'low' ? 1024 : 2048);
     gm.diffuseTexture.uScale = gm.diffuseTexture.vScale = 1;
-    gm.specularColor = Color3.Black();
+    gm.specularColor = Color3.Black(); gm.diffuseColor = new Color3(0.72, 0.75, 0.68);
     ground.material = gm; ground.receiveShadows = true; ground.isPickable = false;
     ground.freezeWorldMatrix(); gm.freeze();
     // lawn + path ring at the foot of the tower
-    const lawn = MeshBuilder.CreateDisc('lawn', { radius: 40, tessellation: 48 }, s);
-    lawn.rotation.x = Math.PI / 2; lawn.position.y = GROUND_Y + 0.12;
-    const lm = new StandardMaterial('lawnMat', s); lm.diffuseColor = new Color3(0.47, 0.66, 0.33); lm.specularColor = Color3.Black(); lm.zOffset = -2;
+    const lawn = MeshBuilder.CreateCylinder('lawn', { height: 0.2, diameter: 80, tessellation: 48 }, s);
+    lawn.position.y = GROUND_Y;
+    const lm = new StandardMaterial('lawnMat', s); lm.diffuseColor = new Color3(0.3, 0.46, 0.2); lm.specularColor = Color3.Black(); lm.zOffset = -2;
     lawn.material = lm; lawn.receiveShadows = true;
     // trees: a merged trunk+canopy, thin-instanced
     const r = rng(77);

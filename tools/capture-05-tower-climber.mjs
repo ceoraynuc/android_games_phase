@@ -156,29 +156,29 @@ try {
   await frames(60);
   s = await state();
   L('end of climb', s.state, 'time', s.time.toFixed(1), 'falls', s.falls, 'coins', s.coins);
-  await stepped(false); await page.waitForTimeout(3000);
+  // stay on the stepped clock (live rendering is too slow on CI runners for screenshots)
+  await page.evaluate(() => { const g = window.__game; if (window.__driver) g.scene.onBeforeRenderObservable.remove(window.__driver); });
+  await frames(30); await page.waitForTimeout(2600); await frames(2);
   const runRes = await page.evaluate(() => window.__game.lastResult);
   await shot(runRes && runRes.win ? '07-victory' : '07-not-won');
   L('result', JSON.stringify(runRes));
-  await page.evaluate(() => { const g = window.__game; if (window.__driver) g.scene.onBeforeRenderObservable.remove(window.__driver); });
 
   // 5) fail banner: floor 2, fall three times
   if (await has('[data-testid=next]')) await tapSel('[data-testid=next]'); else await page.evaluate(() => window.__game.start(2));
-  await page.waitForSelector('[data-testid=skip]', { timeout: 60000 }).catch(() => {});
-  if (await has('[data-testid=skip]')) await tapSel('[data-testid=skip]');
-  await waitState((st) => st.state === 'play', 20000);
+  await frames(90);
   for (let k = 0; k < 3; k++) {
+    await page.evaluate(() => { const g = window.__game; if (g.state === 'intro') g.skipIntro(); });
+    await frames(4);
     await page.evaluate(() => { const g = window.__game; g.body.pos.y = g.level.killY - 1; });
-    await page.waitForTimeout(600);
-    await waitState((st) => st.state === 'play' || st.state === 'result', 20000);
-    await page.waitForTimeout(300);
+    await frames(45);
+    L('after fall', k + 1, (await state()).state);
   }
-  s = await waitState((st) => st.state === 'result', 20000);
-  await page.waitForTimeout(2000);
+  s = await state();
+  await frames(10); await page.waitForTimeout(1500); await frames(2);
   await shot('08-fail');
   const failOk = s.state === 'result' && (await page.evaluate(() => window.__game.lastResult && window.__game.lastResult.win === false)) && (await has('[data-testid=retry]'));
   L('fail banner', failOk);
-  await tapSel('[data-testid=menu]'); await page.waitForTimeout(1500);
+  await tapSel('[data-testid=menu]'); await frames(30); await page.waitForTimeout(1200); await frames(2);
   await shot('09-menu-after');
   const saveData = await page.evaluate(() => JSON.parse(localStorage.getItem('towerclimber.save.v1') || '{}'));
   L('save', JSON.stringify({ unlocked: saveData.unlocked, best: saveData.best, seals: saveData.seals, purse: saveData.purse }));

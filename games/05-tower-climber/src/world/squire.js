@@ -90,6 +90,7 @@ export class Squire {
       P(s, this.plume, 0, 0.05 + i * 0.035, -0.06 - i * 0.07, this.mats.plume);
       pl.push(s);
     }
+    pl.forEach((q) => { q.parent = null; q.computeWorldMatrix(true); });
     const plume = Mesh.MergeMeshes(pl, true, true); plume.parent = this.plume; plume.material = this.mats.plume; plume.position.setAll(0);
     // cape: a cloth grid under the collar, moved on the CPU
     this.capeNX = 4; this.capeNY = 6; this.capeW = 0.46; this.capeH = 0.62;

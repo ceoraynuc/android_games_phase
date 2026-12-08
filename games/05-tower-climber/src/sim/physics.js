@@ -15,7 +15,7 @@ export class Body {
     this.vel = { x: 0, y: 0, z: 0 };
     this.kb = { x: 0, y: 0, z: 0 };
     this.grounded = false; this.ground = null;
-    this.coyote = 0; this.jumpBuf = 0; this.facing = Math.PI / 2;
+    this.coyote = 0; this.jumpBuf = 0; this.facing = 0;
     this.airTime = 0; this.stun = 0;
     this.climbing = null; this.ladderExit = false;
     this.landedEvent = false; this.jumpedEvent = false; this.bumpEvent = false;
@@ -26,7 +26,7 @@ export class Body {
     this.pos.x = p.x; this.pos.y = p.y; this.pos.z = p.z;
     this.vel.x = this.vel.y = this.vel.z = 0; this.kb.x = this.kb.y = this.kb.z = 0;
     this.grounded = false; this.ground = null; this.stun = 0; this.airTime = 0;
-    this.facing = Math.PI / 2; this.coyote = 0; this.jumpBuf = 0; this.climbing = null;
+    this.facing = 0; this.coyote = 0; this.jumpBuf = 0; this.climbing = null;
   }
 
   // input: {x, y, sprint, jump (edge), jumpHeld}; camYaw: yaw of the camera in tower space
@@ -68,13 +68,13 @@ export class Body {
       vel.y = up * P.climbSpeed * (input.sprint ? 1.25 : 1);
       pos.y += vel.y * dt;
       this.dist += Math.abs(vel.y * dt);
-      this.facing = Math.PI; // faces the wall
+      this.facing = -Math.PI / 2; // faces the wall
       if (pos.y < ld.y0) { pos.y = ld.y0; this.climbing = null; this.grounded = true; }
       if (input.jump) { // jump off backwards
         this.climbing = null; vel.y = P.jumpSpeed * 0.6; kb.x = 4; this.jumpedEvent = true;
       } else if (pos.y >= ld.y1 - 0.15) {
         // mantle: hop up and onto the ledge above
-        this.climbing = null; vel.y = 7.2; vel.z = 0; kb.z = 4.2; kb.x = 1.2; this.ladderExit = true; this.ladderHop = true; this.facing = Math.PI / 2;
+        this.climbing = null; vel.y = 7.2; vel.z = 0; kb.z = 4.2; kb.x = 1.2; this.ladderExit = true; this.ladderHop = true; this.facing = 0;
       }
       this.coyote = 0; this.airTime = 0;
       return;

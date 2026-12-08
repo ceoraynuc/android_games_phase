@@ -23,6 +23,13 @@ export class Materials {
     this.stone = std('ledgeStone', '#FFFFFF', 0.06); this.stone.diffuseTexture = fs.albedo;
     if (!low) { this.stone.bumpTexture = fs.normal; this.stone.bumpTexture.level = 0.6; }
     fs.albedo.uScale = fs.albedo.vScale = 0.5; fs.normal.uScale = fs.normal.vScale = 0.5;
+    // ledge stone per floor: granite low down, warm sandstone in the gallery/bell loft, pale marble above the clouds
+    const variant = (name, tint, emi = 0) => { const m = std(name, tint, 0.06); m.diffuseTexture = fs.albedo; if (!low) m.bumpTexture = fs.normal; if (emi) m.emissiveColor = new Color3(emi, emi, emi * 0.95); return m; };
+    this.stoneWarm = variant('ledgeWarm', '#F2DDBA');
+    this.stoneMarble = variant('ledgeMarble', '#FFFFFF', 0.12);
+    this.stoneDark = variant('ledgeDark', '#C2C6CF');
+    this.coping = std('coping', '#6F737C', 0.05);
+    this.copingWarm = std('copingWarm', '#A8865A', 0.05);
     this.oak = std('oak', '#FFFFFF', 0.08); this.oak.diffuseTexture = oak(s).albedo; this.oak.diffuseTexture.uScale = 1; this.oak.diffuseTexture.vScale = 0.5;
     this.oakPlain = std('oakPlain', '#7A4F2C', 0.05);
     this.sand = std('sandstone', '#FFFFFF', 0.03); this.sand.diffuseTexture = sandstone(s).albedo; this.sand.diffuseTexture.uScale = this.sand.diffuseTexture.vScale = 0.45;
@@ -32,7 +39,7 @@ export class Materials {
     this.rope = std('rope', '#C8B27D', 0.02);
     this.goldCoinEdge = std('coinEdge', '#C9902F', 0.9, 64); this.goldCoinEdge.emissiveColor = new Color3(0.2, 0.13, 0.03);
     this.coinFace = std('coinFace', '#FFFFFF', 0.8, 64); this.coinFace.diffuseTexture = coinFace(s); this.coinFace.emissiveColor = new Color3(0.25, 0.2, 0.1);
-    this.dark = std('doorDark', '#1A1C26', 0); this.dark.emissiveColor = new Color3(0.03, 0.025, 0.02);
+    this.dark = std('doorDark', '#2A1E16', 0); this.dark.emissiveColor = new Color3(0.16, 0.08, 0.03);
     this.lantern = std('lanternGlow', '#FFD27A', 0); this.lantern.emissiveColor = new Color3(1, 0.72, 0.32);
     this.pennantOff = clothMaterial(s, 'pennantOff', heraldry(s, '#5F6F8C', '#AEB7C6', 'chevron', 'pennantOffTex', 256, 128), env, { amp: 0.12, hangX: 1, cutTail: 2 });
     this.pennantOn = clothMaterial(s, 'pennantOn', heraldry(s, '#B8312F', '#D9A441', 'chevron', 'pennantOnTex', 256, 128), env, { amp: 0.22, hangX: 1, cutTail: 2 });
@@ -112,7 +119,14 @@ export class FloorView {
     const m = this.m, t = p.type;
     let main;
     if (t === 'ledge' || t === 'start' || t === 'finish' || t === 'checkpoint' || t === 'beam') {
-      main = this._slab('ledge' + i, p, m.stone, { x0: -0.35 });
+      const th = p.theme;
+      const mat = th === 'gallery' || th === 'bell' ? m.stoneWarm : th === 'cloud' || th === 'crown' ? m.stoneMarble : th === 'armoury' || th === 'clockwork' ? m.stoneDark : m.stone;
+      const trim = th === 'cloud' || th === 'crown' ? m.gilt : th === 'clockwork' ? m.bronze : th === 'gallery' || th === 'bell' ? m.copingWarm : m.coping;
+      main = this._slab('ledge' + i, p, mat, { x0: -0.35 });
+      // a coping lip along the outer edge gives every ledge a crisp silhouette
+      const top = p.y + p.h / 2;
+      const lip = bentSlab('lip', this.scene, { x0: p.x + p.w / 2 - 0.16, x1: p.x + p.w / 2 + 0.05, y0: top - 0.22, y1: top + 0.05, z0: p.z - p.d / 2 - 0.02, z1: p.z + p.d / 2 + 0.02, angle0: this.angle0, bevel: 0.03 });
+      lip.mesh.material = trim; lip.mesh.parent = this.root;
       // corbels under the slab
       const n = Math.max(1, Math.floor(p.d / 1.7));
       for (let k = 0; k < n; k++) {
