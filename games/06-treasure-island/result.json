@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "touchOk": true,
+  "pauseOk": true,
+  "won": true,
+  "runRes": {
+    "win": true,
+    "time": 14.656666666666615,
+    "coins": 9,
+    "coinTotal": 15,
+    "bonus": 6,
+    "lives": 3,
+    "why": null,
+    "pearls": 2,
+    "newBest": true,
+    "firstClear": true,
+    "n": 1
+  },
+  "failOk": true,
+  "unlocked": 2,
+  "errors": []
+}
