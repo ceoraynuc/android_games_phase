@@ -1,31 +1,31 @@
-shot 01-main-menu 6.2s
-shot 02-chart 11.7s
-shot 03-satchel 21.7s
-shot 03b-settings 28.3s
+shot 01-main-menu 4.9s
+shot 02-chart 9.3s
+shot 03-satchel 16.7s
+shot 03b-settings 21.6s
 screens ok
-shot 04a-intro 34.6s
-shot 04b-tutorial 38.2s
+shot 04a-intro 26.0s
+shot 04b-tutorial 28.7s
 state after tutorial play
-joystick drag moved Kai by 3.26
+joystick drag moved Kai by 2.30
 camera swipe yaw change -0.816
-jump rose by 0.63
+jump rose by 0.55
 touch checks true
-shot 06-pause 54.9s
+shot 06-pause 40.5s
 paused, switched to LOW graphics, resumed -> play low
-play 62.5s play t 0.4 step 0 quest 0 pos 2.00 0.91 -22.93 coins 0 lives 3
-play 63.2s play t 2.4 step 2 quest 0 pos -5.94 1.44 -15.81 coins 2 lives 3
-shot 05-gameplay-1 73.9s
-play 74.2s play t 4.6 step 5 quest 1 pos -9.93 1.21 -13.83 coins 4 lives 3
-shot 05-gameplay-2 89.4s
-play 89.5s play t 6.8 step 8 quest 2 pos 0.55 1.90 -15.91 coins 5 lives 3
-play 89.7s play t 9.0 step 11 quest 2 pos 4.14 2.34 -10.26 coins 6 lives 3
-shot 05-gameplay-3 108.2s
-play 108.3s play t 11.0 step 14 quest 3 pos 3.64 2.35 -10.83 coins 7 lives 3
-play 108.6s play t 13.2 step 16 quest 3 pos 13.88 2.18 -9.94 coins 8 lives 3
+play 46.0s play t 0.4 step 0 quest 0 pos 2.00 0.91 -22.93 coins 0 lives 3
+play 46.5s play t 2.4 step 2 quest 0 pos -5.94 1.44 -15.81 coins 2 lives 3
+shot 05-gameplay-1 53.7s
+play 53.9s play t 4.6 step 5 quest 1 pos -9.93 1.21 -13.83 coins 4 lives 3
+shot 05-gameplay-2 63.9s
+play 63.9s play t 6.8 step 8 quest 2 pos 0.55 1.90 -15.91 coins 5 lives 3
+play 64.1s play t 9.0 step 11 quest 2 pos 4.14 2.34 -10.26 coins 6 lives 3
+shot 05-gameplay-3 76.0s
+play 76.0s play t 11.0 step 14 quest 3 pos 3.64 2.35 -10.83 coins 7 lives 3
+play 76.2s play t 13.2 step 16 quest 3 pos 13.88 2.18 -9.94 coins 8 lives 3
 end of expedition result time 14.7 lives 3 coins 9
-shot 07-victory 149.3s
+shot 07-victory 102.7s
 result {"win":true,"time":14.66999999999995,"coins":9,"coinTotal":15,"bonus":6,"lives":3,"why":null,"pearls":2,"newBest":true,"firstClear":true,"n":1}
-shot 08-fail 163.8s
+shot 08-fail 112.3s
 fail screen true
-shot 09-chart-after 167.9s
+shot 09-chart-after 115.3s
 save {"unlocked":2,"best":{"1":14.66999999999995},"pearls":{"1":2},"purse":15,"keys":["bronze"]}
