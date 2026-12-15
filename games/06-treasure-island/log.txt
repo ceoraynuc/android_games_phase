@@ -1,31 +1,32 @@
-shot 01-main-menu 5.0s
-shot 02-chart 9.0s
-shot 03-satchel 16.4s
-shot 03b-settings 21.6s
+shot 01-main-menu 5.6s
+shot 02-chart 10.4s
+shot 03-satchel 19.4s
+shot 03b-settings 25.7s
 screens ok
-shot 04a-intro 26.6s
-shot 04b-tutorial 29.6s
+shot 04a-intro 31.5s
+shot 04b-tutorial 35.0s
 state after tutorial play
-joystick drag moved Kai by 2.40
+joystick drag moved Kai by 0.64
 camera swipe yaw change -0.816
-jump rose by 0.52
+jump rose by 0.59
 touch checks true
-shot 06-pause 44.0s
+shot 06-pause 53.6s
 paused, switched to LOW graphics, resumed -> play low
-play 50.3s play t 0.4 step 0 quest 0 pos 2.00 0.91 -22.93 coins 0 lives 3
-play 51.2s play t 2.4 step 2 quest 0 pos -5.43 1.46 -16.01 coins 2 lives 3
-shot 05-gameplay-1 59.4s
-play 59.6s play t 4.6 step 5 quest 1 pos -10.67 1.20 -13.01 coins 4 lives 3
-shot 05-gameplay-2 71.7s
-play 71.7s play t 6.8 step 7 quest 2 pos -0.04 1.83 -16.16 coins 5 lives 3
-play 71.9s play t 9.0 step 11 quest 2 pos 5.67 2.28 -10.66 coins 6 lives 3
-shot 05-gameplay-3 85.6s
-play 85.7s play t 11.2 step 14 quest 3 pos 2.64 2.37 -10.50 coins 7 lives 3
-play 86.1s play t 13.4 step 16 quest 3 pos 13.75 1.73 -11.00 coins 8 lives 3
-end of expedition result time 15.0 lives 3 coins 9
-shot 07-victory 118.5s
-result {"win":true,"time":14.989999999999952,"coins":9,"coinTotal":15,"bonus":6,"lives":3,"why":null,"pearls":2,"newBest":true,"firstClear":true,"n":1}
-shot 08-fail 129.8s
+play 61.5s play t 0.4 step 0 quest 0 pos 2.22 0.85 -23.25 coins 0 lives 3
+play 62.5s play t 2.4 step 3 quest 0 pos -2.99 1.56 -16.92 coins 3 lives 3
+shot 05-gameplay-1 73.3s
+play 73.7s play t 4.6 step 6 quest 1 pos -12.36 1.18 -11.21 coins 5 lives 3
+shot 05-gameplay-2 89.4s
+play 89.5s play t 6.8 step 8 quest 2 pos -2.88 1.56 -16.96 coins 5 lives 3
+play 89.8s play t 9.0 step 11 quest 2 pos 4.98 2.24 -13.23 coins 7 lives 3
+shot 05-gameplay-3 106.7s
+play 106.8s play t 11.2 step 13 quest 2 pos -0.62 2.35 -9.28 coins 8 lives 3
+play 109.6s play t 13.3 step 15 quest 3 pos 8.25 2.02 -12.35 coins 8 lives 3
+play 119.8s play t 15.5 step 18 quest 3 pos 13.99 4.29 -6.60 coins 10 lives 3
+end of expedition result time 16.4 lives 3 coins 10
+shot 07-victory 160.5s
+result {"win":true,"time":16.42999999999995,"coins":10,"coinTotal":15,"bonus":6,"lives":3,"why":null,"pearls":2,"newBest":true,"firstClear":true,"n":1}
+shot 08-fail 175.5s
 fail screen true
-shot 09-chart-after 133.4s
-save {"unlocked":2,"best":{"1":14.989999999999952},"pearls":{"1":2},"purse":15,"keys":["bronze"]}
+shot 09-chart-after 179.8s
+save {"unlocked":2,"best":{"1":16.42999999999995},"pearls":{"1":2},"purse":16,"keys":["bronze"]}

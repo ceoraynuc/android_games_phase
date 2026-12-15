@@ -47,4 +47,4 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[36miesTextureLoader-Cn5_SptP.js                    [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
 [2mdist/[22m[2massets/[22m[36mexrTextureLoader-DYdUyL98.js                    [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
 [2mdist/[22m[2massets/[22m[36mindex-DEdUuiT-.js                               [39m[1m[2m5,197.52 kB[22m[1m[22m[2m │ gzip: 1,164.89 kB[22m
-[32m✓ built in 5.72s[39m
+[32m✓ built in 7.47s[39m

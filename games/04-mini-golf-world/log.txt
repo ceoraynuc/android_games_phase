@@ -1,22 +1,22 @@
-shot 01-main-menu 5.3s
-shot 02-course-book 8.9s
-shot 03-settings 13.5s
-shot 03b-how-to-putt 19.0s
+shot 01-main-menu 5.9s
+shot 02-course-book 10.3s
+shot 03-settings 16.6s
+shot 03b-how-to-putt 22.8s
 screens ok
-shot 04a-intro 25.7s
-shot 04b-tutorial 28.3s
+shot 04a-intro 30.8s
+shot 04b-tutorial 33.8s
 state after tutorial aim
 camera swipe yaw change -0.480
-shot 04c-aiming 39.7s
+shot 04c-aiming 47.4s
 real-touch putt: strokes 1 ball moved 3.68 m, state aim
-shot 06-pause 51.8s
+shot 06-pause 62.4s
 paused, switched to LOW graphics, resumed -> aim low
-play 57.6s roll strokes 2 t 7.6 ball 2.16 5.56 rolling
-shot 05-gameplay-1 58.8s
-end of run result strokes 2 plans [{"yaw":0.4277449169109227,"power":0.45166666666666666,"at":7.436566666666441,"expect":"cup"}]
-shot 07-victory 66.7s
+play 69.5s roll strokes 2 t 7.5 ball 2.16 5.56 rolling
+shot 05-gameplay-1 70.8s
+end of run result strokes 2 plans [{"yaw":0.4277449169109227,"power":0.45166666666666666,"at":7.299866666666606,"expect":"cup"}]
+shot 07-victory 79.4s
 result {"win":true,"strokes":2,"par":2,"clover":2,"hole":"hollow-1"}
-shot 08-fail 75.6s
+shot 08-fail 87.7s
 fail page true
-shot 09-course-book-after 78.3s
+shot 09-course-book-after 90.7s
 save {"unlocked":[3,0],"best":{"hollow-1":2},"clover":{"hollow-1":2}}
