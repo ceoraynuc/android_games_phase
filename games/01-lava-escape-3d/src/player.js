@@ -36,7 +36,6 @@ export class Player extends Body {
 
   spawnAt(p) {
     super.spawnAt(p);
-    this.stepOff = 0;
     this.prev = { x: p.x, y: p.y, z: p.z };
     this.rpos.x = p.x; this.rpos.y = p.y; this.rpos.z = p.z;
   }
@@ -44,9 +43,6 @@ export class Player extends Body {
   step(dt, input, camYaw, course) {
     this.prev = { x: this.pos.x, y: this.pos.y, z: this.pos.z };
     super.step(dt, input, camYaw, course);
-    // stepping up a kerb or an altar step: the body rises over ~0.1 s instead of popping up
-    if (this.stepUpEvent > 0) this.stepOff = Math.max(-0.4, (this.stepOff || 0) - this.stepUpEvent);
-    if (this.wallBumpEvent && this.rig) this.rig.bump(this.wallBumpSpeed);
   }
 
   spawn(p) {
@@ -79,12 +75,11 @@ export class Player extends Body {
     this.rpos.x = pv.x + (this.pos.x - pv.x) * k;
     this.rpos.y = pv.y + (this.pos.y - pv.y) * k;
     this.rpos.z = pv.z + (this.pos.z - pv.z) * k;
-    if (this.stepOff) { this.stepOff *= Math.exp(-dt * 16); if (this.stepOff > -0.003) this.stepOff = 0; this.rpos.y += this.stepOff; }
     if (this.rig) {
       if (this.rig.oneShot === null) this.pose = null;
       this.rig.update(dt, {
         x: this.rpos.x, y: this.rpos.y, z: this.rpos.z, vx: this.vel.x, vy: this.vel.y, vz: this.vel.z,
-        facing: this.facing, grounded: this.grounded, airTime: this.airTime, dead: this.dead, want: this.wantSpeed,
+        facing: this.facing, grounded: this.grounded, airTime: this.airTime, dead: this.dead,
       });
     }
     // soft contact shadow onto the surface below

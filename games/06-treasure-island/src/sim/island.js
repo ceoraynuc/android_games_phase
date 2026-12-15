@@ -39,14 +39,7 @@ export class Island {
     switch (o.type) {
       case 'key': o.taken = false; o.y = (o.onTop ? this.surfaceY(o.x, o.z) : g) + 0.9 + (o.lift || 0); break;
       case 'chest': o.open = false; o.risen = o.big ? 0 : 1; o.col = { kind: 'box', x: o.x, z: o.z, hw: o.big ? 1.1 : 0.75, hd: o.big ? 0.75 : 0.5, rot: o.rot, y0: g - 1, y1: g + (o.big ? 1.3 : 0.95), mat: 'wood', off: !!o.big }; this.dyn.push(o.col); break;
-      case 'plate':
-        o.down = false; o.timer = 0; o.press = 0;
-        if (o.mode === 'timed') { // the tiki post beside the plate is solid as it rises
-          o.up = 0; o.tg = this.surfaceY(o.x + 1.4, o.z + 0.6);
-          o.col = { kind: 'cyl', x: o.x + 1.4, z: o.z + 0.6, r: 0.42, y0: o.tg - 3, y1: o.tg + 0.27, mat: 'wood' }; this.dyn.push(o.col);
-        }
-        break;
-      case 'campfire': o.col = { kind: 'cyl', x: o.x, z: o.z, r: 0.5, y0: g - 1, y1: g + 0.62, mat: 'stone' }; this.dyn.push(o.col); break;
+      case 'plate': o.down = false; o.timer = 0; o.press = 0; break;
       case 'gate': o.open = false; o.anim = 0; o.col = { kind: 'box', x: o.x, z: o.z, hw: o.hw, hd: o.hd + 0.2, rot: o.rot, y0: g - 1, y1: g + o.h, mat: 'wood' }; this.dyn.push(o.col); break;
       case 'ball': o.held = false; o.onPlate = null; o.vy = 0; o.col = { kind: 'cyl', x: o.x, z: o.z, r: 0.42, y0: g - 1, y1: g + 0.5, mat: 'stone' }; this.dyn.push(o.col); break;
       case 'gangplank': {
@@ -232,7 +225,6 @@ export class Island {
             o.down = on;
           }
           o.press += ((o.down ? 1 : 0) - o.press) * Math.min(1, dt * 10);
-          if (o.col) { o.up += (((o.down || this.flags.has('tikis')) ? 1 : 0) - o.up) * Math.min(1, dt * 5); o.col.y1 = o.tg + 0.27 + o.up * 2.0; }
           break;
         }
         case 'gate':

@@ -1,26 +1,26 @@
 // Kai's character physics on Gullwing Isle (pure, used by the game and the Node sim).
 // Feet position `pos`, walking on the heightfield and on the tops of colliders; colliders block
 // sideways. Water: shallow = wading (slower), deep = the tide sweeps you back.
-import { heightAt } from './terrain.js';
+import { heightAt, normalAt } from './terrain.js';
 
 export const PHYS = {
-  run: 6.4, walk: 2.0, wade: 2.4, carry: 4.7,
-  accel: 20, brake: 28, airAccel: 9, gravity: 27, jumpV: 9.4, carryJumpV: 7.8,
-  coyote: 0.11, buffer: 0.13, step: 0.55, radius: 0.36, height: 1.5,
-  // water (sea level y = 0): ankle-deep splashes, wading slows with depth, the surf pushes you back
-  // towards the beach past `surf`, and past `deep` the tide sweeps you back to the last campfire
-  wadeFrom: 0.06, surf: 0.4, limit: 0.64, deep: -0.75,
-  turnRate: 11, maxSub: 0.12,
+  run: 6.4, wade: 3.4, carry: 4.7, accel: 17, decel: 24, airAccel: 14, turnRate: 9,
+  shore: -0.6,   // deepest water you can WALK into: the sea floor beyond this blocks like a shoreline
+  gravity: 27, jumpV: 9.4, carryJumpV: 7.8,
+  coyote: 0.11, buffer: 0.13, step: 0.55, radius: 0.36, height: 1.5, deep: -0.75,
+  walk: 1.55,  // top walking speed: a small stick tilt walks (gait switches to a run above ~1.8 m/s)
 };
 
-// stick magnitude -> wanted speed: the first 60% of the stick is a calm walk (up to PHYS.walk),
-// the rest ramps to a full run, so walking and running are both easy to hold on a phone
-export function stickSpeed(m, max) {
-  if (m <= 0) return 0;
-  const P = PHYS;
-  const v = m < 0.6 ? (m / 0.6) * P.walk : P.walk + ((m - 0.6) / 0.4) * (P.run - P.walk);
-  return Math.min(max, v);
+// stick tilt -> share of top speed. GTA/RDR-style tiers: the first half of the stick is a calm walk,
+// the rest ramps from a jog to the full run, so a light touch never produces a running animation.
+export function stickSpeed(m, top) {
+  if (m <= 0.08) return 0;
+  const walkTop = Math.min(PHYS.walk, top);
+  if (m < 0.55) return walkTop * (m - 0.08) / 0.47;
+  return walkTop + (top - walkTop) * Math.min(1, (m - 0.55) / 0.4);
 }
+// water depth over the feet (sea level y = 0) -> speed factor: knee deep is slower, waist deep crawls
+export function wadeFactor(depth) { return depth <= 0.05 ? 1 : Math.max(0.32, 1 - (depth - 0.05) * 1.0); }
 
 // collider shapes
 //  box:  { kind:'box', x, z, hw, hd, rot, y0, y1, mat }  (rot = yaw radians)
@@ -28,20 +28,17 @@ export function stickSpeed(m, max) {
 //  ring: { kind:'ring', x, z, R, thick, gapA, gapW, y0, y1 } (a round wall with a door gap)
 //  ramp: { kind:'ramp', x, z, hw, hd, rot, ya, yb, mat }  walkable slope from -hd (ya) to +hd (yb)
 
-// `rot` uses Babylon's rotation.y convention (local +x -> (cos r, -sin r), local +z -> (sin r, cos r)),
-// so a collider and the mesh built with the same `rot` always line up
 function toLocal(c, px, pz) {
   const dx = px - c.x, dz = pz - c.z;
-  const cs = Math.cos(c.rot || 0), sn = Math.sin(c.rot || 0);
+  const cs = Math.cos(-c.rot || 0), sn = Math.sin(-c.rot || 0);
   return { lx: dx * cs - dz * sn, lz: dx * sn + dz * cs };
 }
 function fromLocalDir(c, lx, lz) {
   const cs = Math.cos(c.rot || 0), sn = Math.sin(c.rot || 0);
-  return { x: lx * cs + lz * sn, z: -lx * sn + lz * cs };
+  return { x: lx * cs - lz * sn, z: lx * sn + lz * cs };
 }
 
 // top surface height of a collider under (x,z), or -Infinity
-export { toLocal };
 export function topAt(c, x, z, pad = 0) {
   if (c.kind === 'box') {
     const { lx, lz } = toLocal(c, x, z);
@@ -53,13 +50,7 @@ export function topAt(c, x, z, pad = 0) {
     const t = Math.min(1, Math.max(0, (lz + c.hd) / (2 * c.hd)));
     return c.ya + (c.yb - c.ya) * t;
   }
-  if (c.kind === 'cyl') {
-    const d = Math.hypot(x - c.x, z - c.z);
-    if (d > c.r + pad) return -Infinity;
-    // rounded boulders: the top follows the dome, so feet rest on the rock where they stand
-    if (c.dome) { const u = Math.min(1, d / c.dome.rx); return Math.min(c.y1, c.dome.cy + c.dome.ry * Math.sqrt(1 - u * u)); }
-    return c.y1;
-  }
+  if (c.kind === 'cyl') return Math.hypot(x - c.x, z - c.z) <= c.r + pad ? c.y1 : -Infinity;
   return -Infinity;
 }
 
@@ -69,12 +60,10 @@ export class Body {
     this.grounded = false; this.groundY = 0; this.surface = 'sand'; this.facing = 0;
     this.coyote = 0; this.buffer = 0; this.jumping = false; this.wading = false; this.inDeep = false;
     this.carrying = null; this.knock = 0; this.speed = 0; this.landed = 0; this.airTime = 0;
-    this.onTerrain = true; this.depth = 0; this.turnRate = 0; this.landSpeed = 0;
   }
   spawnAt(p, facing = 0) {
     this.pos = { x: p.x, y: p.y, z: p.z }; this.vel = { x: 0, y: 0, z: 0 };
     this.grounded = true; this.jumping = false; this.facing = facing; this.knock = 0; this.inDeep = false;
-    this.onTerrain = true; this.depth = 0; this.turnRate = 0; this.landSpeed = 0; this.wading = false;
   }
   knockBack(dx, dz, power = 7) {
     const l = Math.hypot(dx, dz) || 1;
@@ -103,108 +92,81 @@ export class Body {
     this.coyote = this.grounded ? P.coyote : Math.max(0, this.coyote - dt);
     this.knock = Math.max(0, this.knock - dt);
 
-    // water depth under Kai's feet (sea level 0); only on the island floor, not on piers/stones
-    const depth = this.onTerrain ? Math.max(0, -p.y) : 0;
-    this.depth = depth;
-    const wadeK = Math.min(1, Math.max(0, (depth - P.wadeFrom) / (P.surf - P.wadeFrom)));
-    let maxSp = this.carrying ? P.carry : P.run;
-    if (depth > P.wadeFrom) maxSp = Math.min(maxSp, P.wade + (P.walk * 0.55 - P.wade) * wadeK); // 2.6 -> 1.3 m/s
-    else if (depth > 0.005) maxSp *= 0.85; // ankle-deep surf: splashy, a little slower
+    const depth = Math.max(0, -p.y);
+    const maxSp = (this.carrying ? P.carry : this.wading ? P.wade : P.run) * (this.grounded ? wadeFactor(depth) : 1);
     let mx = input.x || 0, mz = input.z || 0;
     if (this.knock > 0) { mx = 0; mz = 0; }
-    const mag = Math.min(1, Math.hypot(mx, mz));
-    const wantSp = stickSpeed(mag, maxSp);
-    const want = mag > 1e-4 ? { x: mx / mag * wantSp, z: mz / mag * wantSp } : { x: 0, z: 0 };
-    // weight and momentum: gentle acceleration, firmer braking (also when reversing)
+    const m = Math.min(1, Math.hypot(mx, mz));
+    const sp = input.raw ? m * maxSp : stickSpeed(m, maxSp);
+    const want = { x: m > 1e-4 ? mx / m * sp : 0, z: m > 1e-4 ? mz / m * sp : 0 };
+    // weight: speeding up takes ~0.4 s to a full run, braking ~0.27 s (no instant velocity)
+    const braking = Math.hypot(want.x, want.z) < Math.hypot(v.x, v.z) - 0.05 || (want.x * v.x + want.z * v.z) < 0;
+    const acc = (this.grounded ? (braking ? P.decel : P.accel) : P.airAccel) * dt;
     const dvx = want.x - v.x, dvz = want.z - v.z, dl = Math.hypot(dvx, dvz);
-    const sp0 = Math.hypot(v.x, v.z);
-    const braking = wantSp < sp0 - 0.05 || (v.x * want.x + v.z * want.z) < 0;
-    let rate = this.grounded ? (braking ? P.brake : P.accel) : P.airAccel;
-    if (depth > P.wadeFrom) rate = sp0 > maxSp + 0.1 ? 45 : rate * 0.7; // water drags a runner down to a wade at once
-    const acc = rate * dt;
     if (this.knock <= 0) {
       if (dl <= acc) { v.x = want.x; v.z = want.z; } else { v.x += dvx / dl * acc; v.z += dvz / dl * acc; }
     }
-    // shore limit: past PHYS.surf the sea floor's slope decides what is "seaward"; the deeper it gets
-    // the less you can wade further out (zero at `limit`), and beyond it the surf pushes you back.
-    // You can still wade along the shore. Only a jump or a fall puts you in deep water (the tide).
-    if (this.grounded && this.onTerrain && depth > P.surf) {
-      const e = 0.6, gx = heightAt(p.x + e, p.z) - heightAt(p.x - e, p.z), gz = heightAt(p.x, p.z + e) - heightAt(p.x, p.z - e);
-      const gl = Math.hypot(gx, gz);
-      if (gl > 1e-4) {
-        const nx = gx / gl, nz = gz / gl; // towards the beach
-        const allowed = Math.max(0, (P.limit - depth) / (P.limit - P.surf)) * 1.2;
-        const seaward = -(v.x * nx + v.z * nz);
-        if (seaward > allowed) { v.x += nx * (seaward - allowed); v.z += nz * (seaward - allowed); }
-        if (depth > P.limit) { const push = Math.min(1.5, (depth - P.limit) * 8); v.x += nx * push * dt * 6; v.z += nz * push * dt * 6; }
-      }
-    }
-    // turn towards the stick at a limited rate (a quick but visible turn, not a snap)
-    const prevFacing = this.facing;
-    if (mag > 0.15 && this.knock <= 0) {
+    if (Math.hypot(mx, mz) > 0.15) {
       const target = Math.atan2(mx, mz);
       let d = target - this.facing; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-      const maxTurn = P.turnRate * dt * (this.grounded ? 1 : 0.5);
-      this.facing += Math.max(-maxTurn, Math.min(maxTurn, d * Math.min(1, dt * 14)));
+      // turn-rate limit: eased, but never faster than turnRate rad/s (no snapping round on the spot)
+      const tr = d * Math.min(1, dt * 12), lim = P.turnRate * dt * (this.grounded ? 1 : 0.6);
+      this.facing += Math.max(-lim, Math.min(lim, tr));
     }
-    let tr = this.facing - prevFacing; while (tr > Math.PI) tr -= 2 * Math.PI; while (tr < -Math.PI) tr += 2 * Math.PI;
-    this.turnRate = tr / Math.max(dt, 1e-4);
 
-    // jump (coyote + buffer), variable height; weaker from water
+    // jump (coyote + buffer), variable height
     if (this.buffer > 0 && this.coyote > 0 && this.knock <= 0) {
-      v.y = (this.carrying ? P.carryJumpV : P.jumpV) * (1 - 0.3 * wadeK);
+      v.y = this.carrying ? P.carryJumpV : P.jumpV;
       this.grounded = false; this.coyote = 0; this.buffer = 0; this.jumping = true; this.airTime = 0;
       this.justJumped = true;
     }
     if (!input.jumpHeld && this.jumping && v.y > 3) v.y = 3 + (v.y - 3) * Math.pow(0.02, dt);
     v.y -= P.gravity * dt;
-    if (p.y < 0 && v.y < 0) v.y *= Math.pow(0.2, dt); // water drag when dropping into the sea
+    if (this.wading && v.y < 0) v.y *= 0.98;
 
-    // swept movement: sub-steps short enough that nothing can be skipped, collide every sub-step
-    const travel = Math.max(Math.hypot(v.x, v.z) * dt, Math.abs(v.y) * dt * 0.5);
-    const n = Math.min(8, Math.max(1, Math.ceil(travel / P.maxSub)));
-    const h = dt / n;
-    const wasGrounded = this.grounded;
-    let landedV = 0;
+    // horizontal move + collide, sub-stepped (never more than 40% of the radius per step) so a fast
+    // knock-back or a long frame cannot tunnel through a thin wall, plank or palm trunk
+    const travel = Math.hypot(v.x, v.z) * dt;
+    const n = Math.min(8, Math.max(1, Math.ceil(travel / (P.radius * 0.4))));
+    const sx0 = p.x, sz0 = p.z;
+    const onTerrain = this.grounded && Math.abs(this.groundY - heightAt(p.x, p.z)) < 0.12;
     for (let i = 0; i < n; i++) {
-      p.x += v.x * h; p.z += v.z * h;
-      this._collide(colliders);
-      this._collide(colliders);
-      const yPrev = p.y;
-      p.y += v.y * h;
-      const { g, surf } = this.groundAt(p.x, p.z, Math.max(p.y, yPrev), colliders);
-      if (p.y <= g + 0.001 || (this.grounded && p.y - g < P.step && v.y <= 0)) {
-        if (!this.grounded && v.y < 0) landedV = Math.min(landedV, v.y);
-        p.y = g; if (v.y < 0) v.y = 0;
-        this.grounded = true; this.jumping = false; this.groundY = g; this.onTerrain = surf === 'terrain';
-        this.surface = surf === 'terrain' ? (g < 0.05 ? 'water' : g < 1.6 ? 'sand' : g > 5 ? 'stone' : 'grass') : surf;
-      } else {
-        this.grounded = false;
+      const ox = p.x, oz = p.z;
+      p.x += v.x * dt / n; p.z += v.z * dt / n; this._collide(colliders);
+      // shoreline: walking on the sea floor, you cannot wade deeper than P.shore (you never walk out
+      // into deep water); slide along the depth contour instead. Jumps / falls are not blocked, so
+      // missing a stepping stone still lands you in the deep and the tide sweeps you back.
+      if (onTerrain && this.knock <= 0) {
+        const h = heightAt(p.x, p.z);
+        if (h < P.shore && h < heightAt(ox, oz)) {
+          p.x = ox; p.z = oz;
+          const nrm = normalAt(ox, oz), nl = Math.hypot(nrm.x, nrm.z) || 1, nx = nrm.x / nl, nz = nrm.z / nl;
+          const vn = v.x * nx + v.z * nz;   // normal x/z points downhill = out to sea
+          if (vn > 0) { v.x -= vn * nx; v.z -= vn * nz; }
+          this.atShore = 0.2;
+        }
       }
-      // head bump: something solid right above while rising
-      if (v.y > 0 && this._ceiling(colliders)) v.y = 0;
     }
-    if (!this.grounded) { this.airTime += dt; this.onTerrain = true; }
-    if (!wasGrounded && this.grounded) {
-      this.landSpeed = -landedV; // for the landing animation (0 = soft step down)
-      if (landedV < -11) this.landed = Math.min(1, -landedV / 20);
+    this.atShore = Math.max(0, (this.atShore || 0) - dt);
+
+    // vertical
+    p.y += v.y * dt;
+    const { g, surf } = this.groundAt(p.x, p.z, Math.max(p.y, p.y - v.y * dt), colliders);
+    const wasGrounded = this.grounded;
+    if (p.y <= g + 0.001 || (this.grounded && p.y - g < P.step && v.y <= 0)) {
+      if (!wasGrounded && v.y < -11) this.landed = Math.min(1, -v.y / 20);
+      p.y = g; if (v.y < 0) v.y = 0;
+      this.grounded = true; this.jumping = false; this.groundY = g;
+      this.surface = surf === 'terrain' ? (g < 0.05 ? 'water' : g < 1.6 ? 'sand' : g > 5 ? 'stone' : 'grass') : surf;
+    } else {
+      this.grounded = false; this.airTime += dt;
     }
-    this.wading = this.grounded && this.onTerrain && p.y < -P.wadeFrom;
+    this.wading = this.grounded && p.y < -0.05 && surf === 'terrain';
     this.inDeep = p.y < P.deep && heightAt(p.x, p.z) < P.deep;
-    this.speed = Math.hypot(v.x, v.z);
+    // animation speed = what the feet really covered (blocked at the shore or a wall = no running on the spot)
+    this.speed = dt > 0 ? Math.min(Math.hypot(v.x, v.z), Math.hypot(p.x - sx0, p.z - sz0) / dt) : Math.hypot(v.x, v.z);
     // keep inside the world
     p.x = Math.max(-62, Math.min(76, p.x)); p.z = Math.max(-58, Math.min(58, p.z));
-  }
-
-  _ceiling(colliders) {
-    const p = this.pos, top = p.y + PHYS.height;
-    for (let i = 0; i < colliders.length; i++) {
-      const c = colliders[i];
-      if (c.off || c.kind === 'ring' || c.kind === 'ramp' || c.y0 === undefined) continue;
-      if (c.y0 < top - 0.15 || c.y0 > top + 0.05) continue;
-      if (topAt(c, p.x, p.z, -0.1) > -Infinity) return true;
-    }
-    return false;
   }
 
   _collide(colliders) {

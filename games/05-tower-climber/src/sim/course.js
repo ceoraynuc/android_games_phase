@@ -21,8 +21,6 @@ export class Course {
       if (p.type === 'checkpoint') s.checkpoint = { solid: s, active: false, x: p.x, y: p.y + p.h / 2, z: p.z };
       if (p.spin) this.spinners.push({ solid: s, len: p.spin.len, speed: p.spin.speed, angle: p.spin.phase, y0: 0.2, y1: 0.85, ht: 0.3 });
     });
-    // the pennant poles on checkpoint ledges are solid (thin round posts; see world/floor.js _pennant)
-    this.posts = level.platforms.filter((p) => p.type === 'checkpoint').map((p) => ({ x: p.x + p.w / 2 - 0.35, z: p.z - p.d / 2 + 0.7, r: 0.06, y0: p.y + p.h / 2, y1: p.y + p.h / 2 + 3.2 }));
     this.checkpoints = this.solids.filter((s) => s.checkpoint).map((s) => s.checkpoint);
     this.finish = this.solids[level.platforms.length - 1];
   }

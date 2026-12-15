@@ -10,7 +10,7 @@ import { Island } from './sim/island.js';
 import { Body } from './sim/physics.js';
 import { Autopilot } from './sim/autopilot.js';
 import { heightAt } from './sim/terrain.js';
-import { SPOTS } from './sim/layout.js';
+import { SPOTS, STATIC_COLLIDERS } from './sim/layout.js';
 import { makeTextures } from './world/textures.js';
 import { makeMaterials } from './world/kit.js';
 import { Environment } from './world/env.js';
@@ -70,8 +70,6 @@ export class Game {
     this._pipeline();
     progress(0.85);
     this.body = new Body();
-    // ground height under one foot (terrain and walkable tops), for the hero's foot placement
-    this._groundFn = (x, z) => (this.island ? this.body.groundAt(x, z, this.body.pos.y + 0.3, this.island.colliders).g : heightAt(x, z));
     s.onBeforeRenderObservable.add(() => this._frame());
     // warm up shaders once
     await new Promise((r) => { s.executeWhenReady(() => r()); });
@@ -201,10 +199,7 @@ export class Game {
     else if (s === 'result') { this._resultFrame(rawDt); }
     else { this._idleFrame(rawDt); }
     this.env.update(rawDt, this.camera.position);
-    const hp = this.hero.root.position;
-    this._heroTgt = this._heroTgt || new Vector3();
-    this._heroTgt.set(hp.x, hp.y + 1.2, hp.z);
-    this.scenery.update(rawDt, this.t, this.camera.position, this._heroTgt);
+    this.scenery.update(rawDt, this.t);
     this.fx.update(dt);
     if (this.views && this.island) this.views.sync(dt, this.t, this.island);
     this._autoQuality(rawDt);
@@ -247,7 +242,7 @@ export class Game {
     let inp;
     if (this.autopilot) {
       const a = this.ap.input(b, dt);
-      inp = { x: a.x, z: a.z, jump: a.jump, jumpHeld: a.jumpHeld !== false };
+      inp = { x: a.x, z: a.z, jump: a.jump, jumpHeld: true, raw: true };
       if (a.grab) this._grab();
     } else {
       const mv = c.getMove();
@@ -265,6 +260,11 @@ export class Game {
     I.update(dt, b);
     if (b.justJumped) { this.audio.play('jump'); this.fx.burst(b.surface === 'water' ? 'splash' : 'sand', b.pos.x, b.pos.y + 0.05, b.pos.z, 8); }
     if (!wasGrounded && b.grounded && b.landed > 0.05) { this.audio.play('land', b.landed); this.fx.burst(b.wading ? 'splash' : 'sand', b.pos.x, b.pos.y + 0.05, b.pos.z, 10); this.haptic('light'); if (b.landed > 0.5) this.shake = Math.max(this.shake, 0.15); }
+    // footsteps
+    if (b.grounded && b.speed > 0.8) {
+      this._stepPh += b.speed * dt / 0.62;
+      if (this._stepPh > 1) { this._stepPh -= 1; this.audio.play(b.wading ? 'step-water' : b.surface === 'wood' ? 'step-wood' : b.surface === 'stone' ? 'step-stone' : 'step-sand'); if (b.wading) this.fx.burst('splash', b.pos.x, b.pos.y + 0.05, b.pos.z, 3); }
+    }
     this._events();
     // grab prompt
     const it = I.interactable(b);
@@ -281,16 +281,12 @@ export class Game {
     this.env.setDay(dayT);
     this.audio.setDanger(clamp((dayT - 0.55) / 0.45, 0, 1));
     // hero + camera
-    this.hero.update(rawDt, { pos: b.pos, facing: b.facing, speed: b.speed, grounded: b.grounded, vy: b.vel.y, depth: b.grounded ? b.depth : 0, turnRate: b.turnRate, landSpeed: !wasGrounded && b.grounded ? b.landSpeed : 0, carrying: b.carrying, digging: b.digging, landed: b.landed }, b.grounded ? b.groundY : heightAt(b.pos.x, b.pos.z), this._groundFn);
-    // footsteps: sound and splashes come from the feet the moment they are set down
-    for (const f of this.hero.steps) {
-      if (dt <= 0) break;
-      const wet = f.y < -0.02 && b.onTerrain;
-      this.audio.play(wet ? 'step-water' : b.surface === 'wood' ? 'step-wood' : b.surface === 'stone' ? 'step-stone' : 'step-sand');
-      if (wet) this.fx.burst('splash', f.x, 0.05, f.z, f.y < -0.25 ? 5 : 3);
-      else if (f.run && b.surface !== 'wood' && b.surface !== 'stone') this.fx.burst('sand', f.x, f.y + 0.05, f.z, 2);
-    }
-    this.hero.steps.length = 0;
+    // ground slope along the facing (foot IK) and water depth over the feet (wading gait)
+    const sf = Math.sin(b.facing) * 0.45, cf2 = Math.cos(b.facing) * 0.45;
+    const onTerrain = Math.abs(b.groundY - heightAt(b.pos.x, b.pos.z)) < 0.05;
+    const slope = b.grounded && onTerrain ? (heightAt(b.pos.x + sf, b.pos.z + cf2) - heightAt(b.pos.x - sf, b.pos.z - cf2)) / 0.9 : 0;
+    const wade = b.grounded ? Math.max(0, -b.pos.y) / 0.6 : 0;
+    this.hero.update(rawDt, { pos: b.pos, facing: b.facing, speed: b.speed, grounded: b.grounded, vy: b.vel.y, wading: b.wading, carrying: b.carrying, digging: b.digging, landed: b.landed, slope, wade }, b.grounded ? b.groundY : heightAt(b.pos.x, b.pos.z));
     this._camera(rawDt, b, cf);
     // HUD
     this.ui.hud(this._hudData());
@@ -333,6 +329,10 @@ export class Game {
     let py = tgt.y + hgt - 1.35 + 0.2;
     py = Math.max(py, heightAt(px, pz) + 1.1, 0.9);
     if (inCave) py = Math.min(py, 6.2);
+    // spring arm (GTA/RDR-style): if a palm trunk, rock or post stands between Kai and the camera, the
+    // camera slides in to just in front of it instead of looking at bark
+    const hit = this._camBlock(tgt, px, py, pz);
+    if (hit < 1) { const k = Math.max(0.28, hit - 0.06); px = tgt.x + (px - tgt.x) * k; pz = tgt.z + (pz - tgt.z) * k; py = tgt.y + (py - tgt.y) * Math.max(k, 0.55); }
     const want = new Vector3(px, py, pz);
     if (this._snapCam) { this.camPos.copyFrom(want); this.camTgt.copyFrom(tgt); this._snapCam = false; }
     this.camPos = Vector3.Lerp(this.camPos, want, damp(7, dt));
@@ -341,6 +341,26 @@ export class Game {
     const sh = this.shake * this.shake;
     this.camera.position.set(this.camPos.x + (Math.random() - 0.5) * sh, this.camPos.y + (Math.random() - 0.5) * sh, this.camPos.z);
     this.camera.setTarget(this.camTgt);
+    this.scenery.fadeCrowns(this.camera.position, this.camTgt, dt);
+  }
+
+  // first blocking solid (palm trunk, boulder, post) on the line from the look target to the camera,
+  // as a share of that line (1 = clear). Vertical cylinders only, tested in 2D within their height.
+  _camBlock(tgt, px, py, pz) {
+    const dx = px - tgt.x, dz = pz - tgt.z, L2 = dx * dx + dz * dz;
+    if (L2 < 1e-4) return 1;
+    let best = 1;
+    for (const c of STATIC_COLLIDERS) {
+      if (c.kind !== 'cyl' || c.r > 2.2) continue;
+      const t = ((c.x - tgt.x) * dx + (c.z - tgt.z) * dz) / L2;
+      if (t <= 0.04 || t >= best) continue;
+      const qx = tgt.x + dx * t - c.x, qz = tgt.z + dz * t - c.z;
+      const y = tgt.y + (py - tgt.y) * t;
+      if (y < c.y0 || y > c.y1 + 0.2) continue;
+      const rr = c.r + 0.35;
+      if (qx * qx + qz * qz < rr * rr) best = t - rr / Math.sqrt(L2) * 0.6;
+    }
+    return Math.max(0, best);
   }
 
   _resultFrame(dt) {

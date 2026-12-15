@@ -582,7 +582,7 @@ export class Game {
     while (this.acc >= FIXED) {
       this.acc -= FIXED;
       w.update(FIXED, p);
-      const mv = auto ? { x: auto.x, y: auto.y } : this.controls.getMove();
+      const mv = auto ? { x: auto.x, y: auto.y } : (this.controls.sprint ? this.controls.getMove() : stickTiers(this.controls.getMove(), 1.5 / 6.5));
       p.step(FIXED, {
         x: mv.x, y: mv.y,
         sprint: auto ? auto.sprint : this.controls.sprint,
@@ -598,7 +598,6 @@ export class Game {
         if (p.landSpeed > 16) this.trauma = Math.max(this.trauma, 0.22 * k);
         this.haptic(k > 0.6 ? 'medium' : 'light');
       }
-      if (p.wallBumpEvent) { const k = Math.min(1, p.wallBumpSpeed / 9); this.audio.land(0.25 + k * 0.3); this.burst('dust', p.pos, 3 + k * 5); this.trauma = Math.max(this.trauma, 0.08 + k * 0.1); this.haptic('light'); }
       if (p.bumpEvent) { this.audio.hit(); p.onHit(); this.trauma = Math.max(this.trauma, 0.3); this.haptic('medium'); this.slowmo(0.55, 0.08); }
       const s = p.surface;
       if (s) this._onGround(s);
@@ -902,7 +901,7 @@ export class Game {
     // collision: pull the camera in front of any rock between Zain and the camera
     const o = v3(target.x, target.y, target.z), d = desired.subtract(o);
     let hit = 1;
-    if (this.world) for (const s of this.world.course.solids) { if (!s.active || s.isPusher || s.prop) continue; const t = this._rayBox(o, d, s); if (t < hit) hit = t; }
+    if (this.world) for (const s of this.world.course.solids) { if (!s.active || s.isPusher) continue; const t = this._rayBox(o, d, s); if (t < hit) hit = t; }
     if (hit < 1) { const k = Math.max(0.25, hit - 0.08); desired.copyFrom(o.add(d.scale(k))); desired.y += (1 - k) * 1.2; }
     desired.y = Math.max(desired.y, this.world.lavaY + (this.state === 'dying' ? 3.2 : 1.3));
     const k = 1 - Math.exp(-follow * dt);
@@ -953,3 +952,12 @@ export class Game {
 }
 
 export { fmtTime };
+
+// Stick tiers (GTA/RDR style): the first half of the stick is a calm walk (top ~1.5 m/s), the rest
+// ramps from a jog to the full run, so a light touch never plays a running gait.
+function stickTiers(mv, walkShare) {
+  const m = Math.min(1, Math.hypot(mv.x, mv.y));
+  if (m <= 0.08) return { x: 0, y: 0 };
+  const k = m < 0.55 ? (m - 0.08) / 0.47 * walkShare : walkShare + (1 - walkShare) * Math.min(1, (m - 0.55) / 0.4);
+  return { x: mv.x / m * k, y: mv.y / m * k };
+}

@@ -5,15 +5,9 @@
 //   one-shot  (cheer, call, death, sit…)                         weight `ow`
 //   air       (JumpStart take-off → JumpAir loop)                weight `wa`
 //   landing   (JumpLand impact or Roll on a hard, fast landing)  weight `wl`
-//   locomotion Idle / Walk / Jog / Sprint with two gaits and hysteresis (Dec 15 rework):
-//             WALK (Idle <-> Walk, up to ~1.9 m/s) and RUN (Jog, blending into Sprint above ~7 m/s).
-//             The gait switches to RUN only when the body is clearly running (or the stick asks for a
-//             run) and back to WALK only well below that, so it never flickers. One gait phase drives
-//             every locomotion clip (their left-foot strikes all sit at phase 0, so blends never cross
-//             the legs), and its rate is the real ground speed divided by each clip's measured stride
-//             speed, so stride x cadence = ground speed and the planted foot does not slide.
-//   body      lean into acceleration, lean back when braking, bank into turns, a knee-dip spring on
-//             landings, a recoil spring when Zain runs into something solid, and step-up smoothing.
+//   locomotion Idle / Walk / Jog / Sprint, blended by ground speed and **phase-locked**: one gait
+//             phase drives every locomotion clip, and its rate comes from the real speed divided by
+//             each clip's stride, so the planted foot moves with the ground (no foot sliding).
 import { SceneLoader, TransformNode, MeshBuilder, PBRMaterial, Color3, Vector3, Quaternion, Matrix, Mesh, VertexData } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF';
 import zainUrl from '../assets/models/zain.glb?url';
@@ -31,12 +25,9 @@ export const CAST = {
   bilal: { name: 'Bilal', color: '#B8863B', accent: '#4B4E3A' },
 };
 
-// natural ground speed (m/s) of each in-place locomotion clip at playback rate 1, measured from the
-// planted foot's speed in mid-stance (scripts/gait-probe.mjs), and the playback-rate range each clip
-// still looks natural in. (The v4 numbers 1.3 / 3.7 / 6.0 were wrong: the walk skated forward and
-// the default run used the sprint clip with its feet sliding backwards.)
-const GAIT = { Walk: { v: 0.92, lo: 0.45, hi: 1.9 }, Jog: { v: 5.0, lo: 0.6, hi: 1.5 }, Sprint: { v: 7.4, lo: 0.7, hi: 1.45 } };
-const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// natural ground speed (m/s) of each in-place locomotion clip at playback rate 1 (measured from
+// the planted foot, scripts/anim-clip.mjs), and the clip phase where the left foot plants
+const GAIT = { Walk: { v: 1.3 }, Jog: { v: 3.7 }, Sprint: { v: 6.0 } };
 
 const containers = {};
 function load(who, scene) {
@@ -130,7 +121,6 @@ export class HeroRig {
     this.landClip = null; this.landT = 0; this.airClipT = 0; this.takeoff = false;
     this.oneShot = null; this.oneT = 0;
     this.lean = 0; this.bank = 0; this.prevFacing = 0; this.prevSpeed = 0; this.dip = 0; this.dipV = 0;
-    this.gait = 'walk'; this.rec = 0; this.recV = 0; this.accS = 0; this.turnS = 0;
     this.sq = { s: 1, v: 0 }; // kept for API compatibility (no cartoon squash on a human)
     this.scarfSway = { a: 0, v: 0 };
     this.t = 0;
@@ -243,19 +233,6 @@ export class HeroRig {
   }
 
   setEnabled(v) { this.root.setEnabled(v); }
-
-  // test hook (scripts/movement-clip.mjs): world positions of the feet after the frame was drawn
-  traceSample() {
-    const st = this._st; if (!st) return null;
-    const f = (n) => {
-      const chain = []; for (let b = this.nodes[n]; b; b = b.parent) chain.unshift(b);
-      for (const b of chain) b.computeWorldMatrix(true); // bones without meshes are not kept up to date
-      const p = this.nodes[n].getAbsolutePosition(); return [p.x, p.y, p.z];
-    };
-    const L = f('foot_l'), R = f('foot_r');
-    const gy = st.y + this.tilt.position.y;
-    return { hs: this._hs, gait: this.gait, L: { foot: L, contact: st.grounded && L[1] - gy < 0.085 }, R: { foot: R, contact: st.grounded && R[1] - gy < 0.085 } };
-  }
   setFace() { /* expressions come from the body animation */ }
 
   // one-shot clips: Cheer, Dance, Call, No, Death, Hit, Sit, Lay, Talk, Interact, Torch…
@@ -275,36 +252,15 @@ export class HeroRig {
 
   jumpStart() { this.takeoff = true; this.airClipT = 0; this.wl = 0; this.landClip = null; }
 
-  // ran into something solid: a short recoil (head and chest snap back, knees give a little)
-  bump(speed = 4) {
-    const k = Math.min(1, (speed - 2.5) / 5);
-    this.recV -= 2.2 + k * 3.2; this.dipV -= 0.35 + k * 0.5;
-  }
-
   land(speed = 6, hspeed = 0) {
     this.landClip = speed > 17 && hspeed > 4 ? 'Roll' : 'JumpLand';
     this.landT = 0; this.wl = 1; this.wa = 0;
     this.dipV -= Math.min(1.8, speed * 0.06);
   }
 
-  // remember which clip frame each layer wants this frame; applied with its weight in _apply()
   _frame(name, u) {
     const g = this.groups[name]; if (!g) return;
-    (this._frames || (this._frames = {}))[name] = g.from + (g.to - g.from) * clamp(u, 0, 0.9999);
-  }
-
-  // Blend the clips. (v4 bug, found Dec 15: goToFrame() without `useWeight` writes the pose straight
-  // onto the bones, so the last clip touched (Idle) replaced the whole blend and Zain glided through
-  // every level in his idle pose.) With useWeight, Babylon accumulates every weighted clip per bone
-  // and resolves the blend in the next scene.animate().
-  _apply() {
-    const F = this._frames || {};
-    for (const [name, g] of Object.entries(this.groups)) {
-      const w = g._lastW || 0;
-      if (w < 1e-3) continue;
-      g.goToFrame(F[name] !== undefined ? F[name] : g.from, true);
-    }
-    this._frames = {};
+    g.goToFrame(g.from + (g.to - g.from) * clamp(u, 0, 0.9999));
   }
 
   _w(name, w) { const g = this.groups[name]; if (g && g._lastW !== w) { g.setWeightForAllAnimatables(w); g._lastW = w; } }
@@ -316,31 +272,29 @@ export class HeroRig {
     this.root.position.set(st.x, st.y, st.z);
     this.root.rotation.y = st.facing;
 
-    // ---- gait with hysteresis: RUN when clearly running (or the stick asks for a run), WALK well below
-    const wantV = st.want === undefined ? hs : st.want;
-    if (this.gait === 'run') { if (hs < 1.9 && wantV < 3) this.gait = 'walk'; } else if (hs > 2.7 || (wantV >= 3 && hs > 1.2)) this.gait = 'run';
-    // turning on the spot: small stepping in place instead of sliding round on planted feet
-    let dyaw0 = st.facing - (this.prevFacingL ?? st.facing); dyaw0 = Math.atan2(Math.sin(dyaw0), Math.cos(dyaw0)); this.prevFacingL = st.facing;
-    this.turnS = ease(this.turnS, Math.min(0.7, Math.abs(dyaw0) / Math.max(dt, 1e-3) / 5), dt, 0.08);
+    // ---- locomotion: ONE gait at a time, chosen by speed with hysteresis (no 50/50 walk+jog blends,
+    // which made the legs scissor and a walk look like a run). Idle < 0.25 m/s; Walk; Jog from
+    // 2.2 m/s (back to Walk below 1.8); Sprint from 5.2 m/s (back to Jog below 4.6). The chosen clip
+    // fades in over ~0.15 s; idle<->walk still blends by speed (a slow walk starts from the stance).
+    const was = this.gaitState || 'Walk';
+    let gs = was;
+    if (gs === 'Walk' && hs > 2.2) gs = 'Jog';
+    if (gs === 'Jog' && hs > 5.2) gs = 'Sprint';
+    if (gs === 'Sprint' && hs < 4.6) gs = 'Jog';
+    if (gs === 'Jog' && hs < 1.8) gs = 'Walk';
+    if (gs === 'Sprint' && hs < 1.8) gs = 'Walk';
+    this.gaitState = gs;
     const W = { Idle: 0, Walk: 0, Jog: 0, Sprint: 0 };
-    if (!st.grounded) {
-      // keep the last gait under the air pose
-      for (const k of Object.keys(W)) W[k] = this.loco[k];
-    } else if (this.gait === 'walk') {
-      const m = Math.max(smooth(0.08, 0.75, hs), st.grounded && hs < 0.3 ? this.turnS : 0);
-      W.Idle = 1 - m; W.Walk = m;
-    } else {
-      const sp = smooth(6.9, 8.6, hs);
-      W.Jog = 1 - sp; W.Sprint = sp;
-    }
-    for (const k of Object.keys(W)) this.loco[k] = ease(this.loco[k], W[k], dt, this.gait === 'run' ? 0.1 : 0.13);
-    // one gait phase, advanced by the real speed over the blended stride (cycles per second)
+    const move = hs < 0.25 ? 0 : clamp((hs - 0.25) / 0.6, 0, 1);
+    W.Idle = 1 - move; W[gs] = move;
+    for (const k of Object.keys(W)) this.loco[k] = ease(this.loco[k], W[k], dt, k === 'Idle' ? 0.09 : 0.075);
+    // one gait phase, advanced by the real speed over each clip's natural stride (stride-locked:
+    // playback rate = speed / clip speed, so the planted foot moves exactly with the ground)
     let cps = 0, wsum = 0;
-    const turnV = hs < 0.3 ? this.turnS * 0.9 : 0; // stepping speed for turning on the spot
     for (const k of ['Walk', 'Jog', 'Sprint']) {
       const g = this.groups[k]; const w = this.loco[k]; if (!g || w < 1e-3) continue;
       const dur = (g.to - g.from) / 60;
-      const rate = clamp(Math.max(hs, turnV) / GAIT[k].v, GAIT[k].lo, GAIT[k].hi);
+      const rate = clamp(hs / GAIT[k].v, 0.4, 2.0);
       cps += w * rate / dur; wsum += w;
     }
     if (wsum > 1e-3) this.phase = (this.phase + dt * cps / wsum) % 1;
@@ -398,22 +352,17 @@ export class HeroRig {
       if (this.loco[name] !== undefined) w += rest * this.loco[name] / (ls || 1);
       this._w(name, w);
     }
-    this._apply();
     if (st.dead && !this.oneShot) this.play('Death', { hold: true, speed: 1.4, to: 0.45 });
 
-    // ---- body: lean into acceleration / back when braking, bank into turns, landing dip, bump recoil
+    // ---- body lean into acceleration and turns (root tilt), knee-dip spring on landing
     const acc = (hs - this.prevSpeed) / Math.max(dt, 1e-3); this.prevSpeed = hs;
-    this.accS = ease(this.accS, st.grounded ? acc : 0, dt, 0.08);
     let dyaw = st.facing - this.prevFacing; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); this.prevFacing = st.facing;
     const turn = st.grounded ? clamp(dyaw / Math.max(dt, 1e-3), -6, 6) : 0;
-    const runLean = this.gait === 'run' && st.grounded ? clamp((hs - 3) * 0.012, 0, 0.07) : 0;
-    this.lean = ease(this.lean, clamp(this.accS * 0.0035, -0.1, 0.11) + runLean, dt, 0.12);
-    this.bank = ease(this.bank, clamp(-turn * hs * 0.008, -0.2, 0.2), dt, 0.1);
-    this.recV += (-this.rec * 110 - this.recV * 13) * dt; this.rec += this.recV * dt;
-    this.tilt.rotation.set(this.lean + clamp(this.rec, -0.3, 0.1), 0, this.bank);
+    this.lean = ease(this.lean, clamp(acc * 0.006, -0.06, 0.08), dt, 0.12);
+    this.bank = ease(this.bank, clamp(-turn * hs * 0.006, -0.16, 0.16), dt, 0.1);
+    this.tilt.rotation.set(this.lean, 0, this.bank);
     this.dipV += (-this.dip * 220 - this.dipV * 18) * dt; this.dip += this.dipV * dt;
     this.tilt.position.y = clamp(this.dip, -0.12, 0.05);
-    this._st = st; this._hs = hs;
     // scarf tail swings back with speed and flutters
     const sw = this.scarfSway;
     const want = clamp(hs * 0.1 + (st.grounded ? 0 : clamp(-st.vy * 0.03, -0.3, 0.5)), -0.3, 1.0) + Math.sin(this.t * 9) * 0.04 * Math.min(1, hs / 5);

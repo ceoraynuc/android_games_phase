@@ -53,3 +53,9 @@ node scripts/media.mjs media all                     # proof stills + gameplay v
 node ../../tools/capture-05-tower-climber.mjs . /tmp/ci   # the CI headless test
 python3 assets/make_art.py                           # launcher icon + splash
 ```
+
+## Movement and physics fix (Dec 15)
+
+Movement (Dec 15): Wren's single 'run' cycle (full stride and lean even at a slow tilt, so a walk looked like a run) replaced by the shared gait solver (`src/world/gait.js`): real walk below ~1.6 m/s, run above with hysteresis, stride locked to ground speed, arms opposite, lean/bank; hips widened to ±0.135 m so boots never touch; stick tiers; swept sub-steps (≤0.2 m) against tunnelling.
+
+Before/after close-ups: `media/movement/before-after.mp4` and the contact sheets next to it. Research behind it: [`docs/MOVEMENT_RESEARCH.md`](../../docs/MOVEMENT_RESEARCH.md).

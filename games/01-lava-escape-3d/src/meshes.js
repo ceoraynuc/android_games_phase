@@ -4,10 +4,13 @@
 // (coins, braziers, volcano cone), crystals, temple pieces.
 import { Mesh, VertexData, Color3 } from '@babylonjs/core';
 
-import { hash, rng, stackLayout } from './layout.js';
-
-export { hash, rng };
+export function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
 export const hex = (h) => Color3.FromHexString(h);
+export function rng(seed) {
+  let a = (seed * 2654435761) >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
 export class Geo {
   constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }
   get count() { return this.p.length / 3; }
@@ -104,10 +107,38 @@ export function hexColumn(g, cx, cz, R, top, bot, seed, pal) {
 // ---- a rectangular platform made of tightly packed basalt columns ----------------------------------
 // The columns' tops stay within 3 cm of the walk height inside the w×d footprint.
 export function basaltStack(g, x, y, z, w, d, bot, seed, pal, opts = {}) {
-  // the layout (column positions, heights and the broken skirt) is pure and shared with the colliders
-  const { cols, skirt } = stackLayout(x, y, z, w, d, bot, seed, opts);
-  for (const c of cols) hexColumn(g, c.cx, c.cz, c.R, c.top, c.bot, c.seed, pal);
-  for (const c of skirt) hexColumn(g, c.cx, c.cz, c.R, c.top, c.bot, c.seed, pal);
+  const r = rng(seed);
+  const R = opts.R || Math.max(0.5, Math.min(0.78, Math.min(w, d) / 4.2));
+  const dx = Math.sqrt(3) * R, dz = 1.5 * R;
+  const nx = Math.max(1, Math.round(w / dx)), nz = Math.max(1, Math.round((d - 0.5 * R) / dz));
+  const sx = w / nx, sz = d / Math.max(1, nz);
+  let k = 0;
+  for (let j = 0; j < nz; j++) {
+    const off = (j % 2) * 0.5;
+    const cols = off ? nx - 1 : nx;
+    for (let i = 0; i < cols; i++) {
+      const cx = x - w / 2 + sx * (i + 0.5 + off), cz = z - d / 2 + sz * (j + 0.5);
+      const rr = Math.min(sx / Math.sqrt(3), sz / 1.5) * 1.02;
+      const top = opts.vary ? y - r() * opts.vary : y - (opts.flat ? 0 : r() * 0.03);
+      hexColumn(g, cx, cz, rr * 0.985, top, bot - r() * 1.5, seed * 31 + k++, pal);
+    }
+    // fill the half-gaps at the ends of the offset rows
+    if (off) for (const ex of [x - w / 2 + sx * 0.25, x + w / 2 - sx * 0.25]) hexColumn(g, ex, z - d / 2 + sz * (j + 0.5), Math.min(sx / Math.sqrt(3), sz / 1.5) * 0.6, opts.vary ? y - r() * opts.vary : y - r() * 0.03, bot - r(), seed * 31 + k++, pal);
+  }
+  // a broken skirt of lower columns around walkable stacks, so the outline is never a clean
+  // rectangle (they sit clearly lower than the walk height and outside its footprint)
+  if (!opts.vary && opts.skirt !== false) {
+    const per = 2 * (w + d), n = Math.max(2, Math.round(per / (R * 2.6)));
+    for (let s2 = 0; s2 < n; s2++) {
+      if (r() < 0.35) continue;
+      const u = (s2 + r() * 0.6) / n * per;
+      let px, pz;
+      if (u < w) { px = x - w / 2 + u; pz = z - d / 2; } else if (u < w + d) { px = x + w / 2; pz = z - d / 2 + (u - w); } else if (u < 2 * w + d) { px = x + w / 2 - (u - w - d); pz = z + d / 2; } else { px = x - w / 2; pz = z + d / 2 - (u - 2 * w - d); }
+      const rr = R * (0.55 + r() * 0.35);
+      const ox = px < x - w / 2 + 0.01 ? -1 : px > x + w / 2 - 0.01 ? 1 : 0, oz = pz < z - d / 2 + 0.01 ? -1 : pz > z + d / 2 - 0.01 ? 1 : 0;
+      hexColumn(g, px + ox * rr * 0.9, pz + oz * rr * 0.9, rr, y - 0.7 - r() * 1.3, bot - r(), seed * 37 + k++, pal);
+    }
+  }
 }
 
 // ---- generic prism from a 2D outline (xz), with a bevelled top and optional taper --------------------

@@ -1,11 +1,10 @@
-// Contestant visuals driven by the simulation: an idle/walk/run gait picked by speed with hysteresis
-// and blended smoothly; the step cycle advances with the distance covered so planted feet move at
-// exactly the ground speed (no foot sliding); each foot keeps its own lane (they never cross); arms
-// swing against the legs; lean into starts, back on stops and sideways into turns; stretch on take-off and squash on landing, arms up in the air,
+// Contestant visuals driven by the simulation: waddle cycle matched to speed (feet step, body
+// squashes on each step, arms swing), stretch on take-off and squash on landing, arms up in the air,
 // flailing while falling, waving when showboating, wobble when shoved, sweat when panicking, plus a
 // blob shadow on the tile below and a marker over the player.
 import { MeshBuilder, Vector3, StandardMaterial, Color3, Mesh, Matrix } from '@babylonjs/core';
 import { buildBean, radialTexture, plastic, C3 } from './props.js';
+import { Gait } from './gait.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const angLerp = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
@@ -15,7 +14,7 @@ export class BeanView {
     this.scene = scene;
     this.parts = buildBean(scene, look, key, mats, { tess: isPlayer ? 32 : 24 });
     this.root = this.parts.root;
-    this.phase = Math.random() * 6; this.squash = 0; this.squashV = 0; this.yaw = 0; this.lean = 0; this.spin = 0;
+    this.gait = new Gait({ legLen: 0.42 }); this.gait.phase = Math.random(); this.phase = 0; this.squash = 0; this.squashV = 0; this.yaw = 0; this.lean = 0; this.spin = 0;
     this.blink = 2 + Math.random() * 3; this.wasGround = true; this.airT = 0;
     // blob shadow: one shared thin-instanced quad for every contestant
     this.blobIdx = BeanView.acquireBlob(scene);
@@ -63,98 +62,61 @@ export class BeanView {
   update(b, arena, dt, t, extra = {}) {
     const P = this.parts;
     this.root.position.set(b.x, b.y, b.z);
-    dt = Math.max(1e-4, dt);
     const sp = Math.hypot(b.vx, b.vz);
-    const ground = !!b.onGround;
-    // ---- gait: idle / walk / run with hysteresis, smoothed weights (no pops between them) ----
-    if (this.gait === undefined) { this.gait = 'idle'; this.runW = 0; this.moveW = 0; this.lastSp = 0; this.accF = 0; this.roll = 0; this.lastYaw = b.yaw || 0; }
-    if (this.gait === 'idle' && sp > 0.45) this.gait = 'walk';
-    if (this.gait === 'walk' && sp > 4.4) this.gait = 'run';
-    if (this.gait === 'run' && sp < 3.5) this.gait = 'walk';
-    if (this.gait !== 'idle' && sp < 0.25) this.gait = 'idle';
-    const ease = (k) => Math.min(1, dt * k);
-    this.runW += ((this.gait === 'run' ? 1 : 0) - this.runW) * ease(7);
-    this.moveW += ((ground && this.gait !== 'idle' ? Math.min(1, sp / 1.1) : 0) - this.moveW) * ease(ground ? 12 : 18);
-    const rw = this.runW, mw = this.moveW;
-    // forward acceleration (lean into a start, lean back on a hard stop)
-    const acc = (sp - this.lastSp) / dt; this.lastSp = sp;
-    this.accF += (Math.max(-30, Math.min(30, acc)) - this.accF) * ease(10);
-    // facing + turn lean (roll into the turn, scaled by speed)
+    const moving = b.onGround && sp > 0.6;
     const targetYaw = sp > 0.5 ? Math.atan2(b.vx, b.vz) : b.yaw;
-    const prevYaw = this.yaw;
-    this.yaw = angLerp(this.yaw, extra.faceYaw ?? targetYaw, ease(12));
-    let dy = this.yaw - prevYaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    const yawRate = dy / dt;
-    this.roll += (Math.max(-0.22, Math.min(0.22, -yawRate * sp * 0.018)) * (ground ? 1 : 0.4) - this.roll) * ease(8);
+    this.yaw = angLerp(this.yaw, extra.faceYaw ?? targetYaw, Math.min(1, dt * 12));
     this.root.rotation.y = this.yaw + this.spin;
     // landing / take-off squash spring
-    if (ground && !this.wasGround) { this.squashV -= Math.min(9, 2 + (b.landV || 6) * 0.5); }
-    if (!ground && this.wasGround && b.vy > 3) this.squashV += 6;
-    this.wasGround = ground;
+    if (b.onGround && !this.wasGround) { this.squashV -= Math.min(9, 2 + (b.landV || 6) * 0.5); }
+    if (!b.onGround && this.wasGround && b.vy > 3) this.squashV += 6;
+    this.wasGround = b.onGround;
     this.squashV += (-this.squash * 160 - this.squashV * 12) * dt;
     this.squash += this.squashV * dt;
-    // ---- stride: the cycle (two steps) advances with the distance covered, so planted feet move
-    // backwards at exactly the ground speed (no sliding). Walk: long stance, low lift. Run: short
-    // stance with a flight phase, higher knees, more bounce.
-    const cycWalk = Math.min(1.15, 0.5 + sp * 0.22), cycRun = Math.min(1.75, 0.95 + sp * 0.13);
-    const cyc = cycWalk + (cycRun - cycWalk) * rw;
-    const duty = 0.62 + (0.36 - 0.62) * rw;
-    if (ground) this.phase = (this.phase + sp * dt / cyc) % 1;
-    const L = duty * cyc;                     // how far a foot travels under the body while planted
-    const lift = 0.07 + 0.09 * rw;
-    const feet = [0, 0.5].map((off) => {
-      const u = (this.phase + off) % 1;
-      if (u < duty) { const s = u / duty; return { z: (0.5 - s) * L, y: 0, pitch: 0, s: -1 }; }
-      const s = (u - duty) / (1 - duty), e = s * s * (3 - 2 * s);
-      return { z: (-0.5 + e) * L, y: lift * Math.sin(Math.PI * s), pitch: -0.5 * Math.sin(Math.PI * s), s };
-    });
-    // body bounce: walking rides highest over the planted foot, running dips on contact and rises in flight
-    const ph2 = Math.cos(4 * Math.PI * (this.phase - duty / 2));
-    const bob = mw * (0.022 * (0.5 + 0.5 * ph2) * (1 - rw) + rw * (0.035 - 0.05 * (0.5 + 0.5 * ph2)));
-    let sy = 1 + this.squash * 0.35 - mw * rw * 0.03 * (0.5 + 0.5 * ph2);
-    if (!ground) sy += Math.max(-0.1, Math.min(0.14, b.vy * 0.012));
+    // gait (src/gait.js): phase and step length come from the real ground speed, so a planted foot
+    // stays planted (no sliding); calm walk at low speed, run above ~1.6 m/s with hysteresis
+    const G = this.gait.update(dt, b.onGround ? sp : 0, { grounded: b.onGround, yaw: this.yaw });
+    this.phase = G.phase * Math.PI * 2;
+    const step = moving ? Math.sin(this.phase * 2) * G.amp : 0;
+    const bob = (b.onGround ? G.bob * 0.6 : 0) + Math.sin(t * 2.2 + this.phase) * 0.012 * (1 - G.amp);
+    let sy = 1 + this.squash * 0.35 + (moving ? -Math.abs(step) * 0.04 : 0);
+    if (!b.onGround) sy += Math.max(-0.1, Math.min(0.14, b.vy * 0.012));
     const sxz = 1 / Math.sqrt(Math.max(0.6, sy));
     P.body.scaling.set(sxz, sy, sxz);
-    P.body.position.y = ground ? bob : 0.02;
-    if (!(ground && mw > 0.05)) P.body.position.y += Math.sin(t * 2.2 + this.phase * 6) * 0.01 * (ground ? 1 : 0);
-    const leanT = ground ? (sp / 6.2) * (0.05 + 0.13 * rw) + Math.max(-0.16, Math.min(0.12, this.accF * 0.006)) : 0.04;
-    this.lean = lerp(this.lean, leanT, ease(9));
+    P.body.position.y = bob;
+    this.lean = lerp(this.lean, b.onGround ? G.lean : 0, Math.min(1, dt * 8));
     P.body.rotation.x = this.lean;
-    const sway = mw * (1 - rw) * 0.035 * Math.sin(2 * Math.PI * this.phase);  // walking waddle side to side
-    P.body.rotation.z = (b.stagger > 0 ? Math.sin(t * 40) * 0.25 : 0) + this.roll + sway;
-    // ---- feet: each in its own lane (never crossing), opposite phase ----
-    const lane = 0.17 + 0.02 * rw;
-    const air = !ground;
-    this.airK = lerp(this.airK || 0, air ? 1 : 0, ease(air ? 14 : 20));
-    const ak = this.airK;
-    for (let i = 0; i < 2; i++) {
-      const f = P.feet[i], g = feet[i], sx = i ? 1 : -1;
-      // in the air: one foot tucked forward, the other trailing (a hop pose)
-      const az = i ? -0.1 : 0.14, ay = i ? 0.1 : 0.16;
-      const gz = 0.05 + g.z * mw, gy = 0.05 + g.y * mw;
-      f.position.x = sx * lane;
-      f.position.z = gz * (1 - ak) + az * ak;
-      f.position.y = gy * (1 - ak) + (0.05 + ay) * ak;
-      f.rotation.x = g.pitch * mw * (1 - ak) - 0.35 * ak;
+    // stagger (bumped): a damped wobble plus a lean back, like a body catching its balance
+    P.body.rotation.z = (b.stagger > 0 ? Math.sin(t * 26) * 0.18 * Math.min(1, b.stagger * 2) : 0) + step * 0.04 * (1 - G.run) - G.roll;
+    if (b.stagger > 0) P.body.rotation.x -= 0.18 * Math.min(1, b.stagger * 2);
+    // feet: each foot follows its virtual leg (0.42 m): straight line under the hip while planted,
+    // an arc while swinging; in their own lanes (x = +-0.17)
+    const LEG = 0.42;
+    const swing = Math.sin(G.hipL) * LEG; // for the arms below
+    if (b.onGround) {
+      P.feet[0].position.z = 0.05 + Math.sin(G.hipL) * LEG; P.feet[1].position.z = 0.05 + Math.sin(G.hipR) * LEG;
+      P.feet[0].position.y = 0.05 + G.footLiftL * (0.07 + 0.07 * G.run); P.feet[1].position.y = 0.05 + G.footLiftR * (0.07 + 0.07 * G.run);
+      P.feet[0].rotation.x = -G.ankleL; P.feet[1].rotation.x = -G.ankleR;
+    } else {
+      // tucked in the air
+      P.feet[0].position.z = lerp(P.feet[0].position.z, 0.14, Math.min(1, dt * 10)); P.feet[1].position.z = lerp(P.feet[1].position.z, -0.04, Math.min(1, dt * 10));
+      P.feet[0].position.y = lerp(P.feet[0].position.y, 0.12, Math.min(1, dt * 10)); P.feet[1].position.y = lerp(P.feet[1].position.y, 0.08, Math.min(1, dt * 10));
     }
     // arms
     const falling = !b.alive || (b.vy < -9);
-    // arms swing against the legs: left arm back when the left foot is forward
-    const armAmp = (0.5 + 0.55 * rw) * mw / Math.max(0.2, L / 2);
     let aL = 0, aR = 0, zL = -0.15, zR = 0.15;
     if (extra.celebrate) { aL = aR = -2.6 + Math.sin(t * 10) * 0.4; zL = -0.5; zR = 0.5; this.spin += dt * 3 * (Math.sin(t * 2) > 0.6 ? 1 : 0); }
     else if (extra.sad) { aL = aR = 0.2; zL = -0.05; zR = 0.05; }
     else if (falling) { aL = -2.4 + Math.sin(t * 22) * 0.7; aR = -2.4 + Math.cos(t * 20) * 0.7; zL = -0.6; zR = 0.6; }
-    else if (!ground) { aL = aR = -2.0; zL = -0.45; zR = 0.45; }
+    else if (!b.onGround) { aL = aR = -2.0; zL = -0.45; zR = 0.45; }
     else if (b.waving) { aR = -2.7; zR = 0.5 + Math.sin(t * 12) * 0.45; }
-    else if (mw > 0.05) { aL = feet[0].z * armAmp + (Math.sin(t * 1.7 + this.phase) * 0.06) * (1 - mw); aR = feet[1].z * armAmp; zL = -0.15 - 0.15 * rw * mw; zR = -zL; }
+    else if (moving) { aL = -G.armL * 1.1; aR = -G.armR * 1.1; }
     else { aL = Math.sin(t * 1.7 + this.phase) * 0.06; aR = -aL; }
-    if (!extra.celebrate) this.spin = lerp(this.spin, 0, ease(6));
-    const ak2 = ease(mw > 0.05 && ground ? 22 : 14);
-    P.arms[0].rotation.x = lerp(P.arms[0].rotation.x, aL, ak2);
-    P.arms[1].rotation.x = lerp(P.arms[1].rotation.x, aR, ak2);
-    P.arms[0].rotation.z = lerp(P.arms[0].rotation.z, zL, ak2);
-    P.arms[1].rotation.z = lerp(P.arms[1].rotation.z, zR, ak2);
+    if (!extra.celebrate) this.spin = lerp(this.spin, 0, Math.min(1, dt * 6));
+    P.arms[0].rotation.x = lerp(P.arms[0].rotation.x, aL, Math.min(1, dt * 14));
+    P.arms[1].rotation.x = lerp(P.arms[1].rotation.x, aR, Math.min(1, dt * 14));
+    P.arms[0].rotation.z = lerp(P.arms[0].rotation.z, zL, Math.min(1, dt * 14));
+    P.arms[1].rotation.z = lerp(P.arms[1].rotation.z, zR, Math.min(1, dt * 14));
     // eyes: blink, look scared when falling
     this.blink -= dt;
     const blinkS = this.blink < 0.12 ? 0.15 : 1;

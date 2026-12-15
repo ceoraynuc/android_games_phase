@@ -13,7 +13,6 @@ import { Course } from './course.js';
 import { Geo, basaltStack, hexColumn, slab, blobOutline, chamferBox, lathe, crystal, beam, rng, hash, tint } from './meshes.js';
 import { lavaMaterial, skyMaterial, lavafallMaterial, LavaGlowPlugin, LAVA_LIGHT, THEMES, envCube } from './shaders.js';
 import { makeTextures } from './textures.js';
-import { cairnLayout, colonnadeLayout, waystoneAt } from './layout.js';
 
 const v3 = (x, y, z) => new Vector3(x, y, z);
 const C3 = (h) => Color3.FromHexString(h);
@@ -288,7 +287,7 @@ export class World {
 
   _waystone(p, sd, top) {
     // carved stele with a brazier bowl; ignites when reached
-    const { x, z } = waystoneAt(p);
+    const x = p.x + p.w / 2 - 0.9, z = p.z + p.d / 2 - 0.9;
     chamferBox(this.staticTemple, x, top + 1.7, z, 0.55, 1.7, 0.55, 0.06, { top: [0.85, 0.8, 0.72], edge: [0.95, 0.9, 0.82], side: [0.7, 0.65, 0.58], low: [0.45, 0.4, 0.36] });
     const bowl = new Geo();
     lathe(bowl, [[0.08, 2.05], [0.42, 2.0], [0.48, 1.9], [0.3, 1.72], [0.12, 1.7]], 12, [0.9, 0.75, 0.55], { x, y: top, z });
@@ -322,9 +321,9 @@ export class World {
     if (this.level.num === 30) { this.beacon = this._flame(x, top + 0.3, z + 3.5, 0.01, false); return; } // the balloon stands here
     if (ch === 1) {
       // beacon cairn: stacked stones, bronze bowl on top
-      const cairn = cairnLayout(p, top);
-      for (const st of cairn.stones) chamferBox(B, st.x, st.yTop, st.z, st.w, st.h, st.d, 0.1, THEMES[0].stone);
-      const y = cairn.bowlY;
+      const r = rng(p.seed * 1e5);
+      let y = top;
+      for (let k = 0; k < 4; k++) { const w = 1.6 - k * 0.28; const h = 0.45 + r() * 0.15; chamferBox(B, x + (r() - 0.5) * 0.15, y + h, z + (r() - 0.5) * 0.15, w, h, w * 0.9, 0.1, THEMES[0].stone); y += h; }
       const bowl = new Geo();
       lathe(bowl, [[0.1, 0.55], [0.85, 0.5], [0.92, 0.38], [0.55, 0.05], [0.2, 0]], 14, [0.9, 0.75, 0.55], { x, y, z });
       this._mesh(bowl, 'beaconBowl', this.L.bronze);
@@ -460,13 +459,18 @@ export class World {
         lathe(rim, [[2 + r() * 3, hh], [12 + r() * 6, hh * 0.65], [26, hh * 0.2], [34, -10]], 6, [[0.34, 0.27, 0.23], [0.24, 0.2, 0.17], [0.16, 0.13, 0.11], [0.1, 0.08, 0.07]], { x: Math.cos(a) * R, y: bot + 2, z: cz + Math.sin(a) * R, jitter: 0.35, seed: k });
       }
       this.static.append(rim);
-      // colonnades (layout shared with the colliders in course.js)
-      for (const c of colonnadeLayout(this.level)) {
-        const { x, z, baseY, broken, h } = c;
-        basaltStack(this.static, x, baseY, z, 3, 3, bot, 7000 + Math.floor(z) + c.side, THEMES[0].stone, { R: 0.75, skirt: false });
-        chamferBox(this.staticTemple, x, baseY + 0.4, z, 2.6, 0.4, 2.6, 0.05, THEMES[2].stone);
-        lathe(this.staticTemple, [[0.68, h], [0.62, h - 0.3], [0.55, h - 0.6], [0.6, 0.4], [0.75, 0.2], [0.8, 0]], 10, [[0.8, 0.72, 0.62], [0.7, 0.62, 0.52], [0.62, 0.55, 0.46], [0.55, 0.48, 0.4], [0.5, 0.43, 0.36], [0.4, 0.34, 0.28]], { x, y: baseY + 0.4, z, jitter: broken < 0.4 ? 0.15 : 0.03, seed: Math.floor(z) });
-        if (broken >= 0.4) chamferBox(this.staticTemple, x, baseY + 0.4 + h + 0.5, z, 1.8, 0.5, 1.8, 0.06, THEMES[2].stone);
+      for (let z = z0 + 10; z < z1 - 20; z += 13 + r() * 6) {
+        for (const side of [-1, 1]) {
+          if (r() < 0.25) continue;
+          const x = side * (9 + r() * 4);
+          const baseY = 0.5 + (z / Math.max(1, z1)) * (P[P.length - 1].y) * 0.8;
+          basaltStack(this.static, x, baseY, z, 3, 3, bot, 7000 + Math.floor(z) + side, THEMES[0].stone, { R: 0.75, skirt: false });
+          chamferBox(this.staticTemple, x, baseY + 0.4, z, 2.6, 0.4, 2.6, 0.05, THEMES[2].stone);
+          const broken = r();
+          const h = broken < 0.4 ? 2 + r() * 2.5 : 6.5;
+          lathe(this.staticTemple, [[0.68, h], [0.62, h - 0.3], [0.55, h - 0.6], [0.6, 0.4], [0.75, 0.2], [0.8, 0]], 10, [[0.8, 0.72, 0.62], [0.7, 0.62, 0.52], [0.62, 0.55, 0.46], [0.55, 0.48, 0.4], [0.5, 0.43, 0.36], [0.4, 0.34, 0.28]], { x, y: baseY + 0.4, z, jitter: broken < 0.4 ? 0.15 : 0.03, seed: Math.floor(z) });
+          if (broken >= 0.4) chamferBox(this.staticTemple, x, baseY + 0.4 + h + 0.5, z, 1.8, 0.5, 1.8, 0.06, THEMES[2].stone);
+        }
       }
       for (let k = 0; k < 3; k++) {
         const side = k % 2 ? -1 : 1;

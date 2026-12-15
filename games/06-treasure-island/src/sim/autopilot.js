@@ -36,16 +36,13 @@ export class Autopilot {
       const dx = (tx - p.x) / (d || 1), dz = (tz - p.z) / (d || 1);
       const here = I.dangerAt(p.x, p.z, 0) || I.dangerAt(p.x, p.z, 0.3);
       let bad = false;
-      // distance covered after t seconds, accelerating from the current speed (PHYS.accel = 20, PHYS.run = 6.4)
-      const v0 = body.speed, ta = Math.max(0, (6.4 - v0) / 20);
-      const dist = (t) => (t < ta ? v0 * t + 10 * t * t : v0 * ta + 10 * ta * ta + 6.4 * (t - ta));
       for (let t = 0.05; t <= 1.0; t += 0.05) {
-        const s = Math.min(d + 1.2, dist(t));
+        const s = Math.min(d + 1.2, 6.0 * t);
         if (I.dangerAt(p.x + dx * s, p.z + dz * s, t)) { bad = true; break; }
       }
       if (bad && !here) return out;
     }
-    this._steer(body, tx, tz, out, 0, !!(st.jump || st.safe));
+    this._steer(body, tx, tz, out, 0);
     if (st.jump && body.grounded) {
       // jump when the next stone is close enough
       if (d < 3.0 && d > 0.9) out.jump = true;
@@ -56,7 +53,7 @@ export class Autopilot {
     return out;
   }
 
-  _steer(body, tx, tz, out, stopAt, keepPace = false) {
+  _steer(body, tx, tz, out, stopAt) {
     const p = body.pos, I = this.I;
     let dx = tx - p.x, dz = tz - p.z;
     const d = Math.hypot(dx, dz);
@@ -80,7 +77,7 @@ export class Autopilot {
       }
     }
     const l = Math.hypot(dx, dz) || 1;
-    const slow = keepPace ? (body.grounded ? 1 : Math.min(1, d / 2.2)) : d < 1.2 ? Math.max(0.55, d / 1.2) : 1;
+    const slow = d < 1.2 ? Math.max(0.35, d / 1.2) : 1;
     out.x = dx / l * slow; out.z = dz / l * slow;
     return out;
   }

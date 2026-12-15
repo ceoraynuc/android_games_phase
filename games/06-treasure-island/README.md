@@ -16,9 +16,8 @@ A small open-world island adventure (Babylon.js + Capacitor, landscape Android):
 | 3 | Skull Rock | time your way past three spike traps, light the four braziers in the order painted on the cave mural, take the **Gold Key** from the altar |
 | 4 | Lookout Hill | dodge rolling coconuts up the hill, open the three-lock door with your keys, dig at the X and raise the treasure |
 
-- Doubloons everywhere (some off the path), chests, crabs, campfire checkpoints, three life rings.
-  The sea is real water: you wade (slower, splashing, sunk to the right depth), the surf holds you
-  back at waist depth, and if you jump or fall into deep water the tide sweeps you back to the last campfire.
+- Doubloons everywhere (some off the path), chests, crabs, campfire checkpoints, the tide sweeps you
+  back if you wade into deep water, three life rings.
 - The sun really moves: each expedition starts late morning and ends at sunset (the timer is the sun).
 - Rating: three **pearls** (finish · every doubloon · before golden hour).
 - Saves: expeditions unlocked, best time, pearls, doubloons, keys.
@@ -52,43 +51,30 @@ npm run build && npx cap sync android && cd android && ./gradlew assembleDebug
 ```
 Headless test: `node tools/capture-06-treasure-island.mjs games/06-treasure-island <out>` (from the repo root).
 
-## Movement (loop 2, Dec 15)
-Rayyan (Dec 14) on every game: "running in weird way, crossing different blocks without colliding,
-running on the sea, it is walking but it looks like it is running, when it is running it looks like
-their legs colliding". What was wrong here and what changed:
-- **Walk vs run:** one leg swing for every speed, scaled up, so a slow walk had the run pose. Now the
-  first 60% of the stick is a calm walk (up to 2 m/s), the rest a run; the gait switches at 2.7 m/s
-  and back at 2.25 m/s (hysteresis, no flicker) with a 0.15 s blend. Acceleration 20 m/s², braking
-  28 m/s² (weight and momentum), a turn-rate limit, lean into acceleration and into turns.
-- **Feet:** legs were rotated by a sine with no idea where the ground was (feet slid ~100% of the body
-  speed). Now each foot follows a stride path whose planted part moves back at exactly the ground
-  speed (stride × cadence = speed), legs are two-bone IK (thigh/shin 0.33 m, hips raised to match),
-  each foot is placed on the ground under it (slopes, steps), the pelvis vaults over the planted leg
-  in a walk and floats in the run's flight phase, the swing foot finishes its step when you stop, and
-  footstep sounds/splashes come from the actual foot contacts. Measured: planted-foot slide median
-  1–3% of body speed (was 90–105%).
-- **Legs never cross:** each foot stays in its own lane under its hip (gap between feet ≥ 0.18 m in
-  every clip, was negative while being swept); arms swing opposite to the legs and out from the body.
-- **Solid world:** the rope bridge and the beach hut colliders were mirrored against their meshes
-  (physics and Babylon used opposite yaw signs), so Kai walked on invisible planks over the sea next
-  to the real bridge. One rotation convention now. Added colliders for the lookout railing, bridge
-  hand ropes, wreck cabin/barrels/cannons/gunwale, cave torches, shrine pillars, the signpost,
-  driftwood (step-over height), campfires and the rising tiki posts; boulders got their real
-  footprint and a domed top. Movement is swept in sub-steps (≤ 0.12 m) with two collision passes,
-  plus a head-bump check. Penetration 0 m in every clip.
-- **Water:** ankle-deep surf slows you a little and splashes; wading speed drops with depth
-  (2.4 → 1.1 m/s), a runner is dragged down to a wade at once, ripples ring the legs, jumps are
-  weaker from water, the surf holds you back before the deep (you can still wade along the shore).
-- **Camera:** palm crowns between the camera and Kai fade to a see-through ghost and back.
-- Proof: [`media/movement-before-after.mp4`](media/movement-before-after.mp4) (frame-stepped
-  close-ups, before left / after right) and `media/movement-*.png`; `node scripts/movement.mjs <out>`
-  renders the clips and prints the metrics.
-
-## Known issues
-- Turning on the spot uses small in-place steps without rotating each planted foot, so a very fast
-  spin can show a little foot twist.
-- Rocks are cylinders with a domed top, so on the most irregular boulders a foot can sit a few cm
-  above or into the visible surface.
-
 ## Tested
 See [`PLAN.md`](PLAN.md) for the loop log and performance numbers.
+
+## Movement and physics fix (Dec 15)
+
+Movement + camera (Dec 15): Kai uses the shared gait solver (`src/world/gait.js`): walk vs run with hysteresis, stride × cadence = speed, wading = shorter high-knee steps, slope foot IK (pelvis drop, feet pitch), lean/bank; hips ±0.145 m with slimmer thighs (thighs touched before); stick tiers (walk up to 1.55 m/s); water slows by depth (to 32% at waist depth), deep water = tide sweep as designed; sub-stepped collisions. Camera: spring arm slides in front of palm trunks / rocks / posts, palm crowns between camera and Kai fade to a see-through ghost.
+
+Before/after close-ups: `media/movement/before-after.mp4` and the contact sheets next to it. Research behind it: [`docs/MOVEMENT_RESEARCH.md`](../../docs/MOVEMENT_RESEARCH.md).
+
+## Movement fix (Dec 15)
+
+Second pass after Rayyan's 14 Dec notes (running on the sea, no weight), all in `src/sim/physics.js`:
+- **Shoreline:** walking on the sea floor you cannot go deeper than waist depth (`PHYS.shore` = 0.6 m under
+  sea level); Kai stops there or slides along the depth line, sinking as the water deepens and slowing
+  (wade factor). He never walks on or into deep water. Jumps/falls are not blocked, so missing a stepping
+  stone still lands you in the deep and the tide sweeps you back (as designed).
+- **Weight:** acceleration 34 → 17 m/s² (0 → 6 m/s in ~0.37 s), separate braking 24 m/s², turning
+  rate-limited to 9 rad/s (less in the air) instead of snapping round.
+- **No running on the spot:** the animation speed is the distance the feet really covered, so blocked
+  at a wall or the shoreline Kai stands instead of cycling his legs.
+- Unchanged from the earlier pass: gait solver (walk/run cadence locked to speed, legs in own lanes,
+  slope IK), sub-stepped collisions against every prop collider.
+
+Tested: `npm run sim` clears all 4 expeditions; a Node check walking straight out to sea from 4 beaches
+stops at −0.60 m every time (never `inDeep`), a 20 fps run at a 0.2 m thin wall does not tunnel;
+`node tools/capture-06-treasure-island.mjs` → `ok:true`, expedition 1 won. Frames (844×390, movement lab
+`shore-run` scenario): `media/movement/dec15-*.jpg`.

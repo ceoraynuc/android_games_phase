@@ -33,7 +33,7 @@ export const EXPEDITIONS = [
     ],
     coins: coinsAlong([[2, -20.4], [1.2, -18.6], [-1.5, -17.4], [-7.5, -15.2], [-10.2, -12.8], [-19.4, -11.6], [-20, -17.2], [0.6, -16], [5, -13.4], [3, -10], [14, -12.4], [14, -7.6], [13.2, -1.2], [15, -2.8], [-6, -23.5]]),
     route: [
-      { to: [3.1, -22.2] }, { to: [2, -20.4] }, { to: [-1.5, -17.4] }, { to: [-7.5, -15.2] }, { to: [-10.2, -12.8] }, { to: [-12.8, -10.8] },
+      { to: [2, -20.4] }, { to: [-1.5, -17.4] }, { to: [-7.5, -15.2] }, { to: [-10.2, -12.8] }, { to: [-12.8, -10.8] },
       { to: [-6.4, -17.6] }, { act: 'grab', obj: 'c1' },
       { to: [0.6, -16] }, { to: [2, -15] }, { to: [5, -13.4] }, { to: [8, -11] }, { to: [3, -10] }, { to: [-2, -9] },
       { wait: (I) => I.flags.has('tikis') },
@@ -57,7 +57,7 @@ export const EXPEDITIONS = [
       { type: 'plate', id: 'pE', x: 65.0, z: 6.6, mode: 'weight' },
       { type: 'gangplank', id: 'gp', x: 62.3, z0: 6.9, z1: W.z - 2.3, opens: 'gangplank' },
       { type: 'key', id: 'silver', x: 66, z: W.z, onTop: true },
-      { type: 'chest', id: 'c2', x: W.x + 2.9, z: W.z + 0.3, rot: -1.57, coins: 8 },
+      { type: 'chest', id: 'c2', x: 69.6, z: W.z + 0.3, rot: -1.57, coins: 8 },
       { type: 'campfire', x: 22, z: -7.5 },
       { type: 'campfire', x: 45.2, z: -2.6 },
       { type: 'crab', a: [43.6, -6.3], b: [47.6, -6.3], speed: 1.3 },

@@ -2,7 +2,7 @@
 // jetty, stepping stones, rope bridge, the Salty Gull wreck, Skull Rock cave and the hill shrine.
 // Static pieces are merged per material at the end (few draw calls).
 import { MeshBuilder, Mesh, Vector3, TransformNode, VertexData, Color3, StandardMaterial, DynamicTexture } from '@babylonjs/core';
-import { LAYOUT, SPOTS, WRECK, SIGNPOST, DRIFTWOOD } from '../sim/layout.js';
+import { LAYOUT, SPOTS } from '../sim/layout.js';
 import { heightAt } from '../sim/terrain.js';
 import { rockMesh, crownMesh, trunkMesh, tuftMesh } from './kit.js';
 
@@ -48,7 +48,7 @@ export class Scenery {
     c.position.set(it.x + top.x, g - 0.2 + top.y, it.z + top.z);
     c.rotation.y = it.seed * 2.1;
     if (this.shadow) this.shadow.addShadowCaster(c);
-    this.crowns.push({ m: c, ph: it.seed * 3.1, base: c.rotation.y, tpl: Math.floor(it.seed * 10) % 3, fade: 0, ghost: null });
+    this.crowns.push({ m: c, ph: it.seed * 3.1, base: c.rotation.y, tpl: this.crownTpl[Math.floor(it.seed * 10) % 3], fade: 0, ghost: null });
     for (let k = 0; k < 3; k++) {
       const n = this.nutTpl.createInstance('nut');
       const a = k * 2.1 + it.seed;
@@ -179,14 +179,13 @@ export class Scenery {
     const stripe = MeshBuilder.CreatePlane('sailStripe', { width: 4.4, height: 0.5, sideOrientation: Mesh.DOUBLESIDE }, s);
     stripe.position.set(-0.4, it.deck + 5.2, 0.17); stripe.rotation.z = 0.25; add(this.put(stripe, M.coral));
     // cabin + cannons + barrels
-    const [cx, cw] = WRECK.cabin;
-    add(this.box('cabin', cw, 1.8, 3.6, M.wood, cx, it.deck + 0.9, 0));
-    add(this.box('cabinRoof', cw + 0.3, 0.2, 4.0, M.woodDark, cx, it.deck + 1.9, 0));
-    for (const [x, z] of WRECK.cannons) {
+    add(this.box('cabin', 3.0, 1.8, 3.6, M.wood, 4.3, it.deck + 0.9, 0));
+    add(this.box('cabinRoof', 3.3, 0.2, 4.0, M.woodDark, 4.3, it.deck + 1.9, 0));
+    for (const [x, z] of [[-3.5, 1.9], [-1.8, -1.9], [1.8, 1.9]]) {
       add(this.cyl('cannon', 0.34, 0.44, 1.6, M.iron, x, it.deck + 0.45, z, 10, Math.PI / 2 * (z > 0 ? 1 : -1) * 0.95));
       add(this.box('carriage', 0.8, 0.3, 0.9, M.woodDark, x, it.deck + 0.15, z * 0.82));
     }
-    for (const [x, z] of WRECK.barrels) add(this.cyl('barrel', 0.7, 0.62, 0.95, M.woodDark, x, it.deck + 0.48, z, 12));
+    for (const [x, z] of [[-5.6, -1.2], [-5.4, 0.6], [2.6, -1.4]]) add(this.cyl('barrel', 0.7, 0.62, 0.95, M.woodDark, x, it.deck + 0.48, z, 12));
     root.computeWorldMatrix(true);
   }
 
@@ -274,9 +273,10 @@ export class Scenery {
   // extra dressing: driftwood, shells, signposts, beach towel... small things that make it a place
   _dressing() {
     const M = this.M;
-    for (const [x, z, r] of DRIFTWOOD) { const d = this.cyl('driftwood', 0.22, 0.3, 2.4, M.woodDark, x, heightAt(x, z) + 0.12, z, 7, 0, Math.PI / 2); d.rotation.y = r; }
+    const drift = [[-8, -24, 0.4], [10, -21, 1.6], [24, -14, 2.2], [-26, -10, 0.9], [20, 14, 1.2]];
+    for (const [x, z, r] of drift) { const d = this.cyl('driftwood', 0.22, 0.3, 2.4, M.woodDark, x, heightAt(x, z) + 0.12, z, 7, 0, Math.PI / 2); d.rotation.y = r; }
     // signpost at the cove pointing to the lookout and the hill
-    const sx = SIGNPOST.x, sz = SIGNPOST.z, sg = heightAt(sx, sz);
+    const sx = 4.5, sz = -20, sg = heightAt(sx, sz);
     this.cyl('signPost', 0.16, 0.18, 2.6, M.woodDark, sx, sg + 1.3, sz, 7);
     const a1 = this.box('signArrow', 1.6, 0.34, 0.08, M.lagoon, sx + 0.7, sg + 2.2, sz, -0.6);
     const a2 = this.box('signArrow', 1.4, 0.32, 0.08, M.coral, sx + 0.2, sg + 1.7, sz + 0.5, 1.2);
@@ -308,48 +308,35 @@ export class Scenery {
     this.bins.clear();
   }
 
-  // palm crowns between the camera and Kai fade to a see-through ghost instead of blocking the view
-  _ghost(tpl) {
-    if (!this.ghosts) this.ghosts = [];
-    let g = this.ghosts.find((q) => q.tpl === tpl && !q.used);
-    if (!g && this.ghosts.filter((q) => q.tpl === tpl).length < 3) {
-      const src = this.crownTpl[tpl];
-      const m = src.clone('crownGhost', null, true, false);
-      const mat = this.M.frond.clone('frondGhost' + this.ghosts.length);
-      mat.backFaceCulling = false; mat.needDepthPrePass = true; mat.alpha = 1;
-      m.material = mat; m.isVisible = true; m.isPickable = false; m.setEnabled(false);
-      g = { tpl, m, mat, used: false }; this.ghosts.push(g);
-    }
-    return g || null;
-  }
-  fadeFoliage(dt, cam, tgt) {
-    if (!cam || !tgt) return;
-    const k = 1 - Math.exp(-dt * 7);
+  // palm crowns that sit between the camera and Kai (or swallow the camera) fade out to a see-through
+  // ghost and back, so fronds never fill the screen. The ghost is a plain clone with its own alpha
+  // material, made the first time a crown needs it.
+  fadeCrowns(cam, tgt, dt) {
+    const k = 1 - Math.exp(-8 * dt);
     for (const c of this.crowns) {
       const p = c.m.position;
-      let block = false;
-      if (Math.abs(p.x - cam.x) < 16 && Math.abs(p.z - cam.z) < 16) {
-        for (let i = 0; i <= 8 && !block; i++) {
-          const u = 0.2 + i * 0.1; // from near Kai to the camera itself
-          const x = tgt.x + (cam.x - tgt.x) * u, y = tgt.y + (cam.y - tgt.y) * u, z = tgt.z + (cam.z - tgt.z) * u;
-          const dx = x - p.x, dz = z - p.z, dy = y - p.y;
-          if (dy > -2.0 && dy < 0.8 && dx * dx + dz * dz < 3.5 * 3.5) block = true;
-        }
+      const dx = tgt.x - cam.x, dy = tgt.y - cam.y, dz = tgt.z - cam.z, L2 = dx * dx + dy * dy + dz * dz;
+      let t = L2 > 0 ? ((p.x - cam.x) * dx + (p.y - 0.6 - cam.y) * dy + (p.z - cam.z) * dz) / L2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const qx = cam.x + dx * t - p.x, qy = cam.y + dy * t - (p.y - 0.6), qz = cam.z + dz * t - p.z;
+      const near = qx * qx + qz * qz < 3.4 * 3.4 && Math.abs(qy) < 1.6;
+      c.fade += ((near ? 1 : 0) - c.fade) * k;
+      if (c.fade > 0.02 && !c.ghost) {
+        if (!this.ghostMat) { this.ghostMat = this.M.frond.clone('frondGhost'); this.ghostMat.alpha = 0.25; this.ghostMat.backFaceCulling = false; }
+        c.ghost = c.tpl.clone('crownGhost', null); c.ghost.isVisible = true; c.ghost.material = this.ghostMat.clone('frondGhostI'); c.ghost.isPickable = false;
+        c.ghost.position.copyFrom(p);
       }
-      c.fade += ((block ? 1 : 0) - c.fade) * k;
-      if (c.fade > 0.02) {
-        if (!c.ghost) { c.ghost = this._ghost(c.tpl); if (c.ghost) { c.ghost.used = true; c.ghost.m.setEnabled(true); } }
-        if (c.ghost) {
-          const g = c.ghost.m; g.position.copyFrom(p); g.rotation.copyFrom(c.m.rotation); g.scaling.copyFrom(c.m.scaling);
-          c.ghost.mat.alpha = 1 - 0.78 * c.fade; c.m.isVisible = false;
-        }
-      } else if (c.ghost) { c.ghost.used = false; c.ghost.m.setEnabled(false); c.ghost = null; c.m.isVisible = true; }
+      if (c.ghost) {
+        const show = c.fade > 0.02;
+        c.m.setEnabled(c.fade < 0.5);
+        c.ghost.setEnabled(show);
+        if (show) { c.ghost.material.alpha = 0.18 + 0.6 * (1 - c.fade); c.ghost.rotation.copyFrom(c.m.rotation); }
+      }
     }
   }
 
-  update(dt, t, cam, tgt) {
+  update(dt, t) {
     for (const c of this.crowns) { c.m.rotation.z = Math.sin(t * 0.9 + c.ph) * 0.035; c.m.rotation.x = Math.cos(t * 0.7 + c.ph) * 0.03; }
-    this.fadeFoliage(dt, cam, tgt);
     for (const a of this.animated) {
       if (a.kind === 'flag') { a.m.rotation.y = Math.sin(t * 2.2) * 0.25; a.m.scaling.x = 1 + Math.sin(t * 3.1) * 0.06; }
       if (a.kind === 'flame') { const f = 1 + Math.sin(t * 13 + a.ph) * 0.12 + Math.sin(t * 21) * 0.06; a.m.scaling.set(f, f * 1.1, f); }
