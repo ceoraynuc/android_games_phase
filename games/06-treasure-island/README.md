@@ -59,3 +59,22 @@ See [`PLAN.md`](PLAN.md) for the loop log and performance numbers.
 Movement + camera (Dec 15): Kai uses the shared gait solver (`src/world/gait.js`): walk vs run with hysteresis, stride × cadence = speed, wading = shorter high-knee steps, slope foot IK (pelvis drop, feet pitch), lean/bank; hips ±0.145 m with slimmer thighs (thighs touched before); stick tiers (walk up to 1.55 m/s); water slows by depth (to 32% at waist depth), deep water = tide sweep as designed; sub-stepped collisions. Camera: spring arm slides in front of palm trunks / rocks / posts, palm crowns between camera and Kai fade to a see-through ghost.
 
 Before/after close-ups: `media/movement/before-after.mp4` and the contact sheets next to it. Research behind it: [`docs/MOVEMENT_RESEARCH.md`](../../docs/MOVEMENT_RESEARCH.md).
+
+## Movement fix (Dec 15)
+
+Second pass after Rayyan's 14 Dec notes (running on the sea, no weight), all in `src/sim/physics.js`:
+- **Shoreline:** walking on the sea floor you cannot go deeper than waist depth (`PHYS.shore` = 0.6 m under
+  sea level); Kai stops there or slides along the depth line, sinking as the water deepens and slowing
+  (wade factor). He never walks on or into deep water. Jumps/falls are not blocked, so missing a stepping
+  stone still lands you in the deep and the tide sweeps you back (as designed).
+- **Weight:** acceleration 34 → 17 m/s² (0 → 6 m/s in ~0.37 s), separate braking 24 m/s², turning
+  rate-limited to 9 rad/s (less in the air) instead of snapping round.
+- **No running on the spot:** the animation speed is the distance the feet really covered, so blocked
+  at a wall or the shoreline Kai stands instead of cycling his legs.
+- Unchanged from the earlier pass: gait solver (walk/run cadence locked to speed, legs in own lanes,
+  slope IK), sub-stepped collisions against every prop collider.
+
+Tested: `npm run sim` clears all 4 expeditions; a Node check walking straight out to sea from 4 beaches
+stops at −0.60 m every time (never `inDeep`), a 20 fps run at a 0.2 m thin wall does not tunnel;
+`node tools/capture-06-treasure-island.mjs` → `ok:true`, expedition 1 won. Frames (844×390, movement lab
+`shore-run` scenario): `media/movement/dec15-*.jpg`.

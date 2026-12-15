@@ -52,5 +52,7 @@ export default {
     ...standard(0.4),
     { name: 'slope', place: 'slope', steps: [[70, { y: 0.4 }], [50, { y: 1 }]] },
     { name: 'shore-water', place: 'shore', steps: [[150, { y: 0.45 }], [20, {}]] },
+    // Dec 15: run straight out to sea; the shoreline stops Kai at waist depth (never on deep water)
+    { name: 'shore-run', place: 'shore', steps: [[240, { y: 1 }], [20, {}]] },
   ],
 };

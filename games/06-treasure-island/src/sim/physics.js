@@ -1,10 +1,12 @@
 // Kai's character physics on Gullwing Isle (pure, used by the game and the Node sim).
 // Feet position `pos`, walking on the heightfield and on the tops of colliders; colliders block
 // sideways. Water: shallow = wading (slower), deep = the tide sweeps you back.
-import { heightAt } from './terrain.js';
+import { heightAt, normalAt } from './terrain.js';
 
 export const PHYS = {
-  run: 6.4, wade: 3.4, carry: 4.7, accel: 34, airAccel: 14, gravity: 27, jumpV: 9.4, carryJumpV: 7.8,
+  run: 6.4, wade: 3.4, carry: 4.7, accel: 17, decel: 24, airAccel: 14, turnRate: 9,
+  shore: -0.6,   // deepest water you can WALK into: the sea floor beyond this blocks like a shoreline
+  gravity: 27, jumpV: 9.4, carryJumpV: 7.8,
   coyote: 0.11, buffer: 0.13, step: 0.55, radius: 0.36, height: 1.5, deep: -0.75,
   walk: 1.55,  // top walking speed: a small stick tilt walks (gait switches to a run above ~1.8 m/s)
 };
@@ -97,7 +99,9 @@ export class Body {
     const m = Math.min(1, Math.hypot(mx, mz));
     const sp = input.raw ? m * maxSp : stickSpeed(m, maxSp);
     const want = { x: m > 1e-4 ? mx / m * sp : 0, z: m > 1e-4 ? mz / m * sp : 0 };
-    const acc = (this.grounded ? P.accel : P.airAccel) * dt;
+    // weight: speeding up takes ~0.4 s to a full run, braking ~0.27 s (no instant velocity)
+    const braking = Math.hypot(want.x, want.z) < Math.hypot(v.x, v.z) - 0.05 || (want.x * v.x + want.z * v.z) < 0;
+    const acc = (this.grounded ? (braking ? P.decel : P.accel) : P.airAccel) * dt;
     const dvx = want.x - v.x, dvz = want.z - v.z, dl = Math.hypot(dvx, dvz);
     if (this.knock <= 0) {
       if (dl <= acc) { v.x = want.x; v.z = want.z; } else { v.x += dvx / dl * acc; v.z += dvz / dl * acc; }
@@ -105,7 +109,9 @@ export class Body {
     if (Math.hypot(mx, mz) > 0.15) {
       const target = Math.atan2(mx, mz);
       let d = target - this.facing; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-      this.facing += d * Math.min(1, dt * 12);
+      // turn-rate limit: eased, but never faster than turnRate rad/s (no snapping round on the spot)
+      const tr = d * Math.min(1, dt * 12), lim = P.turnRate * dt * (this.grounded ? 1 : 0.6);
+      this.facing += Math.max(-lim, Math.min(lim, tr));
     }
 
     // jump (coyote + buffer), variable height
@@ -122,7 +128,26 @@ export class Body {
     // knock-back or a long frame cannot tunnel through a thin wall, plank or palm trunk
     const travel = Math.hypot(v.x, v.z) * dt;
     const n = Math.min(8, Math.max(1, Math.ceil(travel / (P.radius * 0.4))));
-    for (let i = 0; i < n; i++) { p.x += v.x * dt / n; p.z += v.z * dt / n; this._collide(colliders); }
+    const sx0 = p.x, sz0 = p.z;
+    const onTerrain = this.grounded && Math.abs(this.groundY - heightAt(p.x, p.z)) < 0.12;
+    for (let i = 0; i < n; i++) {
+      const ox = p.x, oz = p.z;
+      p.x += v.x * dt / n; p.z += v.z * dt / n; this._collide(colliders);
+      // shoreline: walking on the sea floor, you cannot wade deeper than P.shore (you never walk out
+      // into deep water); slide along the depth contour instead. Jumps / falls are not blocked, so
+      // missing a stepping stone still lands you in the deep and the tide sweeps you back.
+      if (onTerrain && this.knock <= 0) {
+        const h = heightAt(p.x, p.z);
+        if (h < P.shore && h < heightAt(ox, oz)) {
+          p.x = ox; p.z = oz;
+          const nrm = normalAt(ox, oz), nl = Math.hypot(nrm.x, nrm.z) || 1, nx = nrm.x / nl, nz = nrm.z / nl;
+          const vn = v.x * nx + v.z * nz;   // normal x/z points downhill = out to sea
+          if (vn > 0) { v.x -= vn * nx; v.z -= vn * nz; }
+          this.atShore = 0.2;
+        }
+      }
+    }
+    this.atShore = Math.max(0, (this.atShore || 0) - dt);
 
     // vertical
     p.y += v.y * dt;
@@ -138,7 +163,8 @@ export class Body {
     }
     this.wading = this.grounded && p.y < -0.05 && surf === 'terrain';
     this.inDeep = p.y < P.deep && heightAt(p.x, p.z) < P.deep;
-    this.speed = Math.hypot(v.x, v.z);
+    // animation speed = what the feet really covered (blocked at the shore or a wall = no running on the spot)
+    this.speed = dt > 0 ? Math.min(Math.hypot(v.x, v.z), Math.hypot(p.x - sx0, p.z - sz0) / dt) : Math.hypot(v.x, v.z);
     // keep inside the world
     p.x = Math.max(-62, Math.min(76, p.x)); p.z = Math.max(-58, Math.min(58, p.z));
   }
