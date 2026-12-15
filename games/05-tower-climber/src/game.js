@@ -285,6 +285,7 @@ export class Game {
       if (k > 0.35) { this.shake = Math.max(this.shake, 0.12 + k * 0.2); this.haptic(k > 0.7 ? 'heavy' : 'medium'); } else this.haptic('light');
     }
     if (b.bumpEvent) { this.audio.play('bump'); this.shake = Math.max(this.shake, 0.25); this.haptic('medium'); }
+    if (b.wallBumpEvent && !b.bumpEvent) { this.audio.play('bump'); this.shake = Math.max(this.shake, 0.08); this.haptic('light'); }
     if (!wasClimb && b.climbing) this.audio.play('ladder');
     if (b.ladderExit) this.audio.play('jump');
     // footsteps / ladder taps on the stride
@@ -435,7 +436,7 @@ export class Game {
     sq.root.rotation.y += ((yaw - sq.root.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 14);
     sq.update(dt, {
       speed: Math.hypot(b.vel.x, b.vel.z), grounded: b.grounded || this.state === 'menu' || this.state === 'result', vy: b.vel.y,
-      climbing: !!b.climbing, climbVel: b.vel.y, sprint: this.controls.sprint && this.state === 'play', bump: b.bumpEvent, landed: b.landedEvent, landSpeed: b.landSpeed,
+      climbing: !!b.climbing, climbVel: b.vel.y, sprint: this.controls.sprint && this.state === 'play', bump: b.bumpEvent, wallBump: b.wallBumpEvent, landed: b.landedEvent, landSpeed: b.landSpeed,
       dist: b.dist, defeat: !!this._defeat && this.state === 'result',
     });
     if (this.state !== 'result') this._defeat = false;

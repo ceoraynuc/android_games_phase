@@ -1,6 +1,8 @@
 // Wren the squire: a blocky chibi squire built from rounded blocks (kettle helmet with a plume,
-// big head, tabard, gloves, boots and a cloth cape), animated in code. Locomotion is phase-locked to
-// the distance travelled (no foot sliding). Also: idle, sprint lean, jump, fall flail, land squash,
+// big head, tabard, gloves, boots and a cloth cape), animated in code. Locomotion: idle / walk / run /
+// sprint picked by ground speed with hysteresis and blended; the stride is phase-locked to the
+// distance travelled and the legs are placed by 2-bone IK with flat boots in stance (no foot sliding);
+// legs in separate lanes, arms against the legs, lean into starts and turns, back on stops. Also: idle, sprint lean, jump, fall flail, land squash,
 // ladder climb, stumble, celebrate (raises the cup) and defeat. Five unlockable tabards.
 import { MeshBuilder, StandardMaterial, Color3, TransformNode, Mesh, VertexData, Vector3, VertexBuffer } from '@babylonjs/core';
 import { roundedBox, lathe } from './geom.js';
@@ -44,12 +46,14 @@ export class Squire {
     P(roundedBox('buckle', scene, 0.1, 0.09, 0.04, 0.02, 1), this.hips, 0, 0.02, 0.16, this.mats.trim);
     // legs (pivot at hip)
     this.legs = [-1, 1].map((sx) => {
-      const pivot = N('hip' + sx, this.hips, sx * 0.12, -0.02, 0);
+      // each leg in its own lane (hips 0.26 apart, boots 0.19 wide): the legs can never cross or touch
+      const pivot = N('hip' + sx, this.hips, sx * 0.13, -0.02, 0);
       P(roundedBox('thigh', scene, 0.17, 0.3, 0.19, 0.06, 2), pivot, 0, -0.15, 0, this.mats.leather);
       const knee = N('knee' + sx, pivot, 0, -0.28, 0);
       P(roundedBox('shin', scene, 0.16, 0.16, 0.18, 0.06, 2), knee, 0, -0.06, 0, this.mats.boot);
-      P(roundedBox('boot', scene, 0.19, 0.12, 0.28, 0.05, 2), knee, 0, -0.16, 0.04, this.mats.boot);
-      return { pivot, knee };
+      const ankle = N('ankle' + sx, knee, 0, -0.14, 0);
+      P(roundedBox('boot', scene, 0.19, 0.12, 0.28, 0.05, 2), ankle, 0, -0.02, 0.04, this.mats.boot);
+      return { pivot, knee, ankle };
     });
     // torso
     this.chest = N('chest', this.hips, 0, 0.06, 0);
@@ -101,7 +105,7 @@ export class Squire {
 
     this._bake();
     if (shadow) for (const m of this.root.getChildMeshes(false)) if (m.material !== this.mats.cheek) shadow.addShadowCaster(m);
-    this.phase = 0; this.t = 0; this.squash = 0; this.anim = 'idle'; this.celebrate = 0; this.lastDist = 0;
+    this.phase = 0; this.t = 0; this.lastDist = 0; this.squash = 0; this.anim = 'idle'; this.celebrate = 0; this.lastDist = 0;
     this.holdingCup = null;
     this.setSkin(skinId);
   }
@@ -149,75 +153,146 @@ export class Squire {
     this.mats.trim.diffuseColor = col(sk.trim);
   }
 
-  // state: { speed, grounded, vy, climbing, climbVel, sprint, bump, landed, dist }
+  // 2-bone leg IK in the leg's plane: hip -> knee 0.28 m, knee -> ankle 0.14 m. (z, y) is the ankle
+  // target relative to the hip (z forward, y up). Returns hip and knee angles (+x rotation swings
+  // the leg backwards; the knee only bends backwards).
+  static legIK(z, y) {
+    const a = 0.28, b = 0.14;
+    let d = Math.hypot(z, y);
+    const dMax = a + b - 0.002;
+    if (d > dMax) { z *= dMax / d; y *= dMax / d; d = dMax; }
+    const alpha = Math.atan2(-z, -y);
+    const ck = Math.max(-1, Math.min(1, (d * d - a * a - b * b) / (2 * a * b)));
+    const knee = Math.acos(ck);
+    const gamma = Math.atan2(b * Math.sin(knee), a + b * Math.cos(knee));
+    return { hip: alpha - gamma, knee };
+  }
+
+  // state: { speed, grounded, vy, climbing, climbVel, sprint, bump, wallBump, landed, dist }
   update(dt, st) {
     this.t += dt;
+    dt = Math.max(1e-4, dt);
     const t = this.t;
     const L = this.legs, A = this.arms;
-    const spd = st.speed;
+    // ground speed from the distance actually covered (pressing into a wall = standing, not running)
+    const dd = Math.max(0, st.dist - this.lastDist);
+    this.lastDist = st.dist;
+    const rawSpd = st.grounded && !st.climbing ? Math.min(12, dd / dt) : st.speed;
+    this.gSpd = (this.gSpd ?? 0) + (rawSpd - (this.gSpd ?? 0)) * Math.min(1, dt * 18);
+    const spd = this.gSpd;
+    // gait with hysteresis: idle / walk (calm, long stance) / run / sprint (flight phase)
+    if (!this.gait) { this.gait = 'idle'; this.runW = 0; this.sprW = 0; this.moveW = 0; this.lastSpd = 0; this.accF = 0; this.roll = 0; this.lastYaw = this.root.rotation.y; this.groundT = 0; }
+    if (this.gait === 'idle' && spd > 0.35) this.gait = 'walk';
+    else if (this.gait === 'walk' && spd > 2.6) this.gait = 'run';
+    else if (this.gait === 'run' && spd < 2.0) this.gait = 'walk';
+    if (this.gait !== 'idle' && spd < 0.18) this.gait = 'idle';
+    const ez = (k) => Math.min(1, dt * k);
+    this.runW += ((this.gait === 'run' ? 1 : 0) - this.runW) * ez(7);
+    this.sprW += ((this.gait === 'run' && spd > 7.2 ? 1 : 0) - this.sprW) * ez(5);
     let anim = 'idle';
     if (this.celebrate > 0) anim = st.defeat ? 'defeat' : 'celebrate';
     else if (st.climbing) anim = 'climb';
     else if (!st.grounded) anim = st.vy > 0 ? 'jump' : 'fall';
-    else if (spd > 0.4) anim = 'run';
+    else if (this.gait !== 'idle' || this.moveW > 0.05) anim = 'run';
     this.anim = anim;
+    this.groundT = anim === 'run' || anim === 'idle' ? this.groundT + dt : 0;
+    this.moveW += ((anim === 'run' && this.gait !== 'idle' ? Math.min(1, spd / 0.9) : 0) - this.moveW) * ez(anim === 'run' || anim === 'idle' ? 12 : 30);
     if (st.landed) this.squash = Math.min(1, 0.35 + st.landSpeed * 0.03);
     if (st.bump) this.stumble = 0.5;
+    if (st.wallBump) this.stumble = Math.max(this.stumble || 0, 0.28);
     this.stumble = Math.max(0, (this.stumble || 0) - dt);
     this.squash = Math.max(0, this.squash - dt * 4.5);
+    // acceleration (lean into a start, back on a stop) and turn rate (roll into the turn)
+    const acc = (spd - this.lastSpd) / dt; this.lastSpd = spd;
+    this.accF += (Math.max(-40, Math.min(40, acc)) - this.accF) * ez(10);
+    let dy = this.root.rotation.y - this.lastYaw; this.lastYaw = this.root.rotation.y;
+    while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    this.roll += (Math.max(-0.2, Math.min(0.2, dy / dt * spd * 0.016)) * (anim === 'run' ? 1 : 0) - this.roll) * ez(8);
 
-    const pose = { nod: 0, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, armL: 0, armR: 0, armLz: 0, armRz: 0, elbL: 0, elbR: 0, lean: 0, bob: 0, head: 0, twist: 0 };
-    if (anim === 'run') {
-      // stride locked to distance: one cycle = 2 steps
-      const stride = st.sprint ? 1.7 : 1.25;
-      this.phase += (st.dist - this.lastDist) / stride * Math.PI * 2;
-      const ph = this.phase, amp = st.sprint ? 0.95 : 0.75;
-      pose.hipL = Math.sin(ph) * amp; pose.hipR = -Math.sin(ph) * amp;
-      pose.kneeL = Math.max(0, -Math.cos(ph)) * 1.1; pose.kneeR = Math.max(0, Math.cos(ph)) * 1.1;
-      pose.armL = -Math.sin(ph) * amp * 1.1; pose.armR = Math.sin(ph) * amp * 1.1;
-      pose.elbL = pose.elbR = -0.7;
-      pose.bob = Math.abs(Math.sin(ph)) * 0.06;
-      pose.lean = st.sprint ? 0.32 : 0.16;
-      pose.twist = Math.sin(ph) * 0.12;
-    } else if (anim === 'idle') {
-      const b = Math.sin(t * 2.2);
-      pose.bob = b * 0.012; pose.armLz = 0.12 + b * 0.03; pose.armRz = -0.12 - b * 0.03;
-      pose.head = Math.sin(t * 0.7) * 0.25 * (Math.sin(t * 0.23) > 0.6 ? 1 : 0.2);
-      pose.elbL = pose.elbR = -0.15;
+    const pose = { nod: 0, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, ankL: 0, ankR: 0, armL: 0, armR: 0, armLz: 0, armRz: 0, elbL: 0, elbR: 0, lean: 0, bob: 0, head: 0, twist: 0 };
+    let hipY = 0.5;
+    if (anim === 'run' || anim === 'idle') {
+      // Stride: the cycle advances with the distance covered and a planted boot moves back under the
+      // body at exactly the ground speed (no sliding). Walk: long stance, both feet down in turn, low
+      // lift. Run/sprint: short stance, a flight phase, knees high, deeper crouch.
+      const rw = this.runW, sw = this.sprW, mw = this.moveW;
+      const duty = 0.6 + (0.34 - 0.6) * rw + (0.27 - 0.34) * sw;
+      const crouch = (0.02 + 0.06 * rw + 0.02 * sw) * mw;
+      hipY = 0.5 - crouch;
+      const legV = hipY - 0.02 - 0.08;                        // hip pivot to ankle height when planted
+      const reach = Math.sqrt(Math.max(0.01, 0.418 * 0.418 - legV * legV));
+      const Ls = Math.min(2 * reach * 0.92, 0.3 + spd * 0.05);  // planted travel under the body
+      const cyc = Ls / duty;                                    // distance per cycle (two steps)
+      this.phase = ((this.phase || 0) + (cyc > 0.01 ? dd / cyc : 0)) % 1;
+      const lift = 0.06 + 0.1 * rw + 0.04 * sw;
+      const feet = [0, 0.5].map((off) => {
+        const u = (this.phase + off) % 1;
+        if (u < duty) { const q = u / duty; return { z: (0.5 - q) * Ls, y: 0, ank: 0, sw: 0 }; }
+        const q = (u - duty) / (1 - duty), e = q * q * (3 - 2 * q);
+        return { z: (-0.5 + e) * Ls, y: lift * Math.sin(Math.PI * q), ank: 0.5 * Math.sin(Math.PI * q) * (1 - q) - 0.25 * q * q, sw: Math.sin(Math.PI * q) };
+      });
+      // walking rides highest over the planted foot; running dips on contact and rises in the flight
+      const ph2 = Math.cos(4 * Math.PI * (this.phase - duty / 2));
+      const bob = mw * ((1 - rw) * 0.018 * (0.5 + 0.5 * ph2) + rw * (0.03 - 0.05 * (0.5 + 0.5 * ph2)));
+      hipY += bob;
+      const legs = feet.map((f) => {
+        const fz = f.z * mw + 0.02, fy = f.y * mw;
+        const ik = Squire.legIK(fz, -(hipY - 0.02) + 0.08 + fy);
+        return { hip: ik.hip, knee: ik.knee, ank: -(ik.hip + ik.knee) + f.ank * mw };
+      });
+      pose.hipL = legs[0].hip; pose.kneeL = legs[0].knee; pose.ankL = legs[0].ank;
+      pose.hipR = legs[1].hip; pose.kneeR = legs[1].knee; pose.ankR = legs[1].ank;
+      // arms swing against the legs (left arm back while the left boot is forward)
+      const aa = (0.9 + 1.6 * rw) * mw;
+      pose.armL = feet[0].z * aa; pose.armR = feet[1].z * aa;
+      pose.elbL = pose.elbR = -0.15 - (0.25 + 0.5 * rw) * mw;
+      pose.armLz = 0.06 + 0.08 * rw * mw; pose.armRz = -pose.armLz;
+      pose.twist = -(feet[0].z - feet[1].z) * (0.25 + 0.15 * rw) * mw;
+      pose.lean = mw * (0.05 + 0.12 * rw + 0.1 * sw) + Math.max(-0.22, Math.min(0.16, this.accF * 0.007)) * (0.4 + 0.6 * mw);
+      // idle breathing on top (fades out as the gait fades in)
+      const b = Math.sin(t * 2.2), iw = 1 - mw;
+      pose.bob = b * 0.012 * iw; pose.armLz += (0.06 + b * 0.03) * iw; pose.armRz -= (0.06 + b * 0.03) * iw;
+      pose.head = Math.sin(t * 0.7) * 0.25 * (Math.sin(t * 0.23) > 0.6 ? 1 : 0.2) * iw;
+      pose.elbL -= 0.15 * iw; pose.elbR -= 0.15 * iw;
     } else if (anim === 'jump') {
-      pose.hipL = -0.9; pose.kneeL = 1.4; pose.hipR = 0.4; pose.kneeR = 0.4;
+      pose.hipL = -0.9; pose.kneeL = 1.4; pose.hipR = 0.4; pose.kneeR = 0.4; pose.ankL = 0.3; pose.ankR = 0.4;
       pose.armL = -2.4; pose.armR = 0.6; pose.armLz = 0.2; pose.elbL = -0.3; pose.elbR = -0.6; pose.lean = 0.1;
     } else if (anim === 'fall') {
       const f = Math.sin(t * 18);
-      pose.hipL = 0.3 + f * 0.3; pose.hipR = -0.2 - f * 0.3; pose.kneeL = 0.6; pose.kneeR = 0.5;
+      // legs reach down for the landing as the ground comes up
+      pose.hipL = -0.25 + f * 0.12; pose.hipR = 0.15 - f * 0.12; pose.kneeL = 0.45; pose.kneeR = 0.35; pose.ankL = -0.1; pose.ankR = -0.1;
       pose.armL = -2.0 + f * 0.6; pose.armR = -2.0 - f * 0.6; pose.armLz = 0.9; pose.armRz = -0.9; pose.lean = -0.1;
     } else if (anim === 'climb') {
-      this.phase += Math.abs(st.climbVel) * dt / 0.7 * Math.PI * 2;
-      const ph = this.phase;
+      this.phase = (this.phase || 0) + Math.abs(st.climbVel) * dt / 0.7;
+      const ph = this.phase * Math.PI * 2;
       pose.armL = -2.5 + Math.sin(ph) * 0.5; pose.armR = -2.5 - Math.sin(ph) * 0.5;
       pose.hipL = -0.6 - Math.sin(ph) * 0.5; pose.hipR = -0.6 + Math.sin(ph) * 0.5; pose.kneeL = 1.0 + Math.sin(ph) * 0.5; pose.kneeR = 1.0 - Math.sin(ph) * 0.5;
+      pose.ankL = -0.4; pose.ankR = -0.4;
       pose.elbL = pose.elbR = -0.4; pose.lean = 0.12;
     } else if (anim === 'celebrate') {
       const c = Math.max(0, Math.sin(t * 7));
       pose.bob = c * 0.25; pose.armR = -2.9; pose.armRz = -0.2; pose.elbR = 0; pose.armL = this.holdingCup ? -2.9 : 0.2; pose.armLz = this.holdingCup ? 0.2 : 0.3;
-      pose.kneeL = pose.kneeR = (1 - c) * 0.5; pose.hipL = pose.hipR = -(1 - c) * 0.4; pose.head = 0;
+      pose.kneeL = pose.kneeR = (1 - c) * 0.5; pose.hipL = pose.hipR = -(1 - c) * 0.4; pose.ankL = pose.ankR = -(pose.hipL + pose.kneeL); pose.head = 0;
     } else if (anim === 'defeat') {
-      pose.lean = 0.22; pose.head = 0; pose.nod = 0.45; pose.armL = 0.3; pose.armR = 0.3; pose.armLz = 0.1; pose.armRz = -0.1; pose.kneeL = pose.kneeR = 0.4; pose.hipL = pose.hipR = -0.3; pose.bob = -0.1;
+      pose.lean = 0.22; pose.head = 0; pose.nod = 0.45; pose.armL = 0.3; pose.armR = 0.3; pose.armLz = 0.1; pose.armRz = -0.1; pose.kneeL = pose.kneeR = 0.4; pose.hipL = pose.hipR = -0.3; pose.ankL = pose.ankR = -0.1; pose.bob = -0.1;
     }
     if (this.stumble > 0) { const k = this.stumble / 0.5; pose.lean -= 0.5 * k; pose.armL = -1.5 * k + pose.armL * (1 - k); pose.armR = -1.2 * k + pose.armR * (1 - k); pose.armLz = 1.0 * k; pose.armRz = -1.0 * k; }
-    this.lastDist = st.dist;
 
-    // smooth towards the pose
-    const k = Math.min(1, dt * (anim === 'run' || anim === 'climb' ? 30 : 12));
-    const sm = (o, key, v) => { o[key] += (v - o[key]) * k; };
-    sm(L[0].pivot.rotation, 'x', pose.hipL); sm(L[1].pivot.rotation, 'x', pose.hipR);
-    sm(L[0].knee.rotation, 'x', pose.kneeL); sm(L[1].knee.rotation, 'x', pose.kneeR);
+    // legs on the ground are exact (IK, no lag = no sliding); other poses blend smoothly
+    const onFeet = anim === 'run' || anim === 'idle';
+    const kl = onFeet && this.groundT > 0.12 ? 1 : Math.min(1, dt * (onFeet ? 22 : anim === 'climb' ? 30 : 12));
+    const k = Math.min(1, dt * (anim === 'run' || anim === 'climb' ? 22 : 12));
+    const sm = (o, key, v, kk = k) => { o[key] += (v - o[key]) * kk; };
+    sm(L[0].pivot.rotation, 'x', pose.hipL, kl); sm(L[1].pivot.rotation, 'x', pose.hipR, kl);
+    sm(L[0].knee.rotation, 'x', pose.kneeL, kl); sm(L[1].knee.rotation, 'x', pose.kneeR, kl);
+    sm(L[0].ankle.rotation, 'x', pose.ankL, kl); sm(L[1].ankle.rotation, 'x', pose.ankR, kl);
     sm(A[0].pivot.rotation, 'x', pose.armL); sm(A[1].pivot.rotation, 'x', pose.armR);
     sm(A[0].pivot.rotation, 'z', -pose.armLz); sm(A[1].pivot.rotation, 'z', -pose.armRz);
     sm(A[0].elbow.rotation, 'x', pose.elbL); sm(A[1].elbow.rotation, 'x', pose.elbR);
     sm(this.chest.rotation, 'x', pose.lean); sm(this.chest.rotation, 'y', pose.twist);
     sm(this.head.rotation, 'y', pose.head); sm(this.head.rotation, 'x', pose.nod);
-    sm(this.hips.position, 'y', 0.5 + pose.bob - (pose.kneeL + pose.kneeR > 1.6 && anim !== 'jump' && anim !== 'climb' ? 0.08 : 0));
+    this.body.rotation.z = this.roll;
+    sm(this.hips.position, 'y', onFeet ? hipY + pose.bob : 0.5 + pose.bob - (pose.kneeL + pose.kneeR > 1.6 && anim !== 'jump' && anim !== 'climb' ? 0.08 : 0), kl);
     // squash and stretch
     const sq = this.squash, stretch = anim === 'jump' ? 0.06 : 0;
     this.body.scaling.set(1 + sq * 0.22, 1 - sq * 0.28 + stretch, 1 + sq * 0.22);

@@ -1,5 +1,6 @@
 // Pure course state: collision boxes, moving platforms, crumbling tiles, spinners and pushers.
 // No Babylon.js here, so the same code drives the game and the Node level simulation.
+import { propColliders } from './layout.js';
 
 export class Course {
   constructor(level) {
@@ -38,6 +39,14 @@ export class Course {
     for (const p of level.extras || []) {
       this.solids.push({ p, type: 'static', extra: true, hx: p.w / 2, hy: p.h / 2, hz: p.d / 2, x: p.x, y: p.y, z: p.z, dx: 0, dy: 0, dz: 0, active: true, state: 'idle', timer: 0, vy: 0, rx: 0, rz: 0, shakeX: 0, shakeZ: 0, squash: 0 });
     }
+    // every other solid thing you can see (skirt columns, waystones, shrines, pillars, crates...)
+    this.props = propColliders(level).map((c) => ({
+      p: { type: 'prop' }, type: 'prop', prop: true, tag: c.tag, shape: c.shape,
+      x: c.x, z: c.z, y: (c.y0 + c.y1) / 2, hy: (c.y1 - c.y0) / 2,
+      hx: c.shape === 'cyl' ? c.r : c.hx, hz: c.shape === 'cyl' ? c.r : c.hz, r: c.r,
+      dx: 0, dy: 0, dz: 0, active: true, state: 'idle', squash: 0,
+    }));
+    for (const pr of this.props) this.solids.push(pr);
     this.checkpoints = this.solids.filter((s) => s.checkpoint).map((s) => s.checkpoint);
     this.finish = this.solids[level.platforms.length - 1];
   }
@@ -101,7 +110,7 @@ export class Course {
     for (const s of this.solids) {
       if (!s.active) continue;
       const top = s.y + s.hy;
-      if (top <= y + 0.05 && top > best && Math.abs(x - s.x) < s.hx && Math.abs(z - s.z) < s.hz) best = top;
+      if (top <= y + 0.05 && top > best && (s.shape === 'cyl' ? Math.hypot(x - s.x, z - s.z) < s.r : Math.abs(x - s.x) < s.hx && Math.abs(z - s.z) < s.hz)) best = top;
     }
     return best;
   }

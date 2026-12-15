@@ -70,6 +70,8 @@ export class Game {
     this._pipeline();
     progress(0.85);
     this.body = new Body();
+    // ground height under one foot (terrain and walkable tops), for the hero's foot placement
+    this._groundFn = (x, z) => (this.island ? this.body.groundAt(x, z, this.body.pos.y + 0.3, this.island.colliders).g : heightAt(x, z));
     s.onBeforeRenderObservable.add(() => this._frame());
     // warm up shaders once
     await new Promise((r) => { s.executeWhenReady(() => r()); });
@@ -199,7 +201,10 @@ export class Game {
     else if (s === 'result') { this._resultFrame(rawDt); }
     else { this._idleFrame(rawDt); }
     this.env.update(rawDt, this.camera.position);
-    this.scenery.update(rawDt, this.t);
+    const hp = this.hero.root.position;
+    this._heroTgt = this._heroTgt || new Vector3();
+    this._heroTgt.set(hp.x, hp.y + 1.2, hp.z);
+    this.scenery.update(rawDt, this.t, this.camera.position, this._heroTgt);
     this.fx.update(dt);
     if (this.views && this.island) this.views.sync(dt, this.t, this.island);
     this._autoQuality(rawDt);
@@ -242,7 +247,7 @@ export class Game {
     let inp;
     if (this.autopilot) {
       const a = this.ap.input(b, dt);
-      inp = { x: a.x, z: a.z, jump: a.jump, jumpHeld: true };
+      inp = { x: a.x, z: a.z, jump: a.jump, jumpHeld: a.jumpHeld !== false };
       if (a.grab) this._grab();
     } else {
       const mv = c.getMove();
@@ -260,11 +265,6 @@ export class Game {
     I.update(dt, b);
     if (b.justJumped) { this.audio.play('jump'); this.fx.burst(b.surface === 'water' ? 'splash' : 'sand', b.pos.x, b.pos.y + 0.05, b.pos.z, 8); }
     if (!wasGrounded && b.grounded && b.landed > 0.05) { this.audio.play('land', b.landed); this.fx.burst(b.wading ? 'splash' : 'sand', b.pos.x, b.pos.y + 0.05, b.pos.z, 10); this.haptic('light'); if (b.landed > 0.5) this.shake = Math.max(this.shake, 0.15); }
-    // footsteps
-    if (b.grounded && b.speed > 0.8) {
-      this._stepPh += b.speed * dt / 0.62;
-      if (this._stepPh > 1) { this._stepPh -= 1; this.audio.play(b.wading ? 'step-water' : b.surface === 'wood' ? 'step-wood' : b.surface === 'stone' ? 'step-stone' : 'step-sand'); if (b.wading) this.fx.burst('splash', b.pos.x, b.pos.y + 0.05, b.pos.z, 3); }
-    }
     this._events();
     // grab prompt
     const it = I.interactable(b);
@@ -281,7 +281,16 @@ export class Game {
     this.env.setDay(dayT);
     this.audio.setDanger(clamp((dayT - 0.55) / 0.45, 0, 1));
     // hero + camera
-    this.hero.update(rawDt, { pos: b.pos, facing: b.facing, speed: b.speed, grounded: b.grounded, vy: b.vel.y, wading: b.wading, carrying: b.carrying, digging: b.digging, landed: b.landed }, b.grounded ? b.groundY : heightAt(b.pos.x, b.pos.z));
+    this.hero.update(rawDt, { pos: b.pos, facing: b.facing, speed: b.speed, grounded: b.grounded, vy: b.vel.y, depth: b.grounded ? b.depth : 0, turnRate: b.turnRate, landSpeed: !wasGrounded && b.grounded ? b.landSpeed : 0, carrying: b.carrying, digging: b.digging, landed: b.landed }, b.grounded ? b.groundY : heightAt(b.pos.x, b.pos.z), this._groundFn);
+    // footsteps: sound and splashes come from the feet the moment they are set down
+    for (const f of this.hero.steps) {
+      if (dt <= 0) break;
+      const wet = f.y < -0.02 && b.onTerrain;
+      this.audio.play(wet ? 'step-water' : b.surface === 'wood' ? 'step-wood' : b.surface === 'stone' ? 'step-stone' : 'step-sand');
+      if (wet) this.fx.burst('splash', f.x, 0.05, f.z, f.y < -0.25 ? 5 : 3);
+      else if (f.run && b.surface !== 'wood' && b.surface !== 'stone') this.fx.burst('sand', f.x, f.y + 0.05, f.z, 2);
+    }
+    this.hero.steps.length = 0;
     this._camera(rawDt, b, cf);
     // HUD
     this.ui.hud(this._hudData());
