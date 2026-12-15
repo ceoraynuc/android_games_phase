@@ -18,7 +18,7 @@ Run `npm audit` for details.
 
 [36mvite v5.4.21 [32mbuilding for production...[36m[39m
 transforming...
-[32m✓[39m 1935 modules transformed.
+[32m✓[39m 1936 modules transformed.
 rendering chunks...
 computing gzip size...
 [2mdist/[22m[32mindex.html                                        [39m[1m[2m    0.75 kB[22m[1m[22m[2m │ gzip:     0.44 kB[22m
@@ -33,16 +33,16 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[32mbaloo-2-latin-500-normal-BSdEhq8m.woff     [39m[1m[2m   23.50 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mbaloo-2-latin-600-normal-B4tNaogw.woff     [39m[1m[2m   23.54 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[35mindex-Db2pvaP4.css                         [39m[1m[2m   28.54 kB[22m[1m[22m[2m │ gzip:     6.65 kB[22m
-[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-DzxLJv4K.js               [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.25 kB[22m
-[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-CcCEB8SF.js               [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.38 kB[22m
-[2mdist/[22m[2massets/[22m[36menvTextureLoader-il1YsNk3.js               [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.36 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-DJhDeF3D.js                            [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-BA_md0pl.js                            [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
+[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-DS2iutAf.js               [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-CvZ80glv.js               [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.39 kB[22m
+[2mdist/[22m[2massets/[22m[36menvTextureLoader-DE4Wc_Yj.js               [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.37 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-BjaYoYyM.js                            [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-Bogwqwyd.js                            [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
 [2mdist/[22m[2massets/[22m[36mmesh.vertexData.functions-BYooUupK.js      [39m[1m[2m    0.92 kB[22m[1m[22m[2m │ gzip:     0.49 kB[22m
-[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-C527DiPy.js             [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mddsTextureLoader-BvvgpB9q.js               [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
-[2mdist/[22m[2massets/[22m[36mktxTextureLoader-ZGnAr_Xx.js               [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
-[2mdist/[22m[2massets/[22m[36miesTextureLoader-C70YBGQl.js               [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mexrTextureLoader-CcHW0z3n.js               [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-Ckph_E1m.js                          [39m[1m[2m5,203.51 kB[22m[1m[22m[2m │ gzip: 1,167.38 kB[22m
-[32m✓ built in 7.37s[39m
+[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-DRiqGnrf.js             [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
+[2mdist/[22m[2massets/[22m[36mddsTextureLoader-DHwlgX0h.js               [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
+[2mdist/[22m[2massets/[22m[36mktxTextureLoader-CirymfV-.js               [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
+[2mdist/[22m[2massets/[22m[36miesTextureLoader-GhpAOzwS.js               [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mexrTextureLoader-Dw2nJjlD.js               [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-FzB1zjx5.js                          [39m[1m[2m5,204.58 kB[22m[1m[22m[2m │ gzip: 1,167.78 kB[22m
+[32m✓ built in 7.23s[39m

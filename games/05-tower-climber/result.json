@@ -1,12 +1,12 @@
 {
-  "ok": false,
-  "touchOk": false,
+  "ok": true,
+  "touchOk": true,
   "pauseOk": true,
   "won": true,
   "runRes": {
     "win": true,
     "floor": 1,
-    "time": 13.308633333333109,
+    "time": 13.423833333333063,
     "par": 22,
     "falls": 0,
     "coins": 18,
