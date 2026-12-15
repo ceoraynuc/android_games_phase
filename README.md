@@ -13,7 +13,7 @@ Full specs for every game: [GAMES_SPEC.md](GAMES_SPEC.md)
 | 3 | Floor Is Disappearing | ✅ built Dec 7: 12 episodes, 3 sets, 8 costumes | Dec 7, 2026 | [`games/03-floor-is-disappearing/`](games/03-floor-is-disappearing/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/03-floor-is-disappearing) |
 | 4 | Mini Golf World | ✅ built Dec 8: 18 holes in 2 courses | Dec 8, 2026 | [`games/04-mini-golf-world/`](games/04-mini-golf-world/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/04-mini-golf-world) |
 | 5 | Tower Climber | ✅ built Dec 9 (a day early): 10 floors, 5 tabards | Dec 9, 2026 | [`games/05-tower-climber/`](games/05-tower-climber/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/05-tower-climber) |
-| 6 | Treasure Island | 🚧 loop 1 Dec 14: playable, 4 expeditions, headless test ok, CI green (still to do: gameplay video, diversity sheet row, polish) | Dec 14, 2026 | [`games/06-treasure-island/`](games/06-treasure-island/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/06-treasure-island) |
+| 6 | Treasure Island | ✅ done Dec 15: open-world island, 4 expeditions, realistic walk/run, camera avoids palms | Dec 14, 2026 | [`games/06-treasure-island/`](games/06-treasure-island/) | [Download APK](https://github.com/ceoraynuc/android_games_phase/releases/tag/06-treasure-island) |
 | 7 | Crazy Parking 3D | ⏳ Planned (Dec 12) | — | `games/07-crazy-parking-3d/` | — |
 | 8 | Zombie Survival Arena | ⏳ Planned (Dec 13) | — | `games/08-zombie-survival-arena/` | — |
 | 9 | Object Hunter | ⏳ Planned (Dec 14) | — | `games/09-object-hunter/` | — |
@@ -24,6 +24,30 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 ## Build log
 
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
+
+### Dec 15, 2026 — Movement and physics pass (all games) + Game 6: Treasure Island ✅
+
+Rayyan (Dec 14): movement looked unrealistic in every game (walk looked like a run, legs hitting, walking
+through blocks, running on the sea). Research on how Rockstar (GTA IV/V, RDR 1/2), NaturalMotion
+Euphoria, Ubisoft motion matching and others do it is in [`docs/MOVEMENT_RESEARCH.md`](docs/MOVEMENT_RESEARCH.md).
+What changed:
+- **Shared gait solver** (`tools/shared/gait.js`, technology only; each game maps it onto its own rig):
+  separate walk and run with hysteresis, stride × cadence = ground speed (no foot sliding), arms opposite
+  to legs, legs in their own lanes, lean with speed/acceleration, bank into turns, slope foot IK, wading gait.
+  Used by Games 3, 5 and 6. Game 1 (skeletal clips) now plays one gait at a time with hysteresis and
+  stride-locked playback.
+- **Stick tiers** (Games 1, 3, 5, 6): a light touch is a calm walk; pushing further jogs, then runs.
+- **Collisions:** Game 1 props (waystones, crates, shrines) got colliders (the runner passed through
+  them); swept sub-steps in Games 1, 5 and 6; Games 2 and 4 audited (fixed small steps, no change needed).
+- **Water (Game 6):** slower the deeper Kai wades (down to 32 % at waist depth); deep water sweeps him back.
+- **Camera (Game 6):** spring arm slides in front of palm trunks and rocks; palm crowns between the camera
+  and Kai fade out. Before/after: `games/06-treasure-island/media/movement/camera-palm-before-after.jpg`.
+- **Test tool:** `tools/movement-lab.mjs` records frame-stepped side-on close-ups (walk, run, turn, stop,
+  jump, wall bump, slope, shore); before/after clips are in each game's `media/movement/`.
+- Tests: Game 1 sim 30/30, Game 5 sim 10/10, Game 6 sim 4/4, Game 6 headless test ok:true; CI on push.
+
+Game 6 is now ✅: diversity contact sheet row 6 + review answers (`docs/diversity/`), 64 s gameplay video,
+APK release `06-treasure-island`.
 
 ### Dec 9, 2026 — Game 5: Tower Climber ✅ (built a day early)
 

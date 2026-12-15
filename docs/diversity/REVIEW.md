@@ -2,6 +2,22 @@
 
 Contact sheet: [`contact-sheet.jpg`](contact-sheet.jpg) (built by `python3 docs/diversity/make_sheet.py`).
 
+## Dec 15, 2026 — after Game 6 (Treasure Island)
+
+Rows: 1 Lava Escape 3D v4, 2 Ball Run 3D v2, 3 Floor Is Disappearing, 4 Mini Golf World, 5 Tower Climber, **6 Treasure Island**.
+
+| Question | Answer |
+|---|---|
+| Can I tell which game this is without the title? | **Game 6: yes.** The only open world, the only sea and beach: turquoise lagoon, white sand, leaning palms, a moving sun; driftwood signposts and a woven palm-mat UI. |
+| Different world? | Yes: a tropical island seen from a free third-person camera. Game 1 is dark volcanic ruins, 2 a neon night city, 3 a toy TV studio, 4 a storybook forest clearing, 5 the outside of a castle tower above the clouds. |
+| Different characters/objects? | Yes: Kai, a young islander with a bandana and satchel, and Pip the parrot (built in code); palms, tiki posts, chests, a beach hut, a lookout stack, a rope bridge, a shipwreck, Skull Rock cave. |
+| Different UI and menus? | Yes: a signpost menu with arrow planks, a hand-drawn island chart, a satchel and palm-mat panels, a compass + luggage-tag quest HUD, a sun-arc timer, life rings, a rope-ring joystick, a coral float Jump, a turquoise Grab plank, a driftwood result board with pearls in a clam. Pirata One + Fredoka (no other game uses them). |
+| Different atmosphere? | Yes: warm, sunny and calm until sunset (ukulele + steel drum, surf and gulls). |
+| Separate store products? | Yes, all six. |
+
+**Closest pairs checked:** Game 5 (bright daylight, blue sky): Game 6 is sand, sea and wood with a free camera, not grey stone, cloth banners and a side-on tower. Game 4 (green, friendly, serif-ish headings): Game 6 has no paper or ink; its panels are wood planks and woven palm.
+**Verdict:** Game 6 passes. Honest weak spots: in close shots the sand fills much of the frame; the HUD quest tag and the compass are the same cream tone as Game 4's paper (different shapes and fonts, but the colour is near).
+
 ## Dec 9, 2026 — after Game 5 (Tower Climber)
 
 Rows: 1 Lava Escape 3D v4, 2 Ball Run 3D v2, 3 Floor Is Disappearing, 4 Mini Golf World, **5 Tower Climber**.
