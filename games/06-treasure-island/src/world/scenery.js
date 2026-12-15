@@ -48,7 +48,7 @@ export class Scenery {
     c.position.set(it.x + top.x, g - 0.2 + top.y, it.z + top.z);
     c.rotation.y = it.seed * 2.1;
     if (this.shadow) this.shadow.addShadowCaster(c);
-    this.crowns.push({ m: c, ph: it.seed * 3.1, base: c.rotation.y });
+    this.crowns.push({ m: c, ph: it.seed * 3.1, base: c.rotation.y, tpl: this.crownTpl[Math.floor(it.seed * 10) % 3], fade: 0, ghost: null });
     for (let k = 0; k < 3; k++) {
       const n = this.nutTpl.createInstance('nut');
       const a = k * 2.1 + it.seed;
@@ -306,6 +306,33 @@ export class Scenery {
       }
     }
     this.bins.clear();
+  }
+
+  // palm crowns that sit between the camera and Kai (or swallow the camera) fade out to a see-through
+  // ghost and back, so fronds never fill the screen. The ghost is a plain clone with its own alpha
+  // material, made the first time a crown needs it.
+  fadeCrowns(cam, tgt, dt) {
+    const k = 1 - Math.exp(-8 * dt);
+    for (const c of this.crowns) {
+      const p = c.m.position;
+      const dx = tgt.x - cam.x, dy = tgt.y - cam.y, dz = tgt.z - cam.z, L2 = dx * dx + dy * dy + dz * dz;
+      let t = L2 > 0 ? ((p.x - cam.x) * dx + (p.y - 0.6 - cam.y) * dy + (p.z - cam.z) * dz) / L2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const qx = cam.x + dx * t - p.x, qy = cam.y + dy * t - (p.y - 0.6), qz = cam.z + dz * t - p.z;
+      const near = qx * qx + qz * qz < 3.4 * 3.4 && Math.abs(qy) < 1.6;
+      c.fade += ((near ? 1 : 0) - c.fade) * k;
+      if (c.fade > 0.02 && !c.ghost) {
+        if (!this.ghostMat) { this.ghostMat = this.M.frond.clone('frondGhost'); this.ghostMat.alpha = 0.25; this.ghostMat.backFaceCulling = false; }
+        c.ghost = c.tpl.clone('crownGhost', null); c.ghost.isVisible = true; c.ghost.material = this.ghostMat.clone('frondGhostI'); c.ghost.isPickable = false;
+        c.ghost.position.copyFrom(p);
+      }
+      if (c.ghost) {
+        const show = c.fade > 0.02;
+        c.m.setEnabled(c.fade < 0.5);
+        c.ghost.setEnabled(show);
+        if (show) { c.ghost.material.alpha = 0.18 + 0.6 * (1 - c.fade); c.ghost.rotation.copyFrom(c.m.rotation); }
+      }
+    }
   }
 
   update(dt, t) {

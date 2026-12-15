@@ -38,6 +38,11 @@ export class Course {
     for (const p of level.extras || []) {
       this.solids.push({ p, type: 'static', extra: true, hx: p.w / 2, hy: p.h / 2, hz: p.d / 2, x: p.x, y: p.y, z: p.z, dx: 0, dy: 0, dz: 0, active: true, state: 'idle', timer: 0, vy: 0, rx: 0, rz: 0, shakeX: 0, shakeZ: 0, squash: 0 });
     }
+    // solid props: every stone, statue and crate the world draws on a platform also blocks the player
+    // (they were drawn without colliders, so the runner could pass straight through them)
+    for (const b of propBoxes(level)) {
+      this.solids.push({ p: { type: 'prop', x: b.x, y: b.y, z: b.z, w: b.hx * 2, h: b.hy * 2, d: b.hz * 2 }, type: 'prop', prop: true, extra: true, hx: b.hx, hy: b.hy, hz: b.hz, x: b.x, y: b.y, z: b.z, dx: 0, dy: 0, dz: 0, active: true, state: 'idle', timer: 0, vy: 0, rx: 0, rz: 0, shakeX: 0, shakeZ: 0, squash: 0 });
+    }
     this.checkpoints = this.solids.filter((s) => s.checkpoint).map((s) => s.checkpoint);
     this.finish = this.solids[level.platforms.length - 1];
   }
@@ -105,4 +110,31 @@ export class Course {
     }
     return best;
   }
+}
+
+// Collision boxes for the props world.js builds on static platforms (same positions and sizes):
+// waystones on checkpoints, the level-1 camp crates, and each chapter's finish shrine.
+export function propBoxes(level) {
+  const out = [];
+  const box = (x, y0, y1, z, hx, hz) => out.push({ x, y: (y0 + y1) / 2, z, hx, hy: (y1 - y0) / 2, hz });
+  const P = level.platforms, ch = Math.max(1, Math.min(3, level.chapter || 1));
+  P.forEach((p, i) => {
+    const k = p.elevator ? 'elevator' : p.slider ? 'slider' : p.type; // same as world.js KIND()
+    const top = p.y + p.h / 2;
+    if (k === 'checkpoint') box(p.x + p.w / 2 - 0.9, top, top + 1.75, p.z + p.d / 2 - 0.9, 0.3, 0.3);
+    if (k === 'start' && level.num === 1) {
+      box(p.x - 2.6, top, top + 0.5, p.z - 2.4, 0.35, 0.25);
+      box(p.x - 2.05, top, top + 0.36, p.z - 3.05, 0.25, 0.23);
+    }
+    if (k === 'finish' && level.num !== 30) {
+      const x = p.x, z = p.z + 1.6;
+      if (ch === 1) box(x, top, top + 2.4, z, 0.8, 0.72);                       // beacon cairn
+      else if (ch === 2) { for (const sx of [-1, 1]) box(x + sx * 3.2, top, top + 6.5, z + 1, 0.68, 0.68); } // gate pillars
+      else {
+        for (let s = 0; s < 3; s++) box(x, top, top + 0.29 * (s + 1), z + 1 + s * 0.5, (5.2 - s * 1.2) / 2, (3.2 - s * 0.6) / 2); // altar steps
+        for (const sx of [-1, 1]) box(x + sx * 3.3, top, top + 3.3, z + 1.6, 0.65, 0.55); // guardians
+      }
+    }
+  });
+  return out;
 }

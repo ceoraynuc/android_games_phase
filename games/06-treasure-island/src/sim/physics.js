@@ -6,7 +6,19 @@ import { heightAt } from './terrain.js';
 export const PHYS = {
   run: 6.4, wade: 3.4, carry: 4.7, accel: 34, airAccel: 14, gravity: 27, jumpV: 9.4, carryJumpV: 7.8,
   coyote: 0.11, buffer: 0.13, step: 0.55, radius: 0.36, height: 1.5, deep: -0.75,
+  walk: 1.55,  // top walking speed: a small stick tilt walks (gait switches to a run above ~1.8 m/s)
 };
+
+// stick tilt -> share of top speed. GTA/RDR-style tiers: the first half of the stick is a calm walk,
+// the rest ramps from a jog to the full run, so a light touch never produces a running animation.
+export function stickSpeed(m, top) {
+  if (m <= 0.08) return 0;
+  const walkTop = Math.min(PHYS.walk, top);
+  if (m < 0.55) return walkTop * (m - 0.08) / 0.47;
+  return walkTop + (top - walkTop) * Math.min(1, (m - 0.55) / 0.4);
+}
+// water depth over the feet (sea level y = 0) -> speed factor: knee deep is slower, waist deep crawls
+export function wadeFactor(depth) { return depth <= 0.05 ? 1 : Math.max(0.32, 1 - (depth - 0.05) * 1.0); }
 
 // collider shapes
 //  box:  { kind:'box', x, z, hw, hd, rot, y0, y1, mat }  (rot = yaw radians)
@@ -78,10 +90,13 @@ export class Body {
     this.coyote = this.grounded ? P.coyote : Math.max(0, this.coyote - dt);
     this.knock = Math.max(0, this.knock - dt);
 
-    const maxSp = this.carrying ? P.carry : this.wading ? P.wade : P.run;
+    const depth = Math.max(0, -p.y);
+    const maxSp = (this.carrying ? P.carry : this.wading ? P.wade : P.run) * (this.grounded ? wadeFactor(depth) : 1);
     let mx = input.x || 0, mz = input.z || 0;
     if (this.knock > 0) { mx = 0; mz = 0; }
-    const want = { x: mx * maxSp, z: mz * maxSp };
+    const m = Math.min(1, Math.hypot(mx, mz));
+    const sp = input.raw ? m * maxSp : stickSpeed(m, maxSp);
+    const want = { x: m > 1e-4 ? mx / m * sp : 0, z: m > 1e-4 ? mz / m * sp : 0 };
     const acc = (this.grounded ? P.accel : P.airAccel) * dt;
     const dvx = want.x - v.x, dvz = want.z - v.z, dl = Math.hypot(dvx, dvz);
     if (this.knock <= 0) {
@@ -103,9 +118,11 @@ export class Body {
     v.y -= P.gravity * dt;
     if (this.wading && v.y < 0) v.y *= 0.98;
 
-    // horizontal move + collide
-    p.x += v.x * dt; p.z += v.z * dt;
-    this._collide(colliders);
+    // horizontal move + collide, sub-stepped (never more than 40% of the radius per step) so a fast
+    // knock-back or a long frame cannot tunnel through a thin wall, plank or palm trunk
+    const travel = Math.hypot(v.x, v.z) * dt;
+    const n = Math.min(8, Math.max(1, Math.ceil(travel / (P.radius * 0.4))));
+    for (let i = 0; i < n; i++) { p.x += v.x * dt / n; p.z += v.z * dt / n; this._collide(colliders); }
 
     // vertical
     p.y += v.y * dt;

@@ -209,3 +209,9 @@ scripts/media.mjs renders the store-style screenshots and the gameplay video (fr
 scripts/anim-clip.mjs close-up hero movement clip (idle, walk, run, turns, stop, jumps) + foot-slide check
 PLAN.md           remake plan and loop log
 ```
+
+## Movement and physics fix (Dec 15)
+
+Movement (Dec 15): one gait at a time with hysteresis (Walk → Jog from 2.2 m/s, back below 1.8; Sprint from 5.2, back below 4.6) instead of 50/50 walk+jog blends that scissored the legs; playback rate locked to ground speed (0.4–2.0×, was clamped 0.75–1.4 so the feet slid); stick tiers (light touch = calm walk); colliders for every prop drawn on a platform (waystones, level-1 crates, chapter shrines) — the runner used to pass through them; swept sub-steps (≤0.2 m) so fast falls/bounces cannot tunnel through slabs.
+
+Before/after close-ups: `media/movement/before-after.mp4` and the contact sheets next to it. Research behind it: [`docs/MOVEMENT_RESEARCH.md`](../../docs/MOVEMENT_RESEARCH.md).

@@ -272,20 +272,29 @@ export class HeroRig {
     this.root.position.set(st.x, st.y, st.z);
     this.root.rotation.y = st.facing;
 
-    // ---- locomotion weights by speed (Idle 0, Walk 1.3, Jog 3.7, Sprint 6+)
+    // ---- locomotion: ONE gait at a time, chosen by speed with hysteresis (no 50/50 walk+jog blends,
+    // which made the legs scissor and a walk look like a run). Idle < 0.25 m/s; Walk; Jog from
+    // 2.2 m/s (back to Walk below 1.8); Sprint from 5.2 m/s (back to Jog below 4.6). The chosen clip
+    // fades in over ~0.15 s; idle<->walk still blends by speed (a slow walk starts from the stance).
+    const was = this.gaitState || 'Walk';
+    let gs = was;
+    if (gs === 'Walk' && hs > 2.2) gs = 'Jog';
+    if (gs === 'Jog' && hs > 5.2) gs = 'Sprint';
+    if (gs === 'Sprint' && hs < 4.6) gs = 'Jog';
+    if (gs === 'Jog' && hs < 1.8) gs = 'Walk';
+    if (gs === 'Sprint' && hs < 1.8) gs = 'Walk';
+    this.gaitState = gs;
     const W = { Idle: 0, Walk: 0, Jog: 0, Sprint: 0 };
-    if (hs < 0.25) W.Idle = 1;
-    else if (hs < 1.3) { const k = (hs - 0.25) / 1.05; W.Idle = 1 - k; W.Walk = k; }
-    else if (hs < 3.7) { const k = (hs - 1.3) / 2.4; W.Walk = 1 - k; W.Jog = k; }
-    else if (hs < 6.0) { const k = (hs - 3.7) / 2.3; W.Jog = 1 - k; W.Sprint = k; }
-    else W.Sprint = 1;
-    for (const k of Object.keys(W)) this.loco[k] = ease(this.loco[k], W[k], dt, 0.09);
-    // one gait phase, advanced by the real speed over the blended stride (cycles per second)
+    const move = hs < 0.25 ? 0 : clamp((hs - 0.25) / 0.6, 0, 1);
+    W.Idle = 1 - move; W[gs] = move;
+    for (const k of Object.keys(W)) this.loco[k] = ease(this.loco[k], W[k], dt, k === 'Idle' ? 0.09 : 0.075);
+    // one gait phase, advanced by the real speed over each clip's natural stride (stride-locked:
+    // playback rate = speed / clip speed, so the planted foot moves exactly with the ground)
     let cps = 0, wsum = 0;
     for (const k of ['Walk', 'Jog', 'Sprint']) {
       const g = this.groups[k]; const w = this.loco[k]; if (!g || w < 1e-3) continue;
       const dur = (g.to - g.from) / 60;
-      const rate = clamp(hs / GAIT[k].v, 0.75, 1.4);
+      const rate = clamp(hs / GAIT[k].v, 0.4, 2.0);
       cps += w * rate / dur; wsum += w;
     }
     if (wsum > 1e-3) this.phase = (this.phase + dt * cps / wsum) % 1;

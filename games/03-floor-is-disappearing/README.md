@@ -97,3 +97,9 @@ smaller pit and crowd. A phone that stays under 30 FPS for 5 s on Medium is move
   *Test games* workflow): every screen, real touch (pad, JUMP, swipe), the autopilot driving the
   on-screen controls wins episode 1, pause → settings → Low → resume, the fail screen, the save.
 - `node scripts/media.mjs <out> [stills|video]`: store stills at 844×390 @2x and the gameplay video.
+
+## Movement and physics fix (Dec 15)
+
+Movement (Dec 15): feet now follow the shared gait solver (`src/gait.js`): phase and step length from real ground speed (the old waddle advanced with time, so feet slid), planted foot moves in a straight line, swing foot lifts, feet in their own lanes (±0.17 m); calm walk below ~1.6 m/s, run above with hysteresis; stick tiers; arms opposite to feet; stagger wobble + lean back when bumped.
+
+Before/after close-ups: `media/movement/before-after.mp4` and the contact sheets next to it. Research behind it: [`docs/MOVEMENT_RESEARCH.md`](../../docs/MOVEMENT_RESEARCH.md).

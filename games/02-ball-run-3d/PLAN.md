@@ -86,3 +86,5 @@ stars + Home/Replay/NEXT result card). The Dec 7 redesign run died before doing 
 - Menu: the chrome ball reads dark and the attract-mode trail looks like a ribbon.
 - Sound identity from the art direction (rain ambience, synth bass, electric whooshes).
 - Low clouds in the sky are subtle; a few drones/traffic lanes between towers would add life.
+
+- **Movement audit (Dec 15):** no legs to animate (ball). Checked against `docs/MOVEMENT_RESEARCH.md`: fixed physics step (1/120 s, ≤0.2 m per step at boost speed, no tunnelling), ball spin follows its velocity, scenery is placed off the playable surface (nothing solid to pass through). No change needed.

@@ -53,3 +53,9 @@ Headless test: `node tools/capture-06-treasure-island.mjs games/06-treasure-isla
 
 ## Tested
 See [`PLAN.md`](PLAN.md) for the loop log and performance numbers.
+
+## Movement and physics fix (Dec 15)
+
+Movement + camera (Dec 15): Kai uses the shared gait solver (`src/world/gait.js`): walk vs run with hysteresis, stride × cadence = speed, wading = shorter high-knee steps, slope foot IK (pelvis drop, feet pitch), lean/bank; hips ±0.145 m with slimmer thighs (thighs touched before); stick tiers (walk up to 1.55 m/s); water slows by depth (to 32% at waist depth), deep water = tide sweep as designed; sub-stepped collisions. Camera: spring arm slides in front of palm trunks / rocks / posts, palm crowns between camera and Kai fade to a see-through ghost.
+
+Before/after close-ups: `media/movement/before-after.mp4` and the contact sheets next to it. Research behind it: [`docs/MOVEMENT_RESEARCH.md`](../../docs/MOVEMENT_RESEARCH.md).

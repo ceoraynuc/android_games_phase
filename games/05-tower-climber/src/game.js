@@ -261,7 +261,7 @@ export class Game {
       const ai = autoInput(this.course, this.body, this.run, this.camYaw());
       return { x: ai.x, y: ai.y, jump: ai.jump, jumpHeld: true, sprint: ai.sprint };
     }
-    const mv = this.controls.getMove();
+    const mv = this.controls.sprint ? this.controls.getMove() : stickTiers(this.controls.getMove(), 1.5 / 6.2);
     return { x: mv.x, y: mv.y, jump: this.controls.consumeJump(), jumpHeld: this.controls.jumpHeld || this.controls.keys.has('Space'), sprint: this.controls.sprint };
   }
   camYaw() { return -Math.PI / 2 - this.camYawOff; }
@@ -436,7 +436,7 @@ export class Game {
     sq.update(dt, {
       speed: Math.hypot(b.vel.x, b.vel.z), grounded: b.grounded || this.state === 'menu' || this.state === 'result', vy: b.vel.y,
       climbing: !!b.climbing, climbVel: b.vel.y, sprint: this.controls.sprint && this.state === 'play', bump: b.bumpEvent, landed: b.landedEvent, landSpeed: b.landSpeed,
-      dist: b.dist, defeat: !!this._defeat && this.state === 'result',
+      dist: b.dist, defeat: !!this._defeat && this.state === 'result', facing: sq.root.rotation.y,
     });
     if (this.state !== 'result') this._defeat = false;
   }
@@ -539,4 +539,13 @@ export class Game {
     };
   }
   autoStick() { return autoInput(this.course, this.body, this.run, this.camYaw()); }
+}
+
+// Stick tiers (GTA/RDR style): the first half of the stick is a calm walk (top ~1.5 m/s), the rest
+// ramps from a jog to the full run, so a light touch never plays a running gait.
+function stickTiers(mv, walkShare) {
+  const m = Math.min(1, Math.hypot(mv.x, mv.y));
+  if (m <= 0.08) return { x: 0, y: 0 };
+  const k = m < 0.55 ? (m - 0.08) / 0.47 * walkShare : walkShare + (1 - walkShare) * Math.min(1, (m - 0.55) / 0.4);
+  return { x: mv.x / m * k, y: mv.y / m * k };
 }

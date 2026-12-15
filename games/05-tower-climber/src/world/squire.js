@@ -5,6 +5,7 @@
 import { MeshBuilder, StandardMaterial, Color3, TransformNode, Mesh, VertexData, Vector3, VertexBuffer } from '@babylonjs/core';
 import { roundedBox, lathe } from './geom.js';
 import { tabard } from './textures.js';
+import { Gait } from './gait.js';
 
 export const SKINS = [
   { id: 'squire', name: 'Squire', price: 0, tabard: '#2D4C9C', trim: '#D9A441', cape: '#B8312F', plume: '#B8312F', metal: '#B9C0CA', charge: 'chevron', note: 'Royal blue, red cape' },
@@ -44,7 +45,7 @@ export class Squire {
     P(roundedBox('buckle', scene, 0.1, 0.09, 0.04, 0.02, 1), this.hips, 0, 0.02, 0.16, this.mats.trim);
     // legs (pivot at hip)
     this.legs = [-1, 1].map((sx) => {
-      const pivot = N('hip' + sx, this.hips, sx * 0.12, -0.02, 0);
+      const pivot = N('hip' + sx, this.hips, sx * 0.135, -0.02, 0); // own lanes: 0.1 m gap between the boots
       P(roundedBox('thigh', scene, 0.17, 0.3, 0.19, 0.06, 2), pivot, 0, -0.15, 0, this.mats.leather);
       const knee = N('knee' + sx, pivot, 0, -0.28, 0);
       P(roundedBox('shin', scene, 0.16, 0.16, 0.18, 0.06, 2), knee, 0, -0.06, 0, this.mats.boot);
@@ -101,7 +102,7 @@ export class Squire {
 
     this._bake();
     if (shadow) for (const m of this.root.getChildMeshes(false)) if (m.material !== this.mats.cheek) shadow.addShadowCaster(m);
-    this.phase = 0; this.t = 0; this.squash = 0; this.anim = 'idle'; this.celebrate = 0; this.lastDist = 0;
+    this.gait = new Gait({ legLen: 0.5 }); this.phase = 0; this.t = 0; this.squash = 0; this.anim = 'idle'; this.celebrate = 0; this.lastDist = 0;
     this.holdingCup = null;
     this.setSkin(skinId);
   }
@@ -167,18 +168,20 @@ export class Squire {
     this.squash = Math.max(0, this.squash - dt * 4.5);
 
     const pose = { nod: 0, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, armL: 0, armR: 0, armLz: 0, armRz: 0, elbL: 0, elbR: 0, lean: 0, bob: 0, head: 0, twist: 0 };
+    // procedural gait (src/world/gait.js): calm walk below ~1.6 m/s, run above with hysteresis; cadence
+    // and step length from the real ground speed (planted foot does not slide), arms opposite to legs,
+    // lean with speed/acceleration, bank into turns
+    const G = this.gait.update(dt, anim === 'run' ? spd : 0, { grounded: anim === 'run', yaw: st.facing });
     if (anim === 'run') {
-      // stride locked to distance: one cycle = 2 steps
-      const stride = st.sprint ? 1.7 : 1.25;
-      this.phase += (st.dist - this.lastDist) / stride * Math.PI * 2;
-      const ph = this.phase, amp = st.sprint ? 0.95 : 0.75;
-      pose.hipL = Math.sin(ph) * amp; pose.hipR = -Math.sin(ph) * amp;
-      pose.kneeL = Math.max(0, -Math.cos(ph)) * 1.1; pose.kneeR = Math.max(0, Math.cos(ph)) * 1.1;
-      pose.armL = -Math.sin(ph) * amp * 1.1; pose.armR = Math.sin(ph) * amp * 1.1;
-      pose.elbL = pose.elbR = -0.7;
-      pose.bob = Math.abs(Math.sin(ph)) * 0.06;
-      pose.lean = st.sprint ? 0.32 : 0.16;
-      pose.twist = Math.sin(ph) * 0.12;
+      pose.hipL = -G.hipL; pose.hipR = -G.hipR;
+      pose.kneeL = G.kneeL; pose.kneeR = G.kneeR;
+      pose.armL = -G.armL; pose.armR = -G.armR;
+      pose.elbL = -G.elbL; pose.elbR = -G.elbR;
+      pose.armLz = 0.08 + 0.06 * G.run; pose.armRz = -0.08 - 0.06 * G.run;
+      pose.bob = G.bob;
+      pose.lean = G.lean * 1.3;
+      pose.twist = G.twist;
+      this.body.rotation.z = -G.roll;
     } else if (anim === 'idle') {
       const b = Math.sin(t * 2.2);
       pose.bob = b * 0.012; pose.armLz = 0.12 + b * 0.03; pose.armRz = -0.12 - b * 0.03;
@@ -208,7 +211,7 @@ export class Squire {
     this.lastDist = st.dist;
 
     // smooth towards the pose
-    const k = Math.min(1, dt * (anim === 'run' || anim === 'climb' ? 30 : 12));
+    const k = anim === 'run' ? 1 : Math.min(1, dt * (anim === 'climb' ? 30 : 12)); // the gait is already smooth; exact pose keeps the foot planted
     const sm = (o, key, v) => { o[key] += (v - o[key]) * k; };
     sm(L[0].pivot.rotation, 'x', pose.hipL); sm(L[1].pivot.rotation, 'x', pose.hipR);
     sm(L[0].knee.rotation, 'x', pose.kneeL); sm(L[1].knee.rotation, 'x', pose.kneeR);
@@ -217,7 +220,8 @@ export class Squire {
     sm(A[0].elbow.rotation, 'x', pose.elbL); sm(A[1].elbow.rotation, 'x', pose.elbR);
     sm(this.chest.rotation, 'x', pose.lean); sm(this.chest.rotation, 'y', pose.twist);
     sm(this.head.rotation, 'y', pose.head); sm(this.head.rotation, 'x', pose.nod);
-    sm(this.hips.position, 'y', 0.5 + pose.bob - (pose.kneeL + pose.kneeR > 1.6 && anim !== 'jump' && anim !== 'climb' ? 0.08 : 0));
+    sm(this.hips.position, 'y', 0.5 + pose.bob - (anim !== 'run' && pose.kneeL + pose.kneeR > 1.6 && anim !== 'jump' && anim !== 'climb' ? 0.08 : 0));
+    if (anim !== 'run') this.body.rotation.z *= 0.85;
     // squash and stretch
     const sq = this.squash, stretch = anim === 'jump' ? 0.06 : 0;
     this.body.scaling.set(1 + sq * 0.22, 1 - sq * 0.28 + stretch, 1 + sq * 0.22);

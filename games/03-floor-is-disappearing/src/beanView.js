@@ -4,6 +4,7 @@
 // blob shadow on the tile below and a marker over the player.
 import { MeshBuilder, Vector3, StandardMaterial, Color3, Mesh, Matrix } from '@babylonjs/core';
 import { buildBean, radialTexture, plastic, C3 } from './props.js';
+import { Gait } from './gait.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const angLerp = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
@@ -13,7 +14,7 @@ export class BeanView {
     this.scene = scene;
     this.parts = buildBean(scene, look, key, mats, { tess: isPlayer ? 32 : 24 });
     this.root = this.parts.root;
-    this.phase = Math.random() * 6; this.squash = 0; this.squashV = 0; this.yaw = 0; this.lean = 0; this.spin = 0;
+    this.gait = new Gait({ legLen: 0.42 }); this.gait.phase = Math.random(); this.phase = 0; this.squash = 0; this.squashV = 0; this.yaw = 0; this.lean = 0; this.spin = 0;
     this.blink = 2 + Math.random() * 3; this.wasGround = true; this.airT = 0;
     // blob shadow: one shared thin-instanced quad for every contestant
     this.blobIdx = BeanView.acquireBlob(scene);
@@ -72,23 +73,35 @@ export class BeanView {
     this.wasGround = b.onGround;
     this.squashV += (-this.squash * 160 - this.squashV * 12) * dt;
     this.squash += this.squashV * dt;
-    // waddle
-    if (moving) this.phase += dt * (5 + sp * 1.6);
-    const step = moving ? Math.sin(this.phase * 2) : 0;
-    const bob = moving ? Math.abs(Math.sin(this.phase)) * 0.06 : Math.sin(t * 2.2 + this.phase) * 0.012;
+    // gait (src/gait.js): phase and step length come from the real ground speed, so a planted foot
+    // stays planted (no sliding); calm walk at low speed, run above ~1.6 m/s with hysteresis
+    const G = this.gait.update(dt, b.onGround ? sp : 0, { grounded: b.onGround, yaw: this.yaw });
+    this.phase = G.phase * Math.PI * 2;
+    const step = moving ? Math.sin(this.phase * 2) * G.amp : 0;
+    const bob = (b.onGround ? G.bob * 0.6 : 0) + Math.sin(t * 2.2 + this.phase) * 0.012 * (1 - G.amp);
     let sy = 1 + this.squash * 0.35 + (moving ? -Math.abs(step) * 0.04 : 0);
     if (!b.onGround) sy += Math.max(-0.1, Math.min(0.14, b.vy * 0.012));
     const sxz = 1 / Math.sqrt(Math.max(0.6, sy));
     P.body.scaling.set(sxz, sy, sxz);
     P.body.position.y = bob;
-    this.lean = lerp(this.lean, b.onGround ? Math.min(sp / 6.2, 1) * 0.16 : 0, Math.min(1, dt * 8));
+    this.lean = lerp(this.lean, b.onGround ? G.lean : 0, Math.min(1, dt * 8));
     P.body.rotation.x = this.lean;
-    P.body.rotation.z = (b.stagger > 0 ? Math.sin(t * 40) * 0.25 : 0) + (moving ? step * 0.05 : 0);
-    // feet
-    const swing = moving ? Math.sin(this.phase) * 0.22 : 0;
-    P.feet[0].position.z = 0.05 + swing; P.feet[1].position.z = 0.05 - swing;
-    P.feet[0].position.y = 0.05 + Math.max(0, Math.cos(this.phase)) * (moving ? 0.08 : 0);
-    P.feet[1].position.y = 0.05 + Math.max(0, -Math.cos(this.phase)) * (moving ? 0.08 : 0);
+    // stagger (bumped): a damped wobble plus a lean back, like a body catching its balance
+    P.body.rotation.z = (b.stagger > 0 ? Math.sin(t * 26) * 0.18 * Math.min(1, b.stagger * 2) : 0) + step * 0.04 * (1 - G.run) - G.roll;
+    if (b.stagger > 0) P.body.rotation.x -= 0.18 * Math.min(1, b.stagger * 2);
+    // feet: each foot follows its virtual leg (0.42 m): straight line under the hip while planted,
+    // an arc while swinging; in their own lanes (x = +-0.17)
+    const LEG = 0.42;
+    const swing = Math.sin(G.hipL) * LEG; // for the arms below
+    if (b.onGround) {
+      P.feet[0].position.z = 0.05 + Math.sin(G.hipL) * LEG; P.feet[1].position.z = 0.05 + Math.sin(G.hipR) * LEG;
+      P.feet[0].position.y = 0.05 + G.footLiftL * (0.07 + 0.07 * G.run); P.feet[1].position.y = 0.05 + G.footLiftR * (0.07 + 0.07 * G.run);
+      P.feet[0].rotation.x = -G.ankleL; P.feet[1].rotation.x = -G.ankleR;
+    } else {
+      // tucked in the air
+      P.feet[0].position.z = lerp(P.feet[0].position.z, 0.14, Math.min(1, dt * 10)); P.feet[1].position.z = lerp(P.feet[1].position.z, -0.04, Math.min(1, dt * 10));
+      P.feet[0].position.y = lerp(P.feet[0].position.y, 0.12, Math.min(1, dt * 10)); P.feet[1].position.y = lerp(P.feet[1].position.y, 0.08, Math.min(1, dt * 10));
+    }
     // arms
     const falling = !b.alive || (b.vy < -9);
     let aL = 0, aR = 0, zL = -0.15, zR = 0.15;
@@ -97,7 +110,7 @@ export class BeanView {
     else if (falling) { aL = -2.4 + Math.sin(t * 22) * 0.7; aR = -2.4 + Math.cos(t * 20) * 0.7; zL = -0.6; zR = 0.6; }
     else if (!b.onGround) { aL = aR = -2.0; zL = -0.45; zR = 0.45; }
     else if (b.waving) { aR = -2.7; zR = 0.5 + Math.sin(t * 12) * 0.45; }
-    else if (moving) { aL = swing * 1.6; aR = -swing * 1.6; }
+    else if (moving) { aL = -G.armL * 1.1; aR = -G.armR * 1.1; }
     else { aL = Math.sin(t * 1.7 + this.phase) * 0.06; aR = -aL; }
     if (!extra.celebrate) this.spin = lerp(this.spin, 0, Math.min(1, dt * 6));
     P.arms[0].rotation.x = lerp(P.arms[0].rotation.x, aL, Math.min(1, dt * 14));

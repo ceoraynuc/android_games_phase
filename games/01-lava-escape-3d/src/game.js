@@ -582,7 +582,7 @@ export class Game {
     while (this.acc >= FIXED) {
       this.acc -= FIXED;
       w.update(FIXED, p);
-      const mv = auto ? { x: auto.x, y: auto.y } : this.controls.getMove();
+      const mv = auto ? { x: auto.x, y: auto.y } : (this.controls.sprint ? this.controls.getMove() : stickTiers(this.controls.getMove(), 1.5 / 6.5));
       p.step(FIXED, {
         x: mv.x, y: mv.y,
         sprint: auto ? auto.sprint : this.controls.sprint,
@@ -952,3 +952,12 @@ export class Game {
 }
 
 export { fmtTime };
+
+// Stick tiers (GTA/RDR style): the first half of the stick is a calm walk (top ~1.5 m/s), the rest
+// ramps from a jog to the full run, so a light touch never plays a running gait.
+function stickTiers(mv, walkShare) {
+  const m = Math.min(1, Math.hypot(mv.x, mv.y));
+  if (m <= 0.08) return { x: 0, y: 0 };
+  const k = m < 0.55 ? (m - 0.08) / 0.47 * walkShare : walkShare + (1 - walkShare) * Math.min(1, (m - 0.55) / 0.4);
+  return { x: mv.x / m * k, y: mv.y / m * k };
+}

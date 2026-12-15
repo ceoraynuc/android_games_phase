@@ -86,9 +86,16 @@ export class Body {
     const prevGround = this.ground;
     this.grounded = false; this.ground = null;
 
-    pos.x += vx * dt; this._resolve(course, 'x', vx);
-    pos.z += vz * dt; this._resolve(course, 'z', vz);
-    pos.y += vel.y * dt; this._resolve(course, 'y', vel.y);
+    // swept in sub-steps of at most 0.2 m, so a fast fall, bounce or shove cannot tunnel through a
+    // thin platform or wall (one step at 40 m/s would move 0.67 m, more than a slab is thick)
+    const nSub = Math.min(6, Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(vel.y)) * dt / 0.2)));
+    const h = dt / nSub;
+    for (let i = 0; i < nSub; i++) {
+      const sx = i === 0 ? vx : vel.x + kb.x, sz = i === 0 ? vz : vel.z + kb.z;
+      pos.x += sx * h; this._resolve(course, 'x', sx);
+      pos.z += sz * h; this._resolve(course, 'z', sz);
+      pos.y += vel.y * h; this._resolve(course, 'y', vel.y);
+    }
 
     if (!this.grounded && wasGrounded && vel.y <= 0 && prevGround && prevGround.active) {
       const top = prevGround.y + prevGround.hy;
