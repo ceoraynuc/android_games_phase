@@ -7,6 +7,8 @@ export const PHYS = {
   gravity: 30, jumpSpeed: 11, runSpeed: 6.2, sprintSpeed: 9.0, climbSpeed: 3.4,
   groundAccel: 55, airAccel: 24, radius: 0.33, height: 1.4,
   coyote: 0.11, jumpBuffer: 0.12, maxFall: 38,
+  foot: 0.2,        // half-width of the boots' footprint: standing further out than this over an edge slides you off
+  substep: 1 / 120, // physics sub-step: no tunnelling through thin planks on fast falls or slow frames
 };
 
 export class Body {
@@ -19,7 +21,7 @@ export class Body {
     this.airTime = 0; this.stun = 0;
     this.climbing = null; this.ladderExit = false;
     this.landedEvent = false; this.jumpedEvent = false; this.bumpEvent = false;
-    this.landSpeed = 0; this.dist = 0;
+    this.landSpeed = 0; this.dist = 0; this.wallBumpEvent = false; this.wallCool = 0;
   }
 
   spawnAt(p) {
@@ -31,7 +33,7 @@ export class Body {
 
   // input: {x, y, sprint, jump (edge), jumpHeld}; camYaw: yaw of the camera in tower space
   step(dt, input, camYaw, course) {
-    this.landedEvent = false; this.jumpedEvent = false; this.bumpEvent = false; this.ladderExit = false;
+    this.landedEvent = false; this.jumpedEvent = false; this.bumpEvent = false; this.ladderExit = false; this.wallBumpEvent = false;
     const P = PHYS, pos = this.pos, vel = this.vel, kb = this.kb;
     if (this.grounded && this.ground && this.ground.active) {
       pos.x += this.ground.dx; pos.y += this.ground.dy; pos.z += this.ground.dz;
@@ -80,6 +82,16 @@ export class Body {
       return;
     }
 
+    // sub-stepped movement: the frame's time is split into short steps (swept enough that a fast
+    // fall or a slow frame never passes through a 0.35 m plank or a beam)
+    this.wallBumpEvent = false;
+    this.wallCool = Math.max(0, this.wallCool - dt);
+    const n = Math.max(1, Math.ceil(dt / P.substep - 1e-6)), h = dt / n;
+    for (let i = 0; i < n; i++) this._move(h, i === 0 ? input : { ...input, jump: false }, wx, wz, mag, course);
+  }
+
+  _move(dt, input, wx, wz, mag, course) {
+    const P = PHYS, pos = this.pos, vel = this.vel, kb = this.kb;
     const speed = input.sprint ? P.sprintSpeed : P.runSpeed;
     const control = this.stun > 0 ? 0.25 : 1;
     const accel = (this.grounded ? P.groundAccel : P.airAccel) * control;
@@ -110,24 +122,37 @@ export class Body {
     const wasGrounded = this.grounded, prevVy = vel.y, prevGround = this.ground;
     this.grounded = false; this.ground = null;
     const ox = pos.x, oz = pos.z;
-    // swept in sub-steps of at most 0.2 m, so a fast fall, bounce or shove cannot tunnel through a
-    // thin platform or wall (one step at 40 m/s would move 0.67 m, more than a slab is thick)
-    const nSub = Math.min(6, Math.max(1, Math.ceil(Math.max(Math.abs(vx), Math.abs(vz), Math.abs(vel.y)) * dt / 0.2)));
-    const h = dt / nSub;
-    for (let i = 0; i < nSub; i++) {
-      const sx = i === 0 ? vx : vel.x + kb.x, sz = i === 0 ? vz : vel.z + kb.z;
-      pos.x += sx * h; this._resolve(course, 'x', sx);
-      pos.z += sz * h; this._resolve(course, 'z', sz);
-      pos.y += vel.y * h; this._resolve(course, 'y', vel.y);
-    }
+    pos.x += vx * dt; this._resolve(course, 'x', vx);
+    pos.z += vz * dt; this._resolve(course, 'z', vz);
+    pos.y += vel.y * dt; this._resolve(course, 'y', vel.y);
     // the tower wall
-    if (pos.x < P.radius) { pos.x = P.radius; if (vel.x < 0) vel.x = 0; if (kb.x < 0) kb.x = 0; }
+    if (pos.x < P.radius) {
+      if (vel.x + kb.x < -4.5) this._wallBump();
+      pos.x = P.radius; if (vel.x < 0) vel.x = 0; if (kb.x < 0) kb.x = 0;
+    }
+    // thin posts (pennant poles): round colliders
+    for (const q of course.posts || []) {
+      if (pos.y > q.y1 || pos.y + P.height < q.y0) continue;
+      const dx = pos.x - q.x, dz = pos.z - q.z, d = Math.hypot(dx, dz), rr = P.radius * 0.8 + q.r;
+      if (d < rr && d > 1e-6) { pos.x += dx / d * (rr - d); pos.z += dz / d * (rr - d); const vn = (vel.x * dx + vel.z * dz) / d; if (vn < 0) { vel.x -= vn * dx / d; vel.z -= vn * dz / d; } }
+    }
 
     // stick to the ground when walking off a tiny step
     if (!this.grounded && wasGrounded && vel.y <= 0 && prevGround && prevGround.active) {
       const top = prevGround.y + prevGround.hy;
       if (this._withinXZ(prevGround, -0.02) && pos.y > top - 0.05 && pos.y < top + 0.25) {
         pos.y = top; vel.y = 0; this.grounded = true; this.ground = prevGround;
+      }
+    }
+    // standing with the boots past an edge (only the body's width still over the slab): slide off it
+    // instead of hovering in the air, unless another slab holds the boots
+    if (this.grounded && this.ground) {
+      const g = this.ground, f = P.foot;
+      const ox2 = pos.x - g.x, oz2 = pos.z - g.z;
+      const sx = Math.abs(ox2) > g.hx + f ? Math.sign(ox2) : 0, sz = Math.abs(oz2) > g.hz + f ? Math.sign(oz2) : 0;
+      if ((sx || sz) && !course.solids.some((q) => q !== g && q.active && Math.abs(q.y + q.hy - pos.y) < 0.06 && Math.abs(pos.x - q.x) < q.hx + f && Math.abs(pos.z - q.z) < q.hz + f)) {
+        const inward = -(vel.x * sx + vel.z * sz);
+        if (inward < 1.0) { pos.x += sx * 2.4 * dt; pos.z += sz * 2.4 * dt; }
       }
     }
     if (this.grounded) {
@@ -173,6 +198,7 @@ export class Body {
       if (axis === 'x' || axis === 'z') {
         const top = s.y + s.hy;
         if (top - p.y < 0.3 && this.vel.y <= 0.5) { p.y = top; this.vel.y = 0; this.grounded = true; this.ground = s; continue; }
+        if (Math.abs(v) > 4.5) this._wallBump();
         if (axis === 'x') { p.x = v > 0 ? s.x - s.hx - r - 0.001 : s.x + s.hx + r + 0.001; this.vel.x = 0; this.kb.x *= -0.3; }
         else { p.z = v > 0 ? s.z - s.hz - r - 0.001 : s.z + s.hz + r + 0.001; this.vel.z = 0; this.kb.z *= -0.3; }
       } else if (v <= 0) {
@@ -182,6 +208,8 @@ export class Body {
       }
     }
   }
+
+  _wallBump() { if (this.wallCool <= 0) { this.wallBumpEvent = true; this.wallCool = 0.5; } }
 
   // rotating beams turn around the platform's centre (in the x/z plane) and shove you off
   _spinnerHit(sp) {

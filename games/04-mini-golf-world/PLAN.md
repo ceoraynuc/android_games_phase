@@ -70,5 +70,3 @@ clock), performance (thin instances, merged static course, frozen materials, Med
   type). Medium = CSS pixels, 1024 PCF shadows; Low = 1/1.4 resolution, no shadows, no post;
   High = ≤1.5× pixels, 2048 shadows, FXAA, bloom, soft DOF, glow. Starts on Medium and drops a
   level once if the first 5 s of aiming run under 28 FPS. Real-phone FPS not measured yet.
-
-- **Movement audit (Dec 15):** no legs to animate (ball). Checked against `docs/MOVEMENT_RESEARCH.md`: fixed physics step (1/240 s, ball sinks in ponds), ball spin follows its velocity, scenery is placed off the playable surface (nothing solid to pass through). No change needed.

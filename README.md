@@ -23,6 +23,16 @@ Status key: ⏳ planned · 🚧 in progress / partly done · ✅ done and playab
 
 ## Build log
 
+### Dec 15, 2026 — Movement + physics fix (games 1, 3, 5, 6)
+
+Rayyan (Dec 14): characters ran oddly, walked through blocks, ran on the sea, walked like they were running, and legs hit each other. Fixed in every game with a walking character:
+- **Walk vs run:** calm walk at low speed, run only above a threshold with hysteresis; stride × cadence matches ground speed (Treasure Island planted-foot slide 1–5 % of body speed, was ~100 %); acceleration/braking, lean into turns.
+- **Legs:** two-bone leg IK, each foot in its own lane (feet ≥ 0.2 m apart in every clip), arms opposite legs, feet placed on slopes.
+- **Collisions:** colliders for every solid prop (Treasure Island's bridge/hut colliders were mirrored), swept sub-steps, push-out; penetration 0 m in every clip.
+- **Water:** Treasure Island's sea is real water: wading slows Kai and sinks him to the right depth, deep water sweeps him back to the last campfire.
+- **Tested:** every game builds, its level simulation passes (Lava 30/30, Tower 10/10, Floor 12 episodes, Treasure 4/4) and the headless test reports ok:true. Frames: [`games/06-treasure-island/media/movement/`](games/06-treasure-island/media/movement/). Frame-step scripts: `scripts/movement*.mjs` in each game.
+- Games 2 (ball) and 4 (golf ball) have no walking character; unchanged.
+
 _Each night's build adds an entry here: what was built, what works, what's left, and where to get the APK._
 
 ### Dec 15, 2026 — Movement and physics pass (all games) + Game 6: Treasure Island ✅

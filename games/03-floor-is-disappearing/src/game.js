@@ -404,12 +404,7 @@ export class Game {
   _applyInput() {
     const m = this.match, b = m.player, c = this.controls;
     if (!b.alive) return;
-    const mv0 = c.getMove();
-    // stick tiers (as in GTA/RDR): the first half of the stick is a calm walk (<= 1.5 m/s), the rest
-    // ramps from a jog to the full run, so a light touch never plays a running gait
-    const m0 = Math.min(1, Math.hypot(mv0.x, mv0.y));
-    const k = m0 <= 0.08 ? 0 : (m0 < 0.55 ? (m0 - 0.08) / 0.47 * (1.5 / 6.2) : 1.5 / 6.2 + (1 - 1.5 / 6.2) * Math.min(1, (m0 - 0.55) / 0.4));
-    const mv = m0 > 1e-4 ? { x: mv0.x / m0 * k, y: mv0.y / m0 * k } : { x: 0, y: 0 };
+    const mv = c.getMove();
     const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
     const rx = Math.cos(this.camYaw), rz = -Math.sin(this.camYaw);
     b.input.x = rx * mv.x + fx * mv.y;

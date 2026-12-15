@@ -69,4 +69,3 @@ frozen materials, Medium default.
   Game 3 is clearly its own product (see `docs/diversity/REVIEW.md`).
 - **Next loop (if revisited):** richer rooftop set (pennants that show the wind), a "+1" pop over
   collected coins, host animations on eliminations, phone FPS measurement.
-- **Loop movement (Dec 15):** Movement (Dec 15): feet now follow the shared gait solver (`src/gait.js`): phase and step length from real ground speed (the old waddle advanced with time, so feet slid), planted foot moves in a straight line, swing foot lifts, feet in their own lanes (±0.17 m); calm walk below ~1.6 m/s, run above with hysteresis; stick tiers; arms opposite to feet; stagger wobble + lean back when bumped. Test: Movement lab before/after reviewed (feet-level camera); clips in `media/movement/`.

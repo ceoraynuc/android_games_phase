@@ -18,7 +18,7 @@ for (const E of EXPEDITIONS) {
   const ap = new Autopilot(I);
   let lastLog = -1, hurts = [];
   while (!I.won && !I.lost && I.time < E.sunset + 1) {
-    const inp = ap.input(b, DT); inp.raw = true;
+    const inp = ap.input(b, DT);
     if (inp.grab) I.interact(b);
     b.step(DT, inp, I.colliders);
     I.update(DT, b);

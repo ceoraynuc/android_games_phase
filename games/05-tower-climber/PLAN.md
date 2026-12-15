@@ -50,4 +50,3 @@ Risks: software rendering in CI is slow (step the game clock); curved slabs in a
 - Wren is small on screen; try a slightly closer camera with more look-ahead.
 - The gate interior is a flat warm void; a portcullis or torch-lit room would read better.
 - Real-phone FPS check (not possible from the cloud).
-- **Loop movement (Dec 15):** Movement (Dec 15): Wren's single 'run' cycle (full stride and lean even at a slow tilt, so a walk looked like a run) replaced by the shared gait solver (`src/world/gait.js`): real walk below ~1.6 m/s, run above with hysteresis, stride locked to ground speed, arms opposite, lean/bank; hips widened to ±0.135 m so boots never touch; stick tiers; swept sub-steps (≤0.2 m) against tunnelling. Test: `npm run sim`: 10/10 floors. Movement lab before/after reviewed (side-on camera from the travel direction); wall-bump stops at the tower wall. Clips in `media/movement/`.

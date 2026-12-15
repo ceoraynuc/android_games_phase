@@ -2,7 +2,7 @@
 // AI. Pure logic with a fixed time step, shared by the game (rendered with Babylon) and the Node
 // simulation (scripts/sim.mjs). Everything that should make a sound or an effect is pushed to
 // `events` for the game to drain.
-import { Arena } from './arena.js';
+import { Arena, TILE_THICK, SQ_HALF, HEX_R } from './arena.js';
 import { episode, NAMES } from './episodes.js';
 
 export const DT = 1 / 60;
@@ -24,6 +24,46 @@ export function rngOf(seed) {
 }
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const angWrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+
+// bean body radius at height h above its bottom (the lathe profile in props.js)
+const PROFILE = [[0, 0.0], [0.01, 0.22], [0.07, 0.36], [0.18, 0.44], [0.36, 0.47], [1.3, 0.47]];
+function beanRadiusAt(h) {
+  for (let i = 1; i < PROFILE.length; i++) {
+    const [h1, r1] = PROFILE[i];
+    if (h <= h1) { const [h0, r0] = PROFILE[i - 1]; return r0 + (r1 - r0) * (h - h0) / (h1 - h0); }
+  }
+  return 0.47;
+}
+const clampGrid = (A, v) => { const m = A.shape === 'square' ? (A.size - 1) / 2 * 2.1 : A.size * 1.86; return Math.max(-m, Math.min(m, v)); };
+// closest point on a tile's footprint (square or flat-top hexagon) to (x, z); when (x, z) is inside,
+// the outward normal of the nearest edge and the depth to it
+const HEX_N = [0, 1, 2, 3, 4, 5].map((k) => { const a = Math.PI / 6 + k * Math.PI / 3; return [Math.cos(a), Math.sin(a)]; });
+function closestOnTile(A, t, x, z) {
+  const dx = x - t.x, dz = z - t.z;
+  if (A.shape === 'square') {
+    const h = SQ_HALF, cx = Math.max(-h, Math.min(h, dx)), cz = Math.max(-h, Math.min(h, dz));
+    if (cx === dx && cz === dz) {
+      const ex = h - Math.abs(dx), ez = h - Math.abs(dz);
+      return ex < ez ? { inside: true, nx: Math.sign(dx) || 1, nz: 0, depth: ex } : { inside: true, nx: 0, nz: Math.sign(dz) || 1, depth: ez };
+    }
+    return { x: t.x + cx, z: t.z + cz, inside: false };
+  }
+  // hexagon: apothem along six edge normals
+  const ap = HEX_R * Math.sqrt(3) / 2;
+  let best = null, out = false;
+  for (const [nx, nz] of HEX_N) { const d = dx * nx + dz * nz - ap; if (d > 0) out = true; if (!best || d > best.d) best = { d, nx, nz }; }
+  if (!out) return { inside: true, nx: best.nx, nz: best.nz, depth: -best.d };
+  // outside: closest point on the polygon's edges
+  let bx = 0, bz = 0, bd = Infinity;
+  for (let k = 0; k < 6; k++) {
+    const a0 = k * Math.PI / 3, a1 = a0 + Math.PI / 3;
+    const x0 = Math.cos(a0) * HEX_R, z0 = Math.sin(a0) * HEX_R, x1 = Math.cos(a1) * HEX_R, z1 = Math.sin(a1) * HEX_R;
+    const ex = x1 - x0, ez = z1 - z0, u = Math.max(0, Math.min(1, ((dx - x0) * ex + (dz - z0) * ez) / (ex * ex + ez * ez)));
+    const px = x0 + ex * u, pz = z0 + ez * u, d = (dx - px) ** 2 + (dz - pz) ** 2;
+    if (d < bd) { bd = d; bx = px; bz = pz; }
+  }
+  return { x: t.x + bx, z: t.z + bz, inside: false };
+}
 
 class Bean {
   constructor(id, name, isPlayer, skill) {
@@ -250,6 +290,9 @@ export class Match {
           }
         }
       }
+      // tiles are solid blocks: a bean below a floor's top (slipping off an edge, jumping short,
+      // falling through a hole) is pushed out of the tiles' sides instead of passing through them
+      if (!b.onGround) this._tileSides(b, dt);
       b.airT = b.onGround ? 0 : b.airT + dt;
       if (!b.onGround) { for (let f = 0; f < A.floorCount; f++) if (A.floorY[f] <= b.y + 0.02) { b.floor = f; break; } }
       // crack on step
@@ -265,6 +308,31 @@ export class Match {
       if (b.y < A.lowestY() - 2.4) this._eliminate(b);
     }
     if (!frozenInput) { this._collide(); if (this.sweep) this._sweeper(); }
+  }
+
+  // Push a falling bean out of the sides of the standing tiles it overlaps. The bean's width at the
+  // tile's top edge follows its rounded body profile, so slipping off an edge rolls it off smoothly.
+  _tileSides(b, dt) {
+    const A = this.arena;
+    for (let f = 0; f < A.floorCount; f++) {
+      const fy = A.floorY[f];
+      const h = fy - b.y;                                  // how far the bean's bottom is below the top
+      if (h <= 0.005 || b.y + P.height < fy - TILE_THICK) continue;
+      const r = beanRadiusAt(h);
+      const c = A.cellAt(f, b.x, b.z) || A.cellAt(f, clampGrid(A, b.x), clampGrid(A, b.z));
+      if (!c) continue;
+      for (const t of [c, ...c.nb]) {
+        if (t.state === 'gone') continue;
+        const q = closestOnTile(A, t, b.x, b.z);
+        let nx = b.x - q.x, nz = b.z - q.z, d = Math.hypot(nx, nz), pen;
+        if (q.inside) { nx = q.nx; nz = q.nz; pen = r + q.depth; }
+        else { if (d >= r || d < 1e-6) continue; nx /= d; nz /= d; pen = r - d; }
+        pen = Math.min(pen, 0.09);                         // never pop: at most ~5 m/s sideways
+        b.x += nx * pen; b.z += nz * pen;
+        const vn = b.vx * nx + b.vz * nz;
+        if (vn < 0) { b.vx -= vn * nx; b.vz -= vn * nz; }
+      }
+    }
   }
 
   _collide() {
@@ -459,7 +527,9 @@ export class Match {
         const ab = Math.atan2(b.z, b.x);
         let rel = angWrap(ab - this.sweep.a);
         if (rel > Math.PI / 2) rel -= Math.PI; if (rel < -Math.PI / 2) rel += Math.PI;
-        const tHit = rel / this.sweep.w;
+        // closing angular speed: the arm's turn rate minus the bean's own motion around the hub
+        const wb = (b.x * b.vz - b.z * b.vx) / (r * r), wc = this.sweep.w - wb;
+        const tHit = Math.abs(wc) > 0.05 && Math.sign(wc) === Math.sign(this.sweep.w) ? rel / wc : -1;
         const want = pro ? 0.17 : 0.18 + ai.sweepJitter;
         if (tHit > 0 && tHit < want + (pro ? 0.05 : 0.03) && tHit > want - (pro ? 0.09 : 0.06)) jump = true;
       }
