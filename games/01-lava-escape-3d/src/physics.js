@@ -3,7 +3,7 @@
 
 export const PHYS = {
   gravity: 30, jumpSpeed: 11, runSpeed: 6.5, sprintSpeed: 9.6, bounceSpeed: 17,
-  groundAccel: 60, airAccel: 26, radius: 0.35, height: 1.7,
+  groundAccel: 40, groundDecel: 30, turnBrake: 55, airAccel: 22, turnRate: 10, radius: 0.35, height: 1.7,
   coyote: 0.11, jumpBuffer: 0.12, maxFall: 40,
 };
 
@@ -61,10 +61,29 @@ export class Body {
     const mag = Math.min(1, Math.hypot(wx, wz));
     const speed = input.sprint ? P.sprintSpeed : P.runSpeed;
     const control = this.stun > 0 ? 0.25 : 1;
-    const accel = (this.grounded ? P.groundAccel : P.airAccel) * control;
-    vel.x = approach(vel.x, wx * speed, accel * dt);
-    vel.z = approach(vel.z, wz * speed, accel * dt);
-    if (mag > 0.1) this.facing = lerpAngle(this.facing, Math.atan2(wx, wz), Math.min(1, dt * 14));
+    // weight and momentum (Dec 15): the velocity vector eases towards the target at a limited rate:
+    // speeding up uses groundAccel (~0.16 s to full run), stopping groundDecel (~0.22 s), and a
+    // sharp change of direction brakes harder (turnBrake) instead of flipping the velocity instantly.
+    const tx = wx * speed, tz = wz * speed;
+    const dvx = tx - vel.x, dvz = tz - vel.z, dv = Math.hypot(dvx, dvz);
+    if (dv > 1e-6) {
+      const cur = Math.hypot(vel.x, vel.z), tgt = Math.hypot(tx, tz);
+      const along = cur > 0.1 && tgt > 0.1 ? (vel.x * tx + vel.z * tz) / (cur * tgt) : 1;
+      let rate;
+      if (!this.grounded) rate = P.airAccel;
+      else if (tgt < 0.1) rate = P.groundDecel;
+      else if (along < 0.3) rate = P.turnBrake;
+      else rate = tgt >= cur ? P.groundAccel : P.groundDecel;
+      const k = Math.min(1, rate * control * dt / dv);
+      vel.x += dvx * k; vel.z += dvz * k;
+    }
+    // turn-rate limit: the body turns at most turnRate rad/s (a 180° turn takes ~0.3 s), smoothly
+    if (mag > 0.1) {
+      let d = Math.atan2(wx, wz) - this.facing;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      const want = d * Math.min(1, dt * 14), lim = P.turnRate * dt * (this.grounded ? 1 : 0.7);
+      this.facing += Math.max(-lim, Math.min(lim, want));
+    }
     this.stun = Math.max(0, this.stun - dt);
 
     this.coyote = this.grounded ? P.coyote : Math.max(0, this.coyote - dt);

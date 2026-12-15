@@ -103,3 +103,14 @@ smaller pit and crowd. A phone that stays under 30 FPS for 5 s on Medium is move
 Movement (Dec 15): feet now follow the shared gait solver (`src/gait.js`): phase and step length from real ground speed (the old waddle advanced with time, so feet slid), planted foot moves in a straight line, swing foot lifts, feet in their own lanes (±0.17 m); calm walk below ~1.6 m/s, run above with hysteresis; stick tiers; arms opposite to feet; stagger wobble + lean back when bumped.
 
 Before/after close-ups: `media/movement/before-after.mp4` and the contact sheets next to it. Research behind it: [`docs/MOVEMENT_RESEARCH.md`](../../docs/MOVEMENT_RESEARCH.md).
+
+## Movement fix (Dec 15)
+
+What changed (second pass, after Rayyan's 14 Dec review):
+- **Turn-rate limit** (`src/beanView.js`): the bean's body used to snap to its new heading; it now eases round at most 11 rad/s on the ground (7 in the air), so a 180° turn takes ~0.3 s. Scripted poses (podium, intro) still turn freely.
+- Unchanged and re-checked: the gait solver (`src/gait.js`: step length from ground speed, walk/run hysteresis, feet in their own lanes at x = ±0.17 so the legs can never cross), momentum in the sim (accel 48 m/s², stop 36 m/s², air 22 m/s²), landing is swept against every floor (no tunnelling), the ball pit is never ground (falling in eliminates).
+
+How it was tested:
+- `npm run sim` → SIM OK (the autopilot wins episode 1 in ≥ 85 % of seeds and every other episode in ≥ 25 %); the sim is unchanged by this pass (view-only fix).
+- `node tools/capture-03-floor-is-disappearing.mjs games/03-floor-is-disappearing <out>` → ok:true, episode 1 won by the touch autopilot (25.6 s, 1st place), 0 errors.
+- Close-up frames at 844×390: `media/movement/dec15-walk-a.png`, `dec15-walk-b.png` (walk, feet in their lanes), `dec15-run-next-to-rival.png`, `dec15-run-off-edge-falls.png` (running off the rim drops into the pit: the rim is not ground).

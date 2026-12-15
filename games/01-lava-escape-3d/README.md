@@ -215,3 +215,18 @@ PLAN.md           remake plan and loop log
 Movement (Dec 15): one gait at a time with hysteresis (Walk → Jog from 2.2 m/s, back below 1.8; Sprint from 5.2, back below 4.6) instead of 50/50 walk+jog blends that scissored the legs; playback rate locked to ground speed (0.4–2.0×, was clamped 0.75–1.4 so the feet slid); stick tiers (light touch = calm walk); colliders for every prop drawn on a platform (waystones, level-1 crates, chapter shrines) — the runner used to pass through them; swept sub-steps (≤0.2 m) so fast falls/bounces cannot tunnel through slabs.
 
 Before/after close-ups: `media/movement/before-after.mp4` and the contact sheets next to it. Research behind it: [`docs/MOVEMENT_RESEARCH.md`](../../docs/MOVEMENT_RESEARCH.md).
+
+## Movement fix (Dec 15)
+
+What changed (second pass, after Rayyan's 14 Dec review):
+- **Weight and momentum** (`src/physics.js`): the run speed is no longer reached almost instantly. The velocity vector eases towards the stick target at a limited rate: speeding up 40 m/s² (~0.16 s to a full run), slowing down 30 m/s² (~0.22 s), a hard direction change brakes at 55 m/s², less control in the air (22 m/s²).
+- **Turn-rate limit** (`src/physics.js`): the body turns smoothly and at most 10 rad/s on the ground (7 in the air), so a 180° turn takes ~0.3 s instead of snapping.
+- **Gait cross-fades** (`src/rig.js`): idle / walk / jog / sprint switches (with the existing speed hysteresis and stride-locked playback rate = ground speed ÷ clip stride) now cross-fade over ~0.25 s instead of ~0.15 s.
+- Unchanged and re-checked: side collisions against every platform, pillar and prop box (swept sub-steps ≤ 0.2 m, step-up only below 0.3 m), lava is never ground (touching the lava surface is a fall; platforms that sink below it stop being solid).
+
+How it was tested:
+- `node tools/sim-levels.mjs games/01-lava-escape-3d` → ALL LEVELS OK (30/30 with 3 lives), DIFFICULTY CURVE OK.
+- `node tools/capture.mjs games/01-lava-escape-3d <out>` → ok:true, level 1 cleared by touch in 13.95 s, 3 stars, 0 errors.
+- Foot probe (headless, walk/jog/run/sprint, 60 frames each): the feet never swapped sides (≥ 0.30 m apart laterally in every frame, measured on the `foot_l`/`foot_r` bones in the hero's own frame).
+- Wall probe: holding the stick into a level-1 crate, the hero stops at the crate face (z constant to 1 mm for 20 frames), speed reads 0 and the rig fades to Idle in ~0.3 s (no running on the spot).
+- Close-up frames at 844×390: `media/movement/dec15-walk-a.png`, `dec15-walk-b.png` (calm walk, crates behind), `dec15-blocked-by-crate.png`.

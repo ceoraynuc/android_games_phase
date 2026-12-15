@@ -287,7 +287,7 @@ export class HeroRig {
     const W = { Idle: 0, Walk: 0, Jog: 0, Sprint: 0 };
     const move = hs < 0.25 ? 0 : clamp((hs - 0.25) / 0.6, 0, 1);
     W.Idle = 1 - move; W[gs] = move;
-    for (const k of Object.keys(W)) this.loco[k] = ease(this.loco[k], W[k], dt, k === 'Idle' ? 0.09 : 0.075);
+    for (const k of Object.keys(W)) this.loco[k] = ease(this.loco[k], W[k], dt, k === 'Idle' ? 0.12 : 0.11); // eased ~0.25 s cross-fades
     // one gait phase, advanced by the real speed over each clip's natural stride (stride-locked:
     // playback rate = speed / clip speed, so the planted foot moves exactly with the ground)
     let cps = 0, wsum = 0;

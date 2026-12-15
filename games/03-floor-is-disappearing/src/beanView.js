@@ -65,7 +65,11 @@ export class BeanView {
     const sp = Math.hypot(b.vx, b.vz);
     const moving = b.onGround && sp > 0.6;
     const targetYaw = sp > 0.5 ? Math.atan2(b.vx, b.vz) : b.yaw;
-    this.yaw = angLerp(this.yaw, extra.faceYaw ?? targetYaw, Math.min(1, dt * 12));
+    // turn-rate limit (Dec 15): the body eases round but never faster than ~11 rad/s on the ground
+    // (a 180° turn takes ~0.3 s; slower in the air), so it no longer snaps to face a new direction
+    { const want = angLerp(this.yaw, extra.faceYaw ?? targetYaw, Math.min(1, dt * 12)) - this.yaw;
+      const lim = (extra.faceYaw !== undefined ? 30 : b.onGround ? 11 : 7) * dt;
+      this.yaw += Math.max(-lim, Math.min(lim, want)); }
     this.root.rotation.y = this.yaw + this.spin;
     // landing / take-off squash spring
     if (b.onGround && !this.wasGround) { this.squashV -= Math.min(9, 2 + (b.landV || 6) * 0.5); }
