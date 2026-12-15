@@ -5,8 +5,8 @@
   "victoryRes": {
     "level": 1,
     "name": "Ember Steps",
-    "time": 13.22579999999995,
-    "best": 13.23,
+    "time": 12.964599999999937,
+    "best": 12.96,
     "newBest": true,
     "par": 20,
     "coins": 25,
@@ -21,8 +21,8 @@
     "chapter": 1
   },
   "marks": {
-    "playStart": 129.503,
-    "playEnd": 266.738
+    "playStart": 76.105,
+    "playEnd": 163.2
   },
   "camSwipe": true,
   "unlocked": 2,

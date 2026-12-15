@@ -1,34 +1,34 @@
-shot 01-main-menu 6.5s
-shot 02-episode-guide 12.7s
-shot 02b-episode-guide-hex 23.0s
-shot 03-wardrobe 34.7s
-shot 03b-settings 42.8s
-shot 03c-rules 50.1s
+shot 01-main-menu 7.9s
+shot 02-episode-guide 15.0s
+shot 02b-episode-guide-hex 22.2s
+shot 03-wardrobe 35.6s
+shot 03b-settings 44.6s
+shot 03c-rules 52.6s
 screens ok, wardrobe shows a buy button: true
-shot 04a-intro 60.7s
+shot 04a-intro 64.6s
 intro skipped
-shot 04b-tutorial 66.7s
+shot 04b-tutorial 70.8s
 tutorial closed
 camera swipe yaw change -0.528
 phase after countdown live
-shot 04c-go 81.1s
-real-touch joystick moved the bean by 5.38 m
-real-touch jump raised the bean by 1.61 m
-play 87.5s live round 0 t 4.1 rivals 3 coins 0 pos 3.6 0.0 1.7
-shot 06-pause 100.2s
+shot 04c-go 86.9s
+real-touch joystick moved the bean by 5.16 m
+real-touch jump raised the bean by 1.30 m
+play 96.6s live round 0 t 4.2 rivals 3 coins 0 pos 3.7 0.8 0.1
+shot 06-pause 112.7s
 paused, switched to LOW graphics, resumed -> playing low
-shot 05-gameplay-1 108.9s
-play 108.9s live round 0 t 8.3 rivals 3 coins 0 pos 1.0 1.6 2.1
-play 109.1s live round 0 t 12.4 rivals 3 coins 1 pos 3.1 0.0 4.5
-shot 05-gameplay-2 123.7s
-play 123.8s live round 0 t 16.4 rivals 3 coins 2 pos -0.1 0.0 6.2
-play 124.0s live round 0 t 20.6 rivals 1 coins 4 pos 6.3 0.0 4.1
-shot 05-gameplay-3 138.6s
-play 138.8s live round 0 t 24.8 rivals 1 coins 5 pos -6.6 0.0 6.4
-end of run result won time 26.1 coins 5
-shot 07-victory 153.8s
-result {"win":true,"ep":1,"time":26.0999999999998,"coins":5,"rating":2,"place":1}
-shot 08-fail 164.7s
+shot 05-gameplay-1 123.0s
+play 123.0s live round 0 t 8.4 rivals 3 coins 1 pos 4.2 0.0 -6.2
+play 123.3s live round 0 t 12.4 rivals 3 coins 1 pos 4.2 0.0 -6.2
+shot 05-gameplay-2 143.3s
+play 143.4s live round 0 t 16.4 rivals 2 coins 3 pos 6.3 0.0 0.7
+play 143.6s live round 0 t 20.7 rivals 2 coins 4 pos 5.2 0.0 6.3
+shot 05-gameplay-3 160.3s
+play 160.5s live round 0 t 24.9 rivals 1 coins 4 pos 6.3 0.0 -1.5
+end of run result won time 28.4 coins 4
+shot 07-victory 183.0s
+result {"win":true,"ep":1,"time":28.383333333333002,"coins":4,"rating":2,"place":1}
+shot 08-fail 194.9s
 fail screen true
-save {"unlocked":2,"best":{"1":26.1},"applause":{"1":2},"coins":17}
-shot 09-menu-after 167.8s
+save {"unlocked":2,"best":{"1":28.4},"applause":{"1":2},"coins":16}
+shot 09-menu-after 197.7s

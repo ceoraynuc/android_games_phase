@@ -18,7 +18,7 @@ Run `npm audit` for details.
 
 [36mvite v5.4.21 [32mbuilding for production...[36m[39m
 transforming...
-[32m✓[39m 1939 modules transformed.
+[32m✓[39m 1940 modules transformed.
 rendering chunks...
 computing gzip size...
 [2mdist/[22m[32mindex.html                                         [39m[1m[2m    0.76 kB[22m[1m[22m[2m │ gzip:     0.43 kB[22m
@@ -33,16 +33,16 @@ computing gzip size...
 [2mdist/[22m[2massets/[22m[32mfredoka-latin-500-normal-BL692wg7.woff      [39m[1m[2m   20.18 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[32mfredoka-latin-600-normal-CcrEjrB4.woff      [39m[1m[2m   20.38 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[35mindex-CTAVYXWc.css                          [39m[1m[2m   26.31 kB[22m[1m[22m[2m │ gzip:     6.68 kB[22m
-[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-BRIuNeNn.js                [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
-[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-BeyEY8qn.js                [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.39 kB[22m
-[2mdist/[22m[2massets/[22m[36menvTextureLoader-DjlQZtb6.js                [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.37 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-CPNg4RPV.js                             [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
-[2mdist/[22m[2massets/[22m[36mweb-zXLe6k4s.js                             [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
+[2mdist/[22m[2massets/[22m[36mtgaTextureLoader-CWE6ZeNB.js                [39m[1m[2m    0.31 kB[22m[1m[22m[2m │ gzip:     0.26 kB[22m
+[2mdist/[22m[2massets/[22m[36mhdrTextureLoader-4rCHlpP_.js                [39m[1m[2m    0.53 kB[22m[1m[22m[2m │ gzip:     0.38 kB[22m
+[2mdist/[22m[2massets/[22m[36menvTextureLoader-DAiG2nFH.js                [39m[1m[2m    0.55 kB[22m[1m[22m[2m │ gzip:     0.37 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-BM9tYHFu.js                             [39m[1m[2m    0.67 kB[22m[1m[22m[2m │ gzip:     0.33 kB[22m
+[2mdist/[22m[2massets/[22m[36mweb-DUCvUVNj.js                             [39m[1m[2m    0.90 kB[22m[1m[22m[2m │ gzip:     0.45 kB[22m
 [2mdist/[22m[2massets/[22m[36mmesh.vertexData.functions-BYooUupK.js       [39m[1m[2m    0.92 kB[22m[1m[22m[2m │ gzip:     0.49 kB[22m
-[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-DT2wiSmp.js              [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
-[2mdist/[22m[2massets/[22m[36mddsTextureLoader-3OAzhpzD.js                [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
-[2mdist/[22m[2massets/[22m[36mktxTextureLoader-Ckr9qE-g.js                [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
-[2mdist/[22m[2massets/[22m[36miesTextureLoader-9eAWtOi7.js                [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
-[2mdist/[22m[2massets/[22m[36mexrTextureLoader-C9z32or7.js                [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-CJ5zxSAg.js                           [39m[1m[2m5,225.16 kB[22m[1m[22m[2m │ gzip: 1,172.10 kB[22m
-[32m✓ built in 6.34s[39m
+[2mdist/[22m[2massets/[22m[36mbasisTextureLoader-tGxeBaCW.js              [39m[1m[2m    1.19 kB[22m[1m[22m[2m │ gzip:     0.57 kB[22m
+[2mdist/[22m[2massets/[22m[36mddsTextureLoader-CRYum6lI.js                [39m[1m[2m    1.22 kB[22m[1m[22m[2m │ gzip:     0.59 kB[22m
+[2mdist/[22m[2massets/[22m[36mktxTextureLoader-aDNuLJ2o.js                [39m[1m[2m    1.38 kB[22m[1m[22m[2m │ gzip:     0.71 kB[22m
+[2mdist/[22m[2massets/[22m[36miesTextureLoader-Ha1XnRri.js                [39m[1m[2m    2.69 kB[22m[1m[22m[2m │ gzip:     1.16 kB[22m
+[2mdist/[22m[2massets/[22m[36mexrTextureLoader-D4v0XKny.js                [39m[1m[2m    6.52 kB[22m[1m[22m[2m │ gzip:     2.53 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-C7YRewFd.js                           [39m[1m[2m5,230.90 kB[22m[1m[22m[2m │ gzip: 1,174.69 kB[22m
+[32m✓ built in 6.08s[39m

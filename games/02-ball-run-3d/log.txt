@@ -1,31 +1,33 @@
-shot 01-main-menu 4.9s
-shot 02-level-select 7.8s
-shot 03-ball-shop 15.7s
-shot 03b-settings 19.3s
-shot 03c-help 22.5s
+shot 01-main-menu 5.5s
+shot 02-level-select 8.7s
+shot 03-ball-shop 17.8s
+shot 03b-settings 21.8s
+shot 03c-help 25.3s
 menus ok, shop has buy button false
-shot 04a-intro 28.2s
+shot 04a-intro 31.8s
 intro skipped
-shot 04b-tutorial 30.7s
+shot 04b-tutorial 34.2s
 tutorial closed
-shot 04c-countdown 32.9s
+shot 04c-countdown 36.7s
 camera swipe look change -0.576
 state after countdown playing
-real-touch joystick moved ball by 9.78 m
+real-touch joystick moved ball by 8.78 m
 real-touch jump raised ball by 1.44 m
-play 45.8s playing idx 37/191 v 10.6 time 3.9 gems 5 falls 0 fps 10
-shot 06-pause 50.1s
+play 52.1s playing idx 32/191 v 10.1 time 3.5 gems 5 falls 0 fps 8
+play 56.1s playing idx 49/191 v 9.8 time 5.1 gems 9 falls 0 fps 8
+shot 06-pause 58.6s
 paused, switched to LOW graphics, resumed -> playing
-play 53.3s playing idx 52/191 v 9.5 time 5.4 gems 9 falls 0 fps 14
-shot 05-gameplay-1 54.1s
-play 57.4s playing idx 78/191 v 11.0 time 7.9 gems 14 falls 0 fps 19
-play 61.5s playing idx 110/191 v 11.8 time 11.0 gems 24 falls 0 fps 18
-shot 05-gameplay-2 63.1s
-play 65.6s playing idx 163/191 v 11.5 time 14.3 gems 34 falls 0 fps 20
-end of run victory time 15.76 falls 0
-shot 07-victory 71.6s
-victory result {"win":true,"time":15.718579928871943,"gems":34,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
-shot 08-fail 79.5s
+play 62.0s playing idx 52/191 v 9.6 time 5.4 gems 10 falls 0 fps 10
+shot 05-gameplay-1 63.3s
+play 66.0s playing idx 72/191 v 11.0 time 7.4 gems 15 falls 0 fps 13
+play 70.1s playing idx 95/191 v 9.8 time 9.6 gems 21 falls 0 fps 14
+shot 05-gameplay-2 71.9s
+play 74.1s playing idx 121/191 v 11.0 time 12.0 gems 26 falls 0 fps 14
+play 78.2s playing idx 168/191 v 11.0 time 14.8 gems 35 falls 0 fps 15
+end of run victory time 15.84 falls 0
+shot 07-victory 84.0s
+victory result {"win":true,"time":15.794303355455357,"gems":35,"gemsTotal":45,"stars":2,"newBest":true,"falls":0}
+shot 08-fail 93.4s
 fail state fail
-save data {"unlocked":2,"best":{"1":15.72},"stars":{"1":2},"gems":34}
-shot 09-menu-after 81.4s
+save data {"unlocked":2,"best":{"1":15.79},"stars":{"1":2},"gems":35}
+shot 09-menu-after 95.4s
