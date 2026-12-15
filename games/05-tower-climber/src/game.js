@@ -434,7 +434,7 @@ export class Game {
     }
     sq.root.rotation.y += ((yaw - sq.root.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 14);
     sq.update(dt, {
-      speed: Math.hypot(b.vel.x, b.vel.z), grounded: b.grounded || this.state === 'menu' || this.state === 'result', vy: b.vel.y,
+      speed: b.moveSpeed ?? Math.hypot(b.vel.x, b.vel.z), grounded: b.grounded || this.state === 'menu' || this.state === 'result', vy: b.vel.y,
       climbing: !!b.climbing, climbVel: b.vel.y, sprint: this.controls.sprint && this.state === 'play', bump: b.bumpEvent, landed: b.landedEvent, landSpeed: b.landSpeed,
       dist: b.dist, defeat: !!this._defeat && this.state === 'result', facing: sq.root.rotation.y,
     });

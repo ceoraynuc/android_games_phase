@@ -167,7 +167,7 @@ export class Squire {
     this.stumble = Math.max(0, (this.stumble || 0) - dt);
     this.squash = Math.max(0, this.squash - dt * 4.5);
 
-    const pose = { nod: 0, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, armL: 0, armR: 0, armLz: 0, armRz: 0, elbL: 0, elbR: 0, lean: 0, bob: 0, head: 0, twist: 0 };
+    const pose = { nod: 0, abdL: 0.03, abdR: 0.03, hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, armL: 0, armR: 0, armLz: 0, armRz: 0, elbL: 0, elbR: 0, lean: 0, bob: 0, head: 0, twist: 0 };
     // procedural gait (src/world/gait.js): calm walk below ~1.6 m/s, run above with hysteresis; cadence
     // and step length from the real ground speed (planted foot does not slide), arms opposite to legs,
     // lean with speed/acceleration, bank into turns
@@ -175,6 +175,7 @@ export class Squire {
     if (anim === 'run') {
       pose.hipL = -G.hipL; pose.hipR = -G.hipR;
       pose.kneeL = G.kneeL; pose.kneeR = G.kneeR;
+      pose.abdL = G.abdL; pose.abdR = G.abdR; // swing leg rolls slightly OUTWARDS: boots pass in their own lanes
       pose.armL = -G.armL; pose.armR = -G.armR;
       pose.elbL = -G.elbL; pose.elbR = -G.elbR;
       pose.armLz = 0.08 + 0.06 * G.run; pose.armRz = -0.08 - 0.06 * G.run;
@@ -214,6 +215,7 @@ export class Squire {
     const k = anim === 'run' ? 1 : Math.min(1, dt * (anim === 'climb' ? 30 : 12)); // the gait is already smooth; exact pose keeps the foot planted
     const sm = (o, key, v) => { o[key] += (v - o[key]) * k; };
     sm(L[0].pivot.rotation, 'x', pose.hipL); sm(L[1].pivot.rotation, 'x', pose.hipR);
+    sm(L[0].pivot.rotation, 'z', -pose.abdL); sm(L[1].pivot.rotation, 'z', pose.abdR); // legs never roll inwards / cross
     sm(L[0].knee.rotation, 'x', pose.kneeL); sm(L[1].knee.rotation, 'x', pose.kneeR);
     sm(A[0].pivot.rotation, 'x', pose.armL); sm(A[1].pivot.rotation, 'x', pose.armR);
     sm(A[0].pivot.rotation, 'z', -pose.armLz); sm(A[1].pivot.rotation, 'z', -pose.armRz);

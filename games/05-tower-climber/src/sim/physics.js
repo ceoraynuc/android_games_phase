@@ -5,7 +5,7 @@
 
 export const PHYS = {
   gravity: 30, jumpSpeed: 11, runSpeed: 6.2, sprintSpeed: 9.0, climbSpeed: 3.4,
-  groundAccel: 55, airAccel: 24, radius: 0.33, height: 1.4,
+  groundAccel: 30, groundDecel: 42, airAccel: 24, turnRate: 10, radius: 0.33, height: 1.4,
   coyote: 0.11, jumpBuffer: 0.12, maxFall: 38,
 };
 
@@ -26,7 +26,7 @@ export class Body {
     this.pos.x = p.x; this.pos.y = p.y; this.pos.z = p.z;
     this.vel.x = this.vel.y = this.vel.z = 0; this.kb.x = this.kb.y = this.kb.z = 0;
     this.grounded = false; this.ground = null; this.stun = 0; this.airTime = 0;
-    this.facing = 0; this.coyote = 0; this.jumpBuf = 0; this.climbing = null;
+    this.facing = 0; this.coyote = 0; this.jumpBuf = 0; this.climbing = null; this.moveSpeed = 0;
   }
 
   // input: {x, y, sprint, jump (edge), jumpHeld}; camYaw: yaw of the camera in tower space
@@ -77,15 +77,24 @@ export class Body {
         this.climbing = null; vel.y = 7.2; vel.z = 0; kb.z = 4.2; kb.x = 1.2; this.ladderExit = true; this.ladderHop = true; this.facing = 0;
       }
       this.coyote = 0; this.airTime = 0;
-      return;
+      this.moveSpeed = 0; return;
     }
 
     const speed = input.sprint ? P.sprintSpeed : P.runSpeed;
     const control = this.stun > 0 ? 0.25 : 1;
-    const accel = (this.grounded ? P.groundAccel : P.airAccel) * control;
-    vel.x = approach(vel.x, wx * speed, accel * dt);
-    vel.z = approach(vel.z, wz * speed, accel * dt);
-    if (mag > 0.1) this.facing = lerpAngle(this.facing, Math.atan2(wx, wz), Math.min(1, dt * 14));
+    // weight: accelerate to a run in ~0.2 s (was ~0.11 s), brake a little faster; per axis (the
+    // level autopilot and the jump tuning rely on that)
+    const tx = wx * speed, tz = wz * speed;
+    const braking = Math.hypot(tx, tz) < Math.hypot(vel.x, vel.z) - 0.05 || tx * vel.x + tz * vel.z < 0;
+    const accel = (this.grounded ? (braking ? P.groundDecel : P.groundAccel) : P.airAccel) * control;
+    vel.x = approach(vel.x, tx, accel * dt);
+    vel.z = approach(vel.z, tz, accel * dt);
+    if (mag > 0.1) {
+      // eased turn with a hard turn-rate limit (no snapping round on the spot)
+      const f0 = this.facing, f1 = lerpAngle(f0, Math.atan2(wx, wz), Math.min(1, dt * 14));
+      const lim = P.turnRate * dt * (this.grounded ? 1 : 0.6);
+      this.facing = f0 + Math.max(-lim, Math.min(lim, f1 - f0));
+    }
     this.stun = Math.max(0, this.stun - dt);
 
     this.coyote = this.grounded ? P.coyote : Math.max(0, this.coyote - dt);
@@ -122,6 +131,8 @@ export class Body {
     }
     // the tower wall
     if (pos.x < P.radius) { pos.x = P.radius; if (vel.x < 0) vel.x = 0; if (kb.x < 0) kb.x = 0; }
+    // what the feet really covered this step (for the animation): pushing into a wall = standing, not running on the spot
+    this.moveSpeed = dt > 0 ? Math.min(Math.hypot(vx, vz), Math.hypot(pos.x - ox, pos.z - oz) / dt) : 0;
 
     // stick to the ground when walking off a tiny step
     if (!this.grounded && wasGrounded && vel.y <= 0 && prevGround && prevGround.active) {
